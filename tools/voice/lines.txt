@@ -1,0 +1,252 @@
+// Squad comms. One block per headgear. "#n" is a word the filter caught (n letters); it is bleeped in audio and scrambled in the subtitle.
+@helmet am_michael 1.04 | the guy from the trailer who has never once talked over anyone
+start: Alright squad, stay sharp. Just like we practiced. | Okay team, let's stick together and communicate. | Beautiful morning for it. Let's move in. | Great to have you with us. Take point, we've got your back.
+contact: Tango spotted! Weapons free! | I've got eyes on one, looks well armed. | Contact front! Great callout, me! | Heads up, hostile on the move. Let's use the environment.
+kill: Target neutralized. Nice and clean. | Boom! Headed your way next time, pal. | Tango down. This gunplay feels amazing. | One less problem for the team.
+multi: Did you guys see that? Tell me somebody got that on camera! | Two for two! I love this weapon. | And that is why we customize our loadouts.
+down: I'm hit! Go on without me! | Aw, man. They really thought of everything. | Tell my wife I hit Platinum. | Oh #4. Um. Can we cut that?
+mandown: Man down! He had two days left. | We lost one! Regroup, regroup! | No! Not him! He had a backstory!
+hurt: Taking fire! I need a moment! | I'm hurt, but I'm still in this fight! | Oof. That one felt very next gen.
+reload: Reloading! Cover my left! | Swapping mags, watch my angle. | Reloading! Look at the detail on this thing.
+nade: Frag out! Everybody down! | Throwing a grenade. Watch the physics. | Fire in the hole, team!
+plant: Setting the charge. Hold the perimeter. | Planting now. Cover all entrances.
+defuse: I'm on the device. Buy me some time! | Defusing. Red wire. It's always the red wire.
+last: It's down to you, buddy. No pressure. | You can do this. This is your moment. | Okay, slow and steady. The whole crowd is watching.
+youdied: You did your best out there, champ. | Ooh. Tough break. We'll get them next time. | That's okay! That's what teammates are for!
+goodkill: Great shot! You've been practicing! | Wow. What a play. | Now that's teamwork!
+win: Outstanding work, everyone. Same time next week? | And that's how it's done. | Victory! And you can do that too, this fall.
+loss: Good hustle, team. We learned a lot. | We'll get 'em next round. Heads up. | That's not how the demo went.
+streak: Calling it in! You're gonna love this. | Support inbound. Watch the skies!
+thanks: I owe you one, friend! | Back in the fight! Thanks, pal!
+order: Copy that, moving up! | You got it, boss. | Roger, on my way.
+idle: So quiet out here. Almost too quiet. | You know, I think this destruction is fully dynamic. | Anyone else notice how good the lighting is? | After this, first round's on me. | Remember, folks, no two matches are the same.
+bomb: I've got the bomb. Escort me in. | Package secured. Let's deliver it.
+taunt: Good game, friend. No hard feelings! | Sorry about that! Great match so far! | Don't take it personal. You fought well.
+blind: I can't see! Everything's white! | Flashbang! My eyes! Wow, so immersive!
+spotted: He's here! Run! Oh gosh, run! | He sees me! Stick to the plan! There is no plan!
+near: Quiet. I think he's close. | Do you hear breathing? That's not me.
+
+@nvg am_onyx 1.02 | tactical milsim tryhard, owns the plates for real
+start: Comms check. Sectors are assigned. Do not be a hero. | Listen up. Noise discipline from here on out. | Hydrate. Check your corners. Trust nobody. | This is not a game. Well. It is. But act like it's not.
+contact: Contact, front, one times rifleman. | Eyes on. Two mikes out. Actually he's right there. | Hostile, two o'clock, danger close. | Movement. Hold. Hold. I said hold!
+kill: Good effect on target. | Tango down. Moving. | Hostile is KIA. Two to the chest, one to the ego. | Dropped him. Muscle memory.
+multi: Multiple EKIA. Clean room. | That's a stack. That's a whole #7 stack. | Two down. Textbook. I wrote the textbook.
+down: I'm down. Continue mission. | Negative. That was a lucky shot. | #4! My kit cost four grand! | They had thermals. They must have had thermals.
+mandown: We have a casualty. Do not stop moving. | Man down. He was out of his sector. | That's why we slice the pie, people.
+hurt: I'm hit. Tourniquet. Tourniquet! | Taking effective fire! | Plates caught it. Plates did not catch it.
+reload: Mag change! | Tactical reload. Retaining the mag. | Black on ammo, reloading.
+nade: Frag out! | Frag going long. | Posting a grenade. Do not follow it.
+plant: On the objective. Pull security. | Arming the device. Nobody breathe.
+defuse: EOD work. Give me sixty seconds of quiet. | On the device. Watch my six and shut the #4 up.
+last: You're the last callsign. Slow is smooth. | One element remaining. That's you. Breathe. | Stop sprinting. Stop. Sprinting.
+youdied: You crossed a danger area without cover. Why. | You flagged yourself. We talked about this. | I had overwatch. You ignored overwatch.
+goodkill: Solid hit. | Good kill. Reset your angle. | Clean. I'd deploy with that.
+win: Mission complete. Debrief in ten. Attendance is mandatory. | End ex. Good work. | Textbook. Exfil to the parking lot.
+loss: We trained for this. Some of us trained for this. | That was a #6 disgrace. Everybody owes me pushups. | Unacceptable. After action report. Tonight.
+streak: Fires inbound. Heads down. | Asset on station.
+thanks: Back up. I'll log that. | Solid copy. You did good.
+order: Solid copy. | Wilco. Moving. | Roger. Displacing now.
+idle: Stay off the skyline. | Whose light was that. Whose light. | I wear this to the grocery store too. | Check your sector. No. Your sector. | My knees sound louder than my rifle.
+bomb: I have the device. Two up front, one trail. | Device in hand. Form a wedge. A wedge!
+taunt: You were silhouetted. Fix it. | Your drills are weak. | Bring plates next time.
+blind: Flashed! I'm flashed! | NODs are whited out! #4!
+spotted: Compromised! Break contact! | He's made me! Peeling! I'm peeling!
+near: Freeze. He's right outside. | Lights off. Radios down.
+
+@boonie am_adam .96 | somebody's dad, playing after the kids are in bed
+start: Alright, I got one hour before the wife wakes up. | Hey fellas. Go easy on me, I got work tomorrow. | Which button's crouch again? Kidding. Mostly. | Okay team, have fun out there. That's the main thing.
+contact: Whoa, there's a fella right there. | Got one over yonder. | Hey, hey, hey. Company. | There he is. Look at him go.
+kill: Got him. Sorry, bud. | Still got it. | That's for my son's college fund. | Down he goes. Easy does it.
+multi: Two of 'em! Honey! Honey, come see this! | Oh, that's going on the fridge. | Not bad for bifocals.
+down: Ah, son of a biscuit. | Well, #4. | Yep. That's about right. | My back went before he shot me.
+mandown: Aw, they got the kid. | Lost one. Shame. Nice fella. | Man down. Somebody call his mother.
+hurt: Ow, ow, okay, message received. | I'm too old for this. | They got me in the bad hip!
+reload: Hang on, reloading. | Changing batteries here. | Reloading. Hold your horses.
+nade: Here, catch! | Grenade! Just like cornhole. | Tossing one. Mind your toes.
+plant: Alright, how's this thing work. | Setting it down. Lift with your knees.
+defuse: Hold the flashlight steady. Steady. | Let me look at it. Used to do wiring.
+last: All you, champ. We're proud of you either way. | Take your time, kiddo. | You got this. I'm gonna grab a snack.
+youdied: Happens to the best of us. | Walk it off. | Aw. You were doing so well, too.
+goodkill: Attaboy! | Heck of a shot. | Look at you! That's my squad!
+win: Now that's what I call Tuesday. | Good game, everybody. Who wants pancakes? | Winner winner. Okay, one more. Then bed.
+loss: Eh. It's just a game. #4 game. | Can't win 'em all. | I blame the internet. Kids are streaming something.
+streak: Calling in the big one. | Watch this. Best part of the whole game.
+thanks: Appreciate ya. | Oh, thank you. Knees are shot.
+order: Sure thing, boss. | On my way. Slowly. | Can do.
+idle: Did you guys lock your cars? | My boy says I play like a mailbox. | Nice day. You could grill in this. | Anybody else's hands go numb? No? | In my day we had one map, and we liked it.
+bomb: I got the thing. Where do I put the thing? | Carrying the bomb. Feels like groceries.
+taunt: Sorry about that, son. | Good try, sport. | Beat by a dad. Sleep on that one.
+blind: Who turned the sun on? | Can't see a #4 thing!
+spotted: Nope. Nope, nope, nope. | He's right behind me! Tell my kids I ran fast!
+near: Shh. I hear boots. | Nobody move. Same trick works on bears.
+
+@cap am_puck 1.12 | loudest bro in the lobby
+start: Let's go, boys! Easy lobby, easy lobby! | Yo, I'm locked in. I had two energy drinks. | If we lose this I'm blaming whoever's bottom. | Drop your pin, boys, we're farming.
+contact: One right here! One right here, bro! | He's one! He's so one! | Yo, they're stacked, they're stacked! | On me! On me! Bro, on me!
+kill: Sit down! | Get that #4 out of here! | Yo, he is free! | Bro was playing with his feet. | Absolutely cooked him.
+multi: I'm him! I am him! | Somebody clip that! Clip that right now! | They can't guard me, bro! That's two!
+down: Bro, what? What? | No shot. No #7 shot. | He's hacking. I'm reporting him. | My controller died, bro, I swear.
+mandown: Bro, trade him! Trade him! | We're so bad, dude. | One down, it's fine, I'm him, it's fine.
+hurt: I'm one shot! I'm one shot! | Bro, help! Help! Why is nobody helping! | I'm weak, I'm weak, I'm weak!
+reload: Reloading, don't ego push! | I'm loading, bro, cover! | Loading, loading, loading!
+nade: Nade! Cook that! | Take that, you #5! | Yeet!
+plant: I'm planting, watch my butt! | Planting! Nobody peek! Nobody peek, bro!
+defuse: I'm on it! Stick with me! | Bro, he's gonna swing, watch the door!
+last: You're him. You are literally him. | Clutch up! Clutch or kick! | Bro, play your life! Play your life!
+youdied: Bro. What was that. | Actual bot. No offense. | My grandma holds that angle, dude. | You had him, bro! You had him!
+goodkill: Yo! Okay! I see you! | That's my dog right there! | Sheesh! Filthy!
+win: Easy! Too easy! Next! | Put us in the league, bro! | Get those #4s back to the lobby!
+loss: I was carrying, by the way. Check the board. | This team is so cooked, bro. | Whatever, I wasn't even trying.
+streak: I got streaks! Look up, look up! | It's raining, baby!
+thanks: My guy! I owe you a pizza! | You're a real one, bro.
+order: Say less. | Bet. | Pushing, pushing, pushing!
+idle: Bro, who's on for legs tomorrow? | I'm on my backup account, by the way. | Yo, does anybody smell toast? | No talking, I'm locked in. Okay, but listen.
+bomb: I got bomb, escort the king! | Bomb's with me, bro, go go go!
+taunt: Sit down, little bro! | You're so free it's crazy! | Check the scoreboard, bud!
+blind: I can't see #4! | Bro, I'm blind! Actually blind!
+spotted: Oh #4! Oh #4! He's on me! | Take him, not me, bro! Take him!
+near: Bro. Bro. He's right there. | Don't breathe. Kyle, stop breathing.
+
+@beanie af_nicole 1.2 | very calm, possibly asleep
+start: Hey. We doing this? Cool. | Morning. Or whatever it is. | I just woke up, so. No promises. | Good vibes only. And, like, headshots.
+contact: There's a guy. | Oh, hey. Someone's here. | Two o'clock. Or three. Somewhere right. | Uh, dude with a gun. Heads up.
+kill: Night night. | He's gone now. | Bummer for him. | Oh, cool, I hit that.
+multi: Huh. That was two. | Whoa. Go me, I guess. | They just kept walking in.
+down: Aw. Dang. | Yeah, I'm dead. It's peaceful. | Ow. #4. Anyway. | I was mid sip.
+mandown: We're missing one. | He went to a better lobby. | Rest easy, man.
+hurt: Ow. Rude. | I'm, like, super shot. | That's a lot of holes.
+reload: Reloading. No rush. | One sec. Bullets. | Loading. Talk among yourselves.
+nade: Here you go. | Grenade. Heads up, or whatever. | Bye, little guy.
+plant: Setting it down. Super chill bomb. | Planting. Shh.
+defuse: Snip snip. | On the bomb. No stress. We've got, like, seconds.
+last: No pressure. It's just all of us watching. | You're good. Just vibe through it. | Take a breath. Then shoot everybody.
+youdied: It's okay. Death's a construct. | Aw. I liked you. | Happens. Want a snack?
+goodkill: Ooh. Nice. | That was so clean. | Pretty.
+win: Yay. Nap time. | We won? Sweet. | Look at us go.
+loss: Oh well. | They wanted it more. I wanted a sandwich. | That sucked. In a fun way.
+streak: Something loud is coming. | Look up. It's pretty.
+thanks: Aw. Thanks. I was getting cold. | You're sweet. #4, that hurt.
+order: Sure. | Okay. Walking. | Mm hm. Going.
+idle: Do you ever just listen to the wind? | What if we're the bots. | I should call my sister. | This wall is nice. | I left the oven on. It's fine.
+bomb: I have the bomb. It's ticking. No, that's me. | Carrying. It's heavier than it looks.
+taunt: Sorry. You were just standing there. | Sweet dreams. | Shh. It's over now.
+blind: Whoa. Bright. | I see colors.
+spotted: Oh no. Oh, he's fast. | He saw me. Rude. Running now.
+near: He's here. I can feel it. | Be a lamp. Just be a lamp.
+
+@hood am_liam 1.14 | plays for a team that does not exist, blames everyone else
+start: Play your roles. I will know if you don't. | Default. We're running default. Do you know what default means? | Nobody peek until I say. Nobody. | I dropped forty last game with worse teammates.
+contact: One long, one long, hit him! | They're rotating. I called that. | Two pushing. Where is everybody? | He's tagged, he's tagged for eighty!
+kill: One. | Trade me that, trade me that. | Free. Literally pre fired it. | He peeks that every single time.
+multi: Two. You're welcome. | That's two. What are you guys doing? | Do I have to do everything? I guess I do.
+down: Nobody was watching that? Nobody? | I called that! I literally called that! | Where was my trade? | #7 unbelievable. I had no help.
+mandown: Why would you peek that. Why. | Great. Five versus six. Love it. | Tell him to watch the video. Tell him to watch the #4 video.
+hurt: I'm tagged, swing with me! | One shot, I'm one shot, bait for me. | Heal, heal. Oh wait, nobody covers.
+reload: Loading, hold my angle. My angle. Not yours. | Reloading. Do not leave me.
+nade: Nade's out, swing off it. | Lineup's perfect. Swing now. Now!
+plant: Planting for the default. Cover the cross. | Sticking it. Somebody watch flank. Somebody!
+defuse: I'm sticking this. Do not peek. | On it. Tap, tap, bait him out.
+last: Don't throw. Please do not throw. | You have the info. You have all the info. | Play time! Play time! What are you doing?
+youdied: Wow. Okay. Cool. | What was that peek? No, seriously. | I'm muting you. | Uninstall. Respectfully.
+goodkill: Finally. | Okay. That was actually decent. | See? When you listen to me, it works.
+win: You're all welcome. | That's what happens when you listen. | Carried. Again.
+loss: I'm not playing with you guys again. | I need a new #7 team. | Check my damage. Just check it.
+streak: Streaks up. Play off it. | Using streak. Don't waste it.
+thanks: Took you long enough. | About time.
+order: Fine. | I was already going. | Whatever. Rotating.
+idle: My sensitivity feels off. | I get scouted, like, weekly. | Who's making footsteps? Stop making footsteps. | It's the desync. It's always the desync.
+bomb: I have bomb. Do not leave me. I mean it. | Bomb's mine. Two in front.
+taunt: Predictable. | You peek like a bot. | Thanks for the clip.
+blind: Who flashed me? Which one of you? | Full blind! Full #7 blind!
+spotted: He's on me! Somebody bait! Anybody! | Why me? Why is it always me?
+near: He's close. Do not give me away. | If one of you coughs I swear to #3.
+
+@headset am_fenrir 1.15 | shot caller, heart rate one ninety
+start: Alright, listen to me and only me! | We go fast, we go loud, we go home! | I want violence! I want it immediately! | Headsets on! Brains optional!
+contact: Contact! Contact! Shoot him! | There! There! Right #7 there! | I see you, you little rat! | They're on us! Light 'em up!
+kill: Get wrecked! | Yes! Yes! Stay down! | Dead! He's so dead! | That's my house, #5!
+multi: Somebody stop me! | Two! Give me more! | I am a natural disaster!
+down: No! No! No! | Are you #7 kidding me? | That's garbage! This game is garbage! | I shot first! I shot first!
+mandown: They got him! Get mad! Get mad! | Man down! Make them pay for it! | Oh, that's it! That is it!
+hurt: I'm hit! I'm hit and I'm angry! | Ow! You absolute #6! | Cover me! Cover me now!
+reload: Reloading! Reloading! | I'm dry! Cover! Cover! | Loading! Hurry up, hands!
+nade: Eat this! | Grenade! Grenade! | Special delivery, #5!
+plant: Planting! Guard me with your lives! | It's going down! Hold! Hold!
+defuse: I'm on the bomb! Kill anything that moves! | Come on, come on, come on!
+last: It's all you! Kill all of them! | Focus! Breathe! Kill! | If you win this I will name my kid after you!
+youdied: What are you doing? What are you doing? | How? How do you miss that? | Oh, come on! He was right there!
+goodkill: Yes! That's what I'm talking about! | Oh, you nasty! | Get him! Beautiful!
+win: Yes! Who wants some more? | That's how we do it! Every time! | I'm gonna run through a wall!
+loss: I'm breaking something! I'm breaking it! | #4! #4! #4! | That's coming out of somebody's paycheck!
+streak: Hell's coming! Heads down! | Burn it! Burn it all!
+thanks: I'm up! I'm up! Where are they? | Yes! Now give me my gun!
+order: Moving! | Go go go! | On it! Get out of my way!
+idle: Why is it quiet? I hate quiet! | My chair just broke. We keep going. | Neighbors are banging on the wall again. | I'm calm. I'm so calm.
+bomb: I've got the bomb! Follow me or get trampled! | Bomb's mine! Clear a path!
+taunt: Sit down! Stay down! | How's the floor? | Go cry about it!
+blind: I can't see! Shoot everything! | My eyes! You #7!
+spotted: He's on me! He's on me! | Run! Run! Move your #4!
+near: I'm being quiet! This is me quiet! | He's here. I'm gonna scream.
+
+@announcer bm_daniel 1.0 | clean, not on squad radio
+lead: We've taken the lead. | We're ahead. Keep it that way.
+behind: They've taken the lead. | We're falling behind.
+overtime: Overtime. The flag is open.
+gotemp: We have the EMP.
+theygotemp: They have the EMP.
+gotA: We've taken A.
+gotB: We've taken B.
+gotC: We've taken C.
+lostA: We've lost A.
+lostB: We've lost B.
+lostC: We've lost C.
+losingA: They're taking A.
+losingB: They're taking B.
+losingC: They're taking C.
+roundwin: Round won. | We take the round.
+roundloss: Round lost. | They take the round.
+planted: Bomb planted. Guard it.
+theyplanted: They've planted. Get to the bomb.
+bombdown: The bomb is down.
+lastalive: You're all that's left. | Last one alive.
+helodown: Gunship destroyed.
+allperks: All perks active.
+our_satcom: Satcom online.
+their_satcom: Enemy satcom online.
+our_dog: War dog on the ground.
+their_dog: Enemy dog on the ground.
+our_strike: Strike run inbound.
+their_strike: Enemy strike inbound. Take cover.
+our_helo: Friendly gunship overhead.
+their_helo: Enemy gunship. Get inside.
+our_jammer: Enemy radar jammed.
+their_jammer: Our radar is down.
+our_vests: Armor plates delivered.
+their_vests: Enemy squad has armor.
+our_sweep: Overwatch is up. We see everything.
+their_sweep: Enemy overwatch is up.
+win: Victory. Good work, squad. | That's the match. We win.
+lose: Defeat. | We lost this one.
+draw: Draw. Nobody wins.
+matchpoint: Match point.
+sd: Search and Destroy.
+sr: Search and Rescue.
+cyber: Cyber Attack.
+lts: Last Squad.
+tdm: Team Deathmatch.
+dom: Domination.
+kc: Kill Confirmed.
+redline: Redline.
+attack: Destroy the target.
+defend: Defend both sites.
+thirty: Thirty seconds.
+
+@boogey am_onyx .8 | Boogeyman narrator
+boogey: Hide. | Run. Hide. Pray.
+youkiller: Find them. All of them.
+loose: He's loose.
+lastone: Only one left. Here. Take a knife.
+pulse: He can hear you now.
+killerdead: The killer is dead.
+nobody: Nobody made it.
+dawn: Dawn. You survived.

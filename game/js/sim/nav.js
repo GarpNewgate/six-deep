@@ -1,0 +1,108 @@
+// Navigation built straight from the collision world, so bots can use every route a player can: stairs, vaults, climbs and drops.
+// A fine grid gives paths. A coarser set of "tac" nodes carries what players carry in their heads: what sees what, and where cover is.
+import { SOLID, SIGHT, STEP } from './world.js';
+import { clamp } from './util.js';
+export const CELLN = 0.5;
+export const WALK = 0, CLIMB = 1, VAULT = 2, DROP = 3;
+
+export class Nav {
+  constructor(world, seeds) { this.w = world; this.build(seeds); this.buildTac(); }
+  build(seeds) {
+    const w = this.w; this.ox = w.minX + 3; this.oz = w.minZ + 3; this.nx = Math.round((w.maxX - 3 - this.ox) / CELLN); this.nz = Math.round((w.maxZ - 3 - this.oz) / CELLN);
+    const X = [], Y = [], Z = [], cell = Array.from({ length: this.nx * this.nz }, () => []);
+    const blocked = (x, y, z, r, h) => { const n = w.gather(x, z, r); for (const b of n) if (b.y0 < y + h && w.topAt(b, x, z) > y + STEP && w.over(b, x, z, r)) return true; return false; };
+    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
+      const x = this.ox + (i + .5) * CELLN, z = this.oz + (j + .5) * CELLN; if (x < this.ox + .3 || z < this.oz + .3) continue;
+      const tops = [0]; for (const b of w.gather(x, z, .2)) if (w.over(b, x, z, .2)) tops.push(w.topAt(b, x, z));
+      tops.sort((a, b) => a - b); let last = -9;
+      for (const t of tops) { if (t - last < .05) continue; if (Math.abs(w.floor(x, t, z, .2, .03) - t) > .04) continue; if (blocked(x, t, z, .35, 1.78)) continue; last = t; cell[j * this.nx + i].push(X.length); X.push(x); Y.push(t); Z.push(z); }
+    }
+    this.cell = cell; const N = X.length, links = Array.from({ length: N }, () => []);
+    const at = (i, j, y, lo, hi) => { if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1; let best = -1, bd = 1e9; for (const n of cell[j * this.nx + i]) { const d = Y[n] - y; if (d >= lo && d <= hi && Math.abs(d) < bd) { bd = Math.abs(d); best = n; } } return best; };
+    const D = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+    for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) for (const n of cell[j * this.nx + i]) {
+      const y = Y[n];
+      for (let d = 0; d < 8; d++) {
+        const [a, b] = D[d], m = at(i + a, j + b, y, -STEP, STEP);
+        if (m >= 0) { if (d > 3 && (at(i + a, j, y, -STEP, STEP) < 0 || at(i, j + b, y, -STEP, STEP) < 0)) continue; if (Math.abs(Y[m] - y) > .12) { const hi = Math.max(Y[m], y); if (w.ceiling(X[n], hi + .6, Z[n], .35) < hi + 1.82 || w.ceiling(X[m], hi + .6, Z[m], .35) < hi + 1.82) continue; } links[n].push([m, d > 3 ? .7071 : .5, WALK]); continue; }
+        if (d > 3) continue;
+        let done = false;
+        for (let k = 1; k <= 2 && !done; k++) { const u = at(i + a * k, j + b * k, y, STEP, 1.85); if (u >= 0 && w.ceiling(X[n], y + 1, Z[n], .25) > Y[u] + 1.25 && w.clear(X[n], Y[u] + .6, Z[n], X[u], Y[u] + .6, Z[u], SOLID)) { links[n].push([u, 1.6 + (Y[u] - y) * 1.6, CLIMB]); done = true; } }
+        for (let k = 1; k <= 3 && !done; k++) { const u = at(i + a * k, j + b * k, y, -4.6, -STEP); if (u >= 0) { if (w.clear(X[n], y + .7, Z[n], X[u], y + .7, Z[u], SOLID) && w.clear(X[n], y + 1.75, Z[n], X[u], y + 1.75, Z[u], SOLID) && !w.ray(X[u], y + .6, Z[u], 0, -1, 0, y + .5 - Y[u], SOLID)) { links[n].push([u, .6 * k + (y - Y[u]) * .5, DROP]); } done = true; } }
+        if (!done) for (let k = 2; k <= 4; k++) {
+          const u = at(i + a * k, j + b * k, y, -STEP, STEP); if (u < 0) continue; let top = 0; for (let q = 1; q < k * 2; q++) top = Math.max(top, w.floor(X[n] + a * q * .25, y, Z[n] + b * q * .25, .05, 1.5) - y);
+          if (top > STEP && top < 1.35 && w.clear(X[n], y + top + .25, Z[n], X[u], y + top + .25, Z[u], SOLID) && w.clear(X[n], y + top + 1, Z[n], X[u], y + top + 1, Z[u], SOLID)) links[n].push([u, 2 + top * 1.2, VAULT]); break;
+        }
+      }
+    }
+    // keep only what can be reached from the seeds and can get back
+    const flood = (from, adj) => { const s = new Uint8Array(N), q = []; for (const n of from) if (n >= 0 && !s[n]) { s[n] = 1; q.push(n); } while (q.length) { const n = q.pop(); for (const l of adj[n]) if (!s[l[0]]) { s[l[0]] = 1; q.push(l[0]); } } return s; };
+    const rev = Array.from({ length: N }, () => []); for (let n = 0; n < N; n++) for (const l of links[n]) rev[l[0]].push([n]);
+    const find = (x, y, z) => at(Math.floor((x - this.ox) / CELLN), Math.floor((z - this.oz) / CELLN), y, -1, 1);
+    this.badSeeds = seeds.filter(s => find(s.x, s.y || 0, s.z) < 0);
+    const first = seeds.map(s => find(s.x, s.y || 0, s.z)).filter(n => n >= 0); const f = flood([first[0]], links), r = flood([first[0]], rev), map = new Int32Array(N).fill(-1); let c = 0;
+    this.cutSeeds = seeds.filter(s => { const n = find(s.x, s.y || 0, s.z); return n >= 0 && !(f[n] && r[n]); });
+    for (let n = 0; n < N; n++) if (f[n] && r[n]) map[n] = c++;
+    this.n = c; this.x = new Float32Array(c); this.y = new Float32Array(c); this.z = new Float32Array(c); this.lo = new Int32Array(c + 1); const to = [], co = [], ty = [];
+    for (let n = 0; n < N; n++) { const k = map[n]; if (k < 0) continue; this.x[k] = X[n]; this.y[k] = Y[n]; this.z[k] = Z[n]; this.lo[k] = to.length; for (const l of links[n]) if (map[l[0]] >= 0) { to.push(map[l[0]]); co.push(l[1]); ty.push(l[2]); } }
+    this.lo[c] = to.length; this.to = Int32Array.from(to); this.co = Float32Array.from(co); this.ty = Uint8Array.from(ty);
+    for (const l of cell) for (let i = l.length - 1; i >= 0; i--) { l[i] = map[l[i]]; if (l[i] < 0) l.splice(i, 1); }
+    // clearance: steps to the nearest edge
+    this.clr = new Uint8Array(c).fill(9); let q = []; for (let n = 0; n < c; n++) { let walk = 0; for (let e = this.lo[n]; e < this.lo[n + 1]; e++) if (this.ty[e] === WALK) walk++; if (walk < 8) { this.clr[n] = 0; q.push(n); } }
+    for (let d = 1; d < 6; d++) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) if (this.ty[e] === WALK && this.clr[this.to[e]] > d) { this.clr[this.to[e]] = d; nq.push(this.to[e]); } q = nq; }
+    this.G = new Float32Array(c); this.F = new Int32Array(c); this.E = new Uint8Array(c); this.S = new Int32Array(c); this.stamp = 0; this.heap = new Int32Array(c * 4 + 16); this.hk = new Float32Array(c * 4 + 16);
+    this.block = new Float32Array(c); // temporary extra cost where a bot got stuck
+  }
+  nodeAt(x, y, z) {
+    const i = clamp(Math.floor((x - this.ox) / CELLN), 0, this.nx - 1), j = clamp(Math.floor((z - this.oz) / CELLN), 0, this.nz - 1); let best = -1, bd = 1e9;
+    for (let r = 0; r < 7; r++) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (const n of this.cell[v * this.nx + u]) { const dy = Math.abs(this.y[n] - y), d = Math.hypot(this.x[n] - x, this.z[n] - z) + dy * (dy > .9 ? 3 : 1); if (d < bd) { bd = d; best = n; } } } if (best >= 0 && bd < (r + 1) * CELLN + .4) break; }
+    return best;
+  }
+  // A* with optional per-tac-node danger and a personal seed that makes each bot favour different routes.
+  path(from, to, danger = null, seed = 0, noise = 0, limit = 26000) {
+    if (from < 0 || to < 0) return null; const { G, F, E, S, x, y, z, heap, hk, lo, to: T, co, ty, clr, tac, block } = this; const st = ++this.stamp; let hn = 0;
+    const push = (n, k) => { let i = hn++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = n; hk[i] = k; };
+    const pop = () => { const r = heap[0]; const n = heap[--hn], k = hk[hn]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; heap[i] = heap[c]; hk[i] = hk[c]; i = c; } heap[i] = n; hk[i] = k; return r; };
+    const gx = x[to], gy = y[to], gz = z[to], hw = danger || noise ? 1.35 : 1, H = n => Math.hypot(x[n] - gx, (y[n] - gy) * .7, z[n] - gz) * hw;
+    G[from] = 0; F[from] = -1; S[from] = st; push(from, H(from)); const closed = -st; let it = 0;
+    while (hn > 0 && it++ < limit) {
+      const n = pop(); if (n === to) { const out = []; let c = n; while (c >= 0) { out.push(c); c = F[c]; } out.reverse(); return out; }
+      if (S[n] === closed) continue; S[n] = closed;
+      for (let e = lo[n]; e < lo[n + 1]; e++) {
+        const m = T[e]; if (S[m] === closed) continue; const t = tac[m]; let c = co[e] * (clr[m] === 0 ? 1.7 : clr[m] === 1 ? 1.15 : 1) + block[m];
+        if (danger) c += co[e] * danger[t]; if (noise) c += co[e] * noise * (((Math.imul((t >> 2) + 77, 2654435761) ^ Math.imul(seed + 13, 1597334677)) >>> 8 & 1023) / 1023);
+        const g = G[n] + c; if (S[m] !== st || g < G[m]) { G[m] = g; F[m] = n; E[m] = ty[e]; S[m] = st; push(m, g + H(m)); }
+      }
+    }
+    return null;
+  }
+  linkType(a, b) { for (let e = this.lo[a]; e < this.lo[a + 1]; e++) if (this.to[e] === b) return this.ty[e]; return WALK; }
+  // Can someone walk straight from here to there without leaving the grid?
+  straight(ax, ay, az, bx, by, bz) {
+    const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .22); let y = ay;
+    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (const m of this.cell[j * this.nx + i]) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0) return false; y = this.y[ok]; }
+    return Math.abs(y - by) < .6;
+  }
+
+  buildTac() {
+    const N = this.n, tac = this.tac = new Int32Array(N).fill(-1), T = this.t = [], gap = 1.8, G = new Map(), key = (a, b) => a * 4096 + b;
+    const order = [...Array(N).keys()].sort((a, b) => (this.clr[b] > 0) - (this.clr[a] > 0));
+    for (const n of order) { const a = Math.floor(this.x[n] / gap), b = Math.floor(this.z[n] / gap); let ok = true; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) for (const m of G.get(key(a + i, b + j)) || []) if (Math.abs(this.y[m] - this.y[n]) < 1.2 && Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) < gap) { ok = false; break; } if (!ok) continue; const k = key(a, b); if (!G.has(k)) G.set(k, []); G.get(k).push(n); tac[n] = T.length; T.push(n); }
+    let q = T.slice(); while (q.length) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const m = this.to[e]; if (tac[m] < 0 && this.ty[e] === WALK) { tac[m] = tac[n]; nq.push(m); } } q = nq; }
+    for (let n = 0; n < N; n++) if (tac[n] < 0) tac[n] = this.nearTac(this.x[n], this.y[n], this.z[n]);
+    const M = this.m = T.length; this.tx = new Float32Array(M); this.ty_ = new Float32Array(M); this.tz = new Float32Array(M); T.forEach((n, i) => { this.tx[i] = this.x[n]; this.ty_[i] = this.y[n]; this.tz[i] = this.z[n]; });
+    const adj = Array.from({ length: M }, () => new Set()); for (let n = 0; n < N; n++) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const a = tac[n], b = tac[this.to[e]]; if (a !== b) adj[a].add(b); } this.adj = adj.map(s => [...s]);
+    // vis: standing sees standing. low: standing viewer still sees a crouched target.
+    const W = this.words = Math.ceil(M / 32); this.vis = new Uint32Array(M * W); this.low = new Uint32Array(M * W); this.expo = new Float32Array(M); this.visList = Array.from({ length: M }, () => []);
+    const w = this.w, { tx, ty_: ty, tz } = this;
+    for (let a = 0; a < M; a++) for (let b = a; b < M; b++) {
+      if (a !== b && !w.clear(tx[a], ty[a] + 1.52, tz[a], tx[b], ty[b] + 1.52, tz[b])) continue; this.vis[a * W + (b >> 5)] |= 1 << (b & 31); this.vis[b * W + (a >> 5)] |= 1 << (a & 31); this.visList[a].push(b); if (a !== b) this.visList[b].push(a); this.expo[a]++; this.expo[b]++;
+      if (a === b || w.clear(tx[a], ty[a] + 1.52, tz[a], tx[b], ty[b] + .85, tz[b])) this.low[a * W + (b >> 5)] |= 1 << (b & 31); if (a === b || w.clear(tx[b], ty[b] + 1.52, tz[b], tx[a], ty[a] + .85, tz[a])) this.low[b * W + (a >> 5)] |= 1 << (a & 31);
+    }
+    let mx = 1; for (let a = 0; a < M; a++) mx = Math.max(mx, this.expo[a]); for (let a = 0; a < M; a++) this.expo[a] /= mx;
+  }
+  nearTac(x, y, z) { let b = 0, bd = 1e9; for (let i = 0; i < this.t.length; i++) { const n = this.t[i], d = Math.hypot(this.x[n] - x, this.z[n] - z) + Math.abs(this.y[n] - y) * 2.5; if (d < bd) { bd = d; b = i; } } return b; }
+  tacAt(x, y, z) { const n = this.nodeAt(x, y, z); return n < 0 ? this.nearTac(x, y, z) : this.tac[n]; }
+  sees(a, b) { return (this.vis[a * this.words + (b >> 5)] >>> (b & 31) & 1) === 1; }
+  seesLow(a, b) { return (this.low[a * this.words + (b >> 5)] >>> (b & 31) & 1) === 1; }
+}

@@ -1,0 +1,5 @@
+// node test/plants.mjs <map> <mode> <matches>: how rounds end, and how often the bomb goes down
+import { Match } from '../game/js/sim/match.js'; import { Nav } from '../game/js/sim/nav.js'; import { randomSquad } from '../game/js/sim/data.js';
+const [map, mode, N = 1] = process.argv.slice(2), M = (await import(`../game/js/maps/${map}.js`)).default(), nav = new Nav(M.world, [...M.spawns[0], ...M.spawns[1], ...M.neutral, ...M.flags, ...M.sites]), W = {}, B = {}, L = []; let st = 0;
+for (let g = 0; g < +N; g++) { const m = new Match({ map: M, nav, mode, squads: [randomSquad(g * 9 + 3), randomSquad(g * 9 + 4)], human: -1, skill: [.6, .6], seed: g + 3, pre: 0 }); let k = 0; while (!m.over && k++ < 90000) { m.step(1 / 60); for (const e of m.events) { if (e.type === 'round') { W[e.b] = (W[e.b] || 0) + 1; L.push(Math.round(m.time - st)); } if (e.type === 'newround') st = m.time; if (e.type === 'bomb') B[e.a] = (B[e.a] || 0) + 1; } m.events.length = 0; } st = 0; }
+console.log(map, mode, JSON.stringify(W), JSON.stringify(B), 'round s', L.join(' '));

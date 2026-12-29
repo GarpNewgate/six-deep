@@ -1,0 +1,23 @@
+# Six Deep
+
+An offline 6v6 squad shooter for controller. Build a squad of soldiers, tick the modes you like, and play random matches against random squads of bots. No accounts, no servers, no ads.
+
+- **One life modes first:** Search and Destroy, Search and Rescue, Cyber Attack, Last Squad. Team Deathmatch, Domination, Kill Confirmed and Redline are a tick away.
+- **Boogeyman:** a party mode. One killer with a knife, eleven people hiding, no respawns, and a knife for the last one alive.
+- **Ten point classes:** guns, attachments, perks, wildcards and equipment all cost one point.
+- **The Longhorn:** a long rifle that flips into its own marksman version in the middle of a fight. Both share attachments and keep separate magazines.
+- **Squad comms:** a soldier's headgear decides their voice and lines. A word filter is on.
+- **Five maps**, each with a night version.
+
+## Play
+
+- **Android:** install `SixDeep.apk` from Releases. After that the game updates itself from this repository. Built with handhelds that have their own controls in mind.
+- **Browser:** serve the `game` folder (`node tools/serve.mjs`) and open http://localhost:8123.
+
+Default layout is Tactical: right stick click crouches and slides, B is melee. Everything can be changed in Settings. Keyboard and mouse work too.
+
+## Work on it
+
+Plain JavaScript modules and three.js, no build step. `game/js/sim` is the whole game without graphics, `render` draws it, `ui` is the menus, and `test` has the checks. Before you push a change, raise `VERSION` in `game/js/news.js`, add patch notes, and run `node tools/pack.mjs`: installed copies update from the list it writes.
+
+A fan-made tribute with original code, art, maps and audio. Not connected to any publisher or gun maker. Voices were generated with Kokoro (Apache 2.0). Fonts are Saira Condensed, Saira Stencil One and Barlow Condensed (SIL Open Font License). three.js is MIT licensed.

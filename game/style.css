@@ -1,0 +1,85 @@
+@font-face{font-family:"Saira Condensed";font-weight:500;src:url(assets/font/saira-condensed-latin-500.woff2)}
+@font-face{font-family:"Saira Condensed";font-weight:700;src:url(assets/font/saira-condensed-latin-700.woff2)}
+@font-face{font-family:"Saira Condensed";font-weight:800;src:url(assets/font/saira-condensed-latin-800.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:500;src:url(assets/font/barlow-condensed-latin-500.woff2)}
+@font-face{font-family:"Barlow Condensed";font-weight:600;src:url(assets/font/barlow-condensed-latin-600.woff2)}
+@font-face{font-family:"Saira Stencil";src:url(assets/font/saira-stencil-one-latin-400.woff2)}
+:root{--ink:#f2efe6;--dim:#a9aea8;--bg:#11161a;--bg2:#1a2126;--line:#2f3a40;--gold:#ffc94d;--me:#7cc0ff;--foe:#ff6f52;--ok:#9fe08a}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html{font-size:min(1.852vh,1.0417vw);background:#0a0d0f;color-scheme:dark}
+body{height:100vh;overflow:hidden;background:#0a0d0f;color:var(--ink);font:500 1.25rem/1.3 "Barlow Condensed",sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{pointer-events:none;display:none}
+#ui{position:fixed;inset:0;overflow:hidden}
+#ui.off{display:none}
+h1,h2,h3,.num{font-family:"Saira Condensed",sans-serif;line-height:1}
+.scr{position:absolute;inset:0;display:flex;flex-direction:column;padding:2.2rem 2.8rem 3.6rem;background:linear-gradient(90deg,rgba(10,14,16,.93) 0,rgba(10,14,16,.86) 38%,rgba(10,14,16,.35) 58%,rgba(10,14,16,0) 74%)}
+.scr.solid{background:rgba(10,14,16,.93)}
+.top{display:flex;align-items:flex-end;gap:1.6rem;margin-bottom:1.2rem}
+.top h1{font-size:3.3rem;font-weight:800}
+.top .sub{color:var(--dim);font-size:1.35rem;padding-bottom:.25rem}
+.logo{font:400 6.6rem/.82 "Saira Stencil",sans-serif;color:var(--ink)}
+.logo b{color:var(--gold);font-weight:400}
+.f{position:relative;cursor:pointer;border-radius:.3rem;outline:0}
+.f.on{background:var(--gold)!important;color:#15181a!important}
+.f.on .d,.f.on .dim{color:#3d3413!important}
+.dim{color:var(--dim)}
+.menu{width:27rem;display:flex;flex-direction:column;gap:.35rem}
+.menu .f{padding:.62rem 1.1rem .68rem;background:rgba(26,33,38,.82)}
+.menu .f b{display:block;font:700 2rem/1 "Saira Condensed"}
+.menu .f .d{font-size:1.15rem;color:var(--dim);margin-top:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.menu .f.lead{background:#29434f}.menu .f.lead b{font-size:2.7rem;font-weight:800}
+.hint{position:absolute;left:2.8rem;right:2.8rem;bottom:1.05rem;display:flex;gap:1.7rem;font-size:1.2rem;align-items:center;color:var(--ink)}
+.hint .r{margin-left:auto}
+.key{display:inline-grid;place-items:center;min-width:1.65rem;height:1.65rem;padding:0 .4rem;border-radius:.55rem;background:var(--ink);color:#15181a;font:700 1.1rem/1 "Saira Condensed";margin-right:.45rem;vertical-align:middle}
+.row{display:flex;align-items:center;gap:.9rem}
+.col{display:flex;flex-direction:column;gap:.35rem}
+.card{background:rgba(26,33,38,.82);border-radius:.3rem;padding:.9rem 1.1rem}
+.emb{width:4.2rem;height:4.2rem;flex:none}.emb.s{width:2.4rem;height:2.4rem}.emb.l{width:9rem;height:9rem}
+.opt{display:flex;align-items:center;min-height:3rem;padding:.35rem 1rem;background:rgba(26,33,38,.82);gap:1rem}
+.opt .n{flex:1;font-size:1.4rem;font-weight:600;white-space:nowrap}
+.opt .v{font:700 1.45rem/1 "Saira Condensed";min-width:11rem;text-align:center;display:flex;justify-content:space-between;align-items:center;gap:.6rem}
+.opt .v i{font-style:normal;opacity:.55;padding:.3rem .6rem;cursor:pointer}
+.opt .v span{flex:1;text-align:center;white-space:nowrap}
+.sw{width:2rem;height:1.5rem;border-radius:.2rem;display:inline-block;vertical-align:middle;margin-right:.5rem}
+.chk{width:1.8rem;height:1.8rem;border:.18rem solid var(--dim);border-radius:.3rem;display:grid;place-items:center;flex:none;font:800 1.5rem/1 "Saira Condensed";color:transparent}
+.ck .chk{background:var(--ok);border-color:var(--ok);color:#11160f}
+.f.on .chk{border-color:#15181a}.f.on.ck .chk{background:#15181a;color:var(--gold)}
+.lab{font:700 1.2rem/1 "Saira Condensed";color:var(--gold);margin:.7rem 0 .15rem}
+.pips{display:flex;gap:.3rem}.pips i{width:1.75rem;height:.85rem;background:#333d43;border-radius:.12rem}.pips i.u{background:var(--gold)}.pips i.x{background:var(--foe)}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:.4rem}
+.slot{background:rgba(26,33,38,.9);padding:.5rem .7rem;min-height:4.6rem;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden}
+.slot small{font-size:1rem;color:var(--dim);line-height:1.1}.f.on small{color:#3d3413}
+.slot b{font:700 1.3rem/1.05 "Saira Condensed"}
+.slot.none b{color:#66727a}.f.on.none b{color:#5b4c18}
+.slot img{width:100%;height:5.1rem;object-fit:contain;margin:auto}
+.slot.w3{grid-column:span 3}.slot.w2{grid-column:span 2}.slot.gun{min-height:8.2rem}
+.pick{overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:.3rem;min-height:0}
+.pick::-webkit-scrollbar{display:none}
+.it{display:flex;align-items:center;gap:.8rem;padding:.35rem .8rem;background:rgba(26,33,38,.85);min-height:3.3rem}
+.it img{width:7.4rem;height:2.7rem;object-fit:contain}
+.it b{font:700 1.45rem/1 "Saira Condensed";white-space:nowrap}
+.it .d{font-size:1.12rem;color:var(--dim);line-height:1.15}
+.it .t{margin-left:auto;font:700 1.1rem/1 "Saira Condensed";color:var(--ok);white-space:nowrap}.f.on .t{color:#15181a}
+.bar{display:grid;grid-template-columns:7.2rem 1fr 3rem;align-items:center;gap:.7rem;font-size:1.15rem}
+.bar u{height:.6rem;background:#333d43;position:relative;border-radius:.1rem}.bar u i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:.1rem}.bar u i.g{background:var(--ok)}.bar u i.b{background:var(--foe)}
+.sold{display:grid;grid-template-columns:2.2rem 9rem 1fr 7.4rem 3.6rem;align-items:center;gap:.7rem;padding:.2rem .9rem;background:rgba(26,33,38,.85);height:3.45rem}
+.sold b{font:700 1.55rem/1 "Saira Condensed"}.sold img{width:7.4rem;height:2.6rem;object-fit:contain}
+.sold .no{font:800 1.4rem/1 "Saira Condensed";color:var(--gold)}.f.on .no{color:#15181a}
+.sold.mv{outline:.2rem dashed var(--gold)}
+.tag{position:absolute;transform:translate(-50%,0);text-align:center;font:700 1.35rem/1.1 "Saira Condensed";text-shadow:0 .1rem .3rem #000}.tag small{display:block;font:500 1.05rem/1 "Barlow Condensed";color:#cfd3cc}
+.tag.me{color:var(--gold)}
+.pop{position:absolute;inset:0;background:rgba(6,9,10,.74);display:grid;place-items:center;z-index:5}
+.pop>div{background:#151b1f;border-top:.35rem solid var(--gold);width:52rem;max-height:86vh;padding:1.8rem 2.2rem;border-radius:.3rem}
+.pop h2{font-size:2.7rem;font-weight:800;margin-bottom:.3rem}
+.notes{display:grid;grid-template-columns:8.5rem 1fr;gap:.65rem 1.2rem;margin:1.1rem 0 1.4rem;max-height:52vh;overflow:auto}.notes b{font:700 1.4rem/1.2 "Saira Condensed";color:var(--gold)}
+.btn{display:inline-block;background:#2a343a;padding:.7rem 1.6rem;font:700 1.5rem/1 "Saira Condensed"}
+.load{position:absolute;inset:0;background:#0c1012;display:grid;grid-template-rows:auto 1fr auto;padding:3rem 4rem}
+.vs{display:grid;grid-template-columns:1fr 9rem 1fr;align-items:center;gap:2rem}
+.vs .mem{display:grid;gap:.4rem;margin-top:1.2rem}.vs .mem div{display:grid;grid-template-columns:1fr auto;padding:.5rem .9rem;font:700 1.5rem/1.1 "Saira Condensed"}.vs .a .mem div{background:#17303f}.vs .b .mem div{background:#3a1e18}.vs .mem span{font:500 1.2rem/1.2 "Barlow Condensed";color:#c5c9c2}
+.prog{height:.6rem;background:#232c31;margin-top:1rem}.prog i{display:block;height:100%;background:var(--gold);width:0;transition:width .15s}
+table{border-collapse:collapse;width:100%}td,th{padding:.42rem .7rem;text-align:right;font:700 1.4rem/1 "Saira Condensed"}th{color:var(--dim);font:500 1.15rem/1 "Barlow Condensed"}td:first-child,th:first-child{text-align:left}tr.me td{color:var(--gold)}tbody tr{background:rgba(26,33,38,.85);border-bottom:.2rem solid #0c1012}
+input{background:#0c1012;border:.15rem solid var(--gold);color:var(--ink);font:700 1.5rem/1 "Saira Condensed";padding:.35rem .6rem;width:13rem;border-radius:.2rem;user-select:text;-webkit-user-select:text}
+.say{position:absolute;right:2.8rem;bottom:4.2rem;max-width:34rem;background:rgba(10,14,16,.86);border-left:.3rem solid var(--me);padding:.7rem 1.1rem;font-size:1.45rem}
+.toast{position:absolute;left:50%;bottom:4.4rem;transform:translateX(-50%);background:var(--foe);color:#170a07;font-weight:600;font-size:1.4rem;padding:.55rem 1.3rem;border-radius:.3rem;z-index:6}
+.press{position:absolute;left:4rem;bottom:5rem;font:700 2.2rem/1 "Saira Condensed"}
