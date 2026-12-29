@@ -163,6 +163,7 @@ export const TEMPERS = {
 };
 
 export const DIFFICULTY = {
+  mixed: { name: 'Mixed', skill: 'mixed', desc: 'Everyone is different. Some can barely aim, some do this every night.' },
   recruit: { name: 'Recruit', skill: .12, desc: 'New to this. Slow to notice, slow to shoot.' },
   regular: { name: 'Regular', skill: .36, desc: 'An average public lobby.' },
   hardened: { name: 'Hardened', skill: .6, desc: 'Good players who know the maps.' },

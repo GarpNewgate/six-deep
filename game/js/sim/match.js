@@ -19,7 +19,8 @@ export class Match {
     this.human = this.soldiers.find(s => s.human) || null;
     this.sp = [...this.map.spawns[0], ...this.map.spawns[1], ...this.map.neutral].map(s => ({ ...s, tac: this.nav.tacAt(s.x, s.y, s.z), used: -99, bad: -99 }));
     this.intel = [new Intel(this, 0), new Intel(this, 1)];
-    for (const s of this.soldiers) if (!s.human) { const k = o.skill?.[s.team] ?? DIFFICULTY.hardened.skill; s.bot = new Bot(this, s, clamp(k + this.rng.gauss() * .06, .02, 1)); }
+    const roll = [0, 1].map(t => { const l = this.rng.shuffle([.1, .27, .44, .6, .76, .92]), e = (o.edge?.[t] || 0) + this.rng.gauss() * .035; return l.map(v => v + this.rng.range(-.07, .07) + e); }); // mixed: both sides draw from the same spread
+    for (const s of this.soldiers) if (!s.human) { const k = o.skill?.[s.team] ?? 'mixed'; s.bot = new Bot(this, s, clamp(k === 'mixed' ? roll[s.team].pop() ?? .5 : k + this.rng.gauss() * .06, .02, 1)); }
     this.mode.init(this); this.resetRound(true);
   }
   ev(type, a, b, c, d) { this.events.push({ type, a, b, c, d, t: this.time }); }

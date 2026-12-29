@@ -1,6 +1,9 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const NOTES = [
+  { v: '1.0.1', title: 'Lights on', date: 'December 2026', items: [
+    ['Light', 'Every map is brighter, day and night. Shade no longer swallows people, Cinder Works is properly lit, and nights have a moon worth the name. If you want more, Settings, Picture has a brightness slider.'],
+    ['Bots', 'Lobbies are mixed now: every bot gets their own skill, on both sides. Matched to you and the fixed levels are still there under Opponents.'] ] },
   { v: '1.0.0', title: 'First deployment', date: 'December 2026', items: [
     ['Modes', 'Search and Destroy, Search and Rescue, Cyber Attack and Last Squad up front, with Team Deathmatch, Domination, Kill Confirmed and Redline a tick away.'],
     ['Boogeyman', 'One killer with a knife. Everyone else hides. The last one alive gets a blade of their own.'],

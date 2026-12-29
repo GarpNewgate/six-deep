@@ -4,13 +4,13 @@ import { LAYERS, hex } from './geo.js';
 export { T };
 const G3 = T.GLSL3, V3 = T.Vector3;
 export const U = { // shared uniforms
-  tA: { value: null }, tN: { value: null }, tSky: { value: null }, tLamp: { value: null }, uSkyK: { value: 1 }, uLampK: { value: 1 }, uSunCol: { value: new V3(1, 1, 1) }, uSunDir: { value: new V3(0, 1, 0) },
+  tA: { value: null }, tN: { value: null }, tSky: { value: null }, tLamp: { value: null }, uSkyK: { value: 1 }, uMinA: { value: new V3(.1, .1, .1) }, uLampK: { value: 1 }, uSunCol: { value: new V3(1, 1, 1) }, uSunDir: { value: new V3(0, 1, 0) },
   tSS: { value: null }, tSD: { value: null }, mSS: { value: new T.Matrix4() }, mSD: { value: new T.Matrix4() }, uSh: { value: 1 }, uFog: { value: new V3(.5, .5, .5) }, uFogN: { value: new T.Vector2(20, 150) }, uTime: { value: 0 },
   uPL: { value: [...Array(6)].map(() => new T.Vector4()) }, uPC: { value: [...Array(6)].map(() => new V3()) }, uPN: { value: 0 }, uSpotP: { value: new V3() }, uSpotD: { value: new V3(0, 0, 1) }, uSpotC: { value: new V3() }, uTop: { value: new V3() }, uMid: { value: new V3() }, uLow: { value: new V3() }, uCam: { value: new V3() }, uVP: { value: new T.Matrix4() }, uCamW: { value: new T.Matrix4() }, uExp: { value: 1 },
 };
 const COMMON = `
 precision highp float; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform sampler2DArray tA, tN; uniform sampler2D tSky, tLamp; uniform float uSkyK, uLampK, uSh, uTime; uniform vec3 uSunCol, uSunDir, uFog, uTop, uMid, uLow, uCam; uniform sampler2DShadow tSS, tSD; uniform mat4 mSS, mSD; uniform vec2 uFogN;
+uniform sampler2DArray tA, tN; uniform sampler2D tSky, tLamp; uniform vec3 uMinA; uniform float uSkyK, uLampK, uSh, uTime; uniform vec3 uSunCol, uSunDir, uFog, uTop, uMid, uLow, uCam; uniform sampler2DShadow tSS, tSD; uniform mat4 mSS, mSD; uniform vec2 uFogN;
 uniform vec4 uPL[6]; uniform vec3 uPC[6]; uniform int uPN; uniform vec3 uSpotP, uSpotD, uSpotC;
 vec3 skyCol(float y){ float t=max(y,0.); return t<.25?mix(uLow,uMid,t*4.):mix(uMid,uTop,(t-.25)/.75); }
 float shadow(vec3 p, vec3 n){ if(uSh<.5) return 1.; vec3 q=p+n*.035; vec4 a=mSS*vec4(q,1.); float s=1.; const vec2 k[5]=vec2[5](vec2(0.),vec2(.9,.35),vec2(-.35,.9),vec2(-.9,-.35),vec2(.35,-.9));
@@ -68,7 +68,7 @@ void main(){ int L=int(vLy+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; 
 #else
  vec3 am=sk*uSkyK+la*uLampK;
 #endif
- am=max(am,vec3(.035,.038,.045)*(uSkyK+.4)); am*=clamp(1.+(N.y-n.y)*.7+dot(N-n,uSunDir)*.35,.4,1.6);
+ am=sqrt(am*am+uMinA*uMinA); am*=clamp(1.+(N.y-n.y)*.7+dot(N-n,uSunDir)*.35,.4,1.6);
  float nl=max(0.,dot(N,uSunDir)), s=0.; if(uSunCol.x>.001&&dot(n,uSunDir)>-.02) s=nl>0.?shadow(vP,n):0.; vec3 V=normalize(uCam-vP), H=normalize(V+uSunDir), E=am+uSunCol*nl*s+points(vP,N);
  vec3 c=al*E; float sp=SP[L], f=pow(1.-max(0.,dot(N,V)),4.); vec3 R=reflect(-V,N); float lum=dot(am,vec3(.33)); c+=sp*(uSunCol*s*nl*pow(max(0.,dot(N,H)),L==7||L==9||L==16?60.:24.)*1.6+(.1+.9*f)*min(vec3(1.4),lum*(skyCol(R.y)/max(.05,dot(uMid,vec3(.33))))*.9)*mix(vec3(1.),al*2.,.5));
  c+=vC*vG*a; c+=uRim*f*lum*.45; c=mix(c,uFlash,clamp(uFlash.r*.0,0.,1.));
@@ -127,7 +127,7 @@ export class Post {
  vec3 aces(vec3 x){ const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777), c=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); x=a*x; x=(x*(x+.0245786)-.000090537)/(x*(.983729*x+.4329510)+.238081); return clamp(c*x,0.,1.); }
  void main(){ vec2 q=u-.5; vec2 uu=u; if(stun>0.){ uu+=vec2(sin(u.y*9.+tm*3.),cos(u.x*8.+tm*2.4))*.006*stun; } vec3 c=texture(t,uu).rgb; if(sharp>0.){ vec3 n=texture(t,uu+vec2(0.,px.y)).rgb+texture(t,uu-vec2(0.,px.y)).rgb+texture(t,uu+vec2(px.x,0.)).rgb+texture(t,uu-vec2(px.x,0.)).rgb; vec3 cc=c/(1.+c), nn=n*.25; nn/=1.+nn; cc=clamp(cc+(cc-nn)*sharp,vec3(0.),vec3(.995)); c=cc/(1.-cc); }
  if(stun>0.) c=mix(c,(texture(t,uu+vec2(.012,.004)*stun).rgb+texture(t,uu-vec2(.01,.006)*stun).rgb)*.5,.65*stun);
- c+=texture(b,uu).rgb*bl; c*=ex; c=aces(c*1.35); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat*(1.-hurt*.75)); c*=tint; c=mix(c,c*c*(3.-2.*c),.22); if(night>0.) c=mix(c,vec3(l)*vec3(.75,.9,1.15),.28*night);
+ c+=texture(b,uu).rgb*bl; c*=ex; c=aces(c*1.35); c=pow(c,vec3(1./2.2)); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,sat*(1.-hurt*.75)); c*=tint; c=mix(c,c*c*(3.-2.*c),.12); if(night>0.) c=mix(c,vec3(l)*vec3(.75,.9,1.15),.28*night);
  float r=dot(q,q)*2.; c*=1.-vig*r*r-hurt*.45*smoothstep(.1,.9,r); c+=vec3(.32,.01,.0)*hurt*smoothstep(.22,1.,r)*(.7+.3*sin(tm*6.)); c=mix(c,vec3(1.),wh); float g=fract(sin(dot(gl_FragCoord.xy+fract(tm)*61.,vec2(12.9898,78.233)))*43758.5453); c+=(g-.5)*.018; o=vec4(c,1.); }`, { ...u(), b: { value: null }, ex: { value: 1 }, sat: { value: 1 }, tint: { value: new V3(1, 1, 1) }, hurt: { value: 0 }, stun: { value: 0 }, wh: { value: 0 }, vig: { value: .28 }, tm: { value: 0 }, sharp: { value: .35 }, bl: { value: .35 }, night: { value: 0 }, zoom: { value: 0 } });
   }
   size(w, h) { w = Math.max(64, w | 0); h = Math.max(64, h | 0); if (this.w === w && this.h === h && this.rt?.samples === this.samples) return; this.w = w; this.h = h; this.rt?.dispose(); this.bl?.forEach(b => b.dispose()); this.rt = new T.WebGLRenderTarget(w, h, { type: T.HalfFloatType, samples: this.samples, depthBuffer: true, magFilter: T.LinearFilter }); this.bl = []; let a = w, b = h; for (let i = 0; i < 5; i++) { a = Math.max(4, a >> 1); b = Math.max(4, b >> 1); this.bl.push(new T.WebGLRenderTarget(a, b, { type: T.HalfFloatType, depthBuffer: false })); } }
