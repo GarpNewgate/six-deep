@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 export const NOTES = [
+  { v: '1.2.1', title: 'On target', date: 'December 2026', items: [
+    ['Auto aim', 'Start aiming near an enemy and your sights snap to them. Aim assist is stronger too. Both are in Settings, under Aim. Controller only.'],
+    ['Revives', 'Squads pick up their downed far more often in Cyber Attack, and you come first. Others cover the one reviving. A revive takes a little less time.'],
+    ['Smarter squads', 'With one life, bots take up angles before pushing, go after whoever killed a friend, and miss more at long range. Nobody starts a round in sight of the enemy spawn where the map allows it.'],
+  ] },
   { v: '1.2.0', title: 'Earn it', date: 'December 2026', items: [
     ['Unlocks', 'Guns, perks, wildcards, equipment and streaks open as you level up, from level 2 to 54. You start with one gun of every kind. The full list is in Barracks, under Unlocks.'],
     ['Attachments', 'They open as you level each gun. Squadmates level their own guns and earn their own.'],

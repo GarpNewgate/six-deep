@@ -17,6 +17,8 @@ export class Match {
     this.soldiers = []; for (const t of [0, 1]) o.squads[t].members.slice(0, 6).forEach((d, i) => this.soldiers.push(new Soldier(this, this.soldiers.length, t, d, t === 0 && i === o.human)));
     for (const s of this.soldiers) { s.pingT = -99; s.px = s.pz = 0; }
     this.human = this.soldiers.find(s => s.human) || null;
+    // spots a squad may start a round on: never one the other side can see from its own
+    this.safe = [0, 1].map(k => { const see = this.map.spawns[k].map(p => this.map.spawns[1 - k].filter(q => this.world.clear(p.x, p.y + 1.6, p.z, q.x, q.y + 1.5, q.z)).length), o = see.map((n, i) => [n, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, Math.max(6, see.filter(n => !n).length)).map(q => q[1]).sort((a, b) => a - b); return o.map(i => this.map.spawns[k][i]); });
     this.sp = [...this.map.spawns[0], ...this.map.spawns[1], ...this.map.neutral].map(s => ({ ...s, tac: this.nav.tacAt(s.x, s.y, s.z), used: -99, bad: -99 }));
     this.intel = [new Intel(this, 0), new Intel(this, 1)];
     const roll = [0, 1].map(t => { const l = this.rng.shuffle([.1, .27, .44, .6, .76, .92]), e = (o.edge?.[t] || 0) + this.rng.gauss() * .035; return l.map(v => v + this.rng.range(-.07, .07) + e); }); // mixed: both sides draw from the same spread
@@ -33,7 +35,7 @@ export class Match {
   resetRound(first) {
     this.preT = this.time + this.preLen; this.items.length = 0; this.smokes.length = 0; this.dogs.length = 0; this.strikes.length = 0; this.helos.length = 0; const used = [0, 0];
     const flip = this.mode.rounds ? this.attack : 0; if (this.mode.setup) this.mode.setup(this); // in round modes the attackers always come from the west
-    for (const s of this.soldiers) { const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.map.spawns[side], p = l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.ev('spawn', s); }
+    for (const s of this.soldiers) { const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.ev('spawn', s); }
     for (const i of this.intel) i.reset(); if (!first) this.ev('newround');
   }
 
