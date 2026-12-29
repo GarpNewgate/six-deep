@@ -1,6 +1,12 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.1.2';
+export const VERSION = '1.1.3';
 export const NOTES = [
+  { v: '1.1.3', title: 'Hold it properly', date: 'December 2026', items: [
+    ['Soldiers', 'Stocks sit against the shoulder now. Guns no longer go through chests and heads, arms no longer vanish into the body, and both hands stay on the gun. Every gun was checked in every stance.'],
+    ['Chain SAW', 'Held low by its top handle, so your arm no longer covers the screen. The crosshair stays up while you steady it.'],
+    ['Sights', 'You can see through the rear sights on the launchers, and the front sight on the FAD is attached to the gun.'],
+    ['Floodline', 'The ivy hangs from the bridges in strands and no longer floats in the air.'],
+  ] },
   { v: '1.1.2', title: 'The website keeps itself up to date', date: 'December 2026', items: [
     ['Website', 'The browser version now fetches new versions by itself, the way the Android app does. When one is ready it says so on Patch Notes, and it is in use the next time you open the page.'],
     ['Safety net', 'If a new version ever fails to start, the page goes back to the last one that worked with the site.'],
