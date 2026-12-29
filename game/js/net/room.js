@@ -1,0 +1,66 @@
+// A room: who is in it, what they are about to play, and the two ends of a match. The host's copy is the real one, everyone else is shown it.
+import { Link, newCode, relay } from './link.js'; import { HostNet } from './host.js'; import { GuestNet } from './guest.js'; import * as gate from './gate.js'; import { VERSION } from '../news.js'; import { MODES } from '../sim/modes.js'; import { DIFFICULTY, CALLSIGNS } from '../sim/data.js';
+export class Room {
+  constructor(app, as, code = newCode()) {
+    this.app = app; this.as = as; this.host = as === 'host'; this.code = code; this.phase = 'lobby'; this.P = []; this.me = 0; this.net = null; this.c = null; this.o = gate.options({ ...app.save.custom, mode: app.save.online?.mode || app.save.custom.mode, difficulty: app.save.custom.difficulty }); this.up = false; this.left = new Map(); this.status = 'Connecting'; gate.lock(relay());
+    if (this.host) this.P.push(this.card(0, gate.squad(this.mine()), 0)); this.link = new Link(as, code, { hi: o => this.hi(o), msg: (f, o) => this.msg(f, o), join: () => { }, left: i => this.gone(i), host: on => this.hostOn(on), down: () => { this.up = false; this.status = 'Reconnecting'; this.draw(); }, bye: w => this.app.roomEnd(this, w) });
+  }
+  mine() { const q = this.app.mine(), id = this.app.save.squad.lead; return { ...q, lead: q.members.findIndex(m => m.id === id), members: q.members.map(({ id, name, temper, look, loadout, rank }) => ({ id, name, temper, look, loadout, rank })) }; }
+  card(id, squad, side) { const l = squad.members[squad.lead]; return { id, squad, name: l.name, squadName: squad.name, rank: l.rank, side, here: true, lead: l }; }
+  draw() { const u = this.app.ui; if (u.cur?.name === 'room') { this.app.lineRoom(); u.draw(); } }
+  note(t) { this.app.game?.hud.note(t, '#ffd98a'); if (this.host) this.soon('note', 700, () => this.link.send({ m: 'note', t })); }
+  // at most once per gap, never lost: whatever guests do, the host stays under the relay's limit
+  soon(key, gap, fn) { const T = this.T ||= new Map(), t = T.get(key), now = performance.now(); if (t?.on) { t.fn = fn; return; } const go = q => { q.at = performance.now(); q.on = null; if (!this.dead) q.fn(); }, q = { fn, at: t?.at ?? -1e9 }; T.set(key, q); const w = q.at + gap - now; if (w <= 0) go(q); else q.on = setTimeout(go, w, q); }
+  // small talk from one guest: a dozen at once, then two a second. The rest is ignored
+  chatty(id) { const M = this.talk ||= new Map(), now = performance.now(), q = M.get(id) || { n: 12, t: now }; q.n = Math.min(12, q.n + (now - q.t) / 500) - 1; q.t = now; M.set(id, q); if (q.n < 0) { q.n = 0; return true; } return false; }
+  lock(on) { this.locked = on; this.link.tell({ open: !on }); this.draw(); }
+  player(id) { return this.P.find(p => p.id === id); }
+  // ---- both ----
+  hi(o) { this.up = true; this.status = ''; if (this.host) { if (this.net?.live) this.net.again(); this.share(); } else { this.me = o.id; this.hello(); if (o.host === false) this.status = 'Waiting for the host'; } this.draw(); }
+  hello() { this.link.send({ m: 'hello', v: VERSION, squad: this.mine(), play: !!this.net?.live }); if (this.built && !this.net?.live) this.link.send({ m: 'loaded' }); }
+  refresh() { if (this.host) { const p = this.player(0); Object.assign(p, this.card(0, gate.squad(this.mine()), p.side)); this.share(); } else if (this.up) this.hello(); }
+  hostOn(on) { if (this.host) return; this.status = on ? '' : 'Waiting for the host'; if (this.net) this.net.away = !on; if (on && this.up) this.hello(); this.draw(); }
+  leave() { if (this.host) this.link.tell({ end: 1 }); this.link.close(); this.end(); }
+  end() { this.dead = true; this.off_?.(); this.off_ = null; this.net = null; clearTimeout(this.tm); for (const t of this.left.values()) clearTimeout(t); }
+  // the loading screen waits here until everybody is in, and gets false if the room fell apart
+  ready() { if (this.dead) return false; return new Promise(r => { this.go_ = () => { this.go_ = this.off_ = null; clearTimeout(this.tm); r(true); }; this.off_ = () => { this.go_ = this.off_ = null; clearTimeout(this.tm); r(false); }; this.built = true; if (this.host) { this.tm = setTimeout(() => this.begin2(), 45000); this.count(); } else this.link.send({ m: 'loaded' }); }); }
+  over() { this.net = null; this.c = null; this.built = false; if (this.host) { this.phase = 'lobby'; for (const p of this.P.slice()) if (!p.here) { this.P.splice(this.P.indexOf(p), 1); this.link.tell({ free: p.id }); } this.share(); } }
+
+  // ---- host ----
+  share() { if (!this.host) return; this.soon('share', 400, () => this.link.send({ m: 'room', P: this.P.map(({ squad, ...p }) => p), o: this.o, phase: this.phase })); this.draw(); }
+  gone(id) { if (!this.host) return; const p = this.player(id); if (!p) return; p.here = false; if (this.net) { this.net.lost(id); this.count(); } clearTimeout(this.left.get(id)); this.left.set(id, setTimeout(() => { if (!p.here && !this.net) { this.P = this.P.filter(q => q !== p); this.link.tell({ free: id }); this.share(); } }, 6000)); this.share(); }
+  kick(id) { this.link.tell({ kick: id, ban: true }); this.net?.leave(id); if (this.c) this.c.people = this.c.people.filter(p => p.peer !== id); this.P = this.P.filter(p => p.id !== id); this.share(); }
+  side(id, s) { const p = this.player(id); if (!p || this.phase !== 'lobby' || this.o.mode === 'boogey') return false; if (!this.host) { this.link.send({ m: 'side' }); return true; } s ??= 1 - p.side; if (this.P.filter(q => q.side === s && q !== p).length > 5) return false; p.side = s; this.share(); return true; }
+  start() {
+    if (!this.host || this.phase !== 'lobby') return false; this.c = this.build(); this.phase = 'play'; this.built = false; this.net = new HostNet(this); const { skill, ...send } = this.c; this.wire = send; this.link.send({ m: 'start', c: send }); this.share(); this.app.start({ ...this.c, me: 0, net: this.net }, 'online'); return true;
+  }
+  build() {
+    const o = this.o, boo = o.mode === 'boogey', H = this.P.filter(p => p.here), people = [], squads = []; for (const s of [0, 1]) { const L = boo ? H.slice(s * 6, s * 6 + 6) : H.filter(p => p.side === s), cap = L[0]; if (!cap) { squads.push(null); continue; } const M = cap.squad.members.map(m => ({ ...m, own: cap.id })), free = [5, 4, 3, 2, 1, 0].filter(i => i !== cap.squad.lead); people.push({ team: s, i: cap.squad.lead, peer: cap.id }); for (const p of L.slice(1)) { const i = free.shift(); M[i] = { ...p.lead, own: p.id }; people.push({ team: s, i, peer: p.id }); } squads.push({ name: cap.squad.name, emblem: cap.squad.emblem, members: M }); }
+    squads.forEach((q, i) => { if (!q) squads[i] = this.app.foe(); }); if (boo) { squads[0].name = 'You lot'; squads[1].name = 'And these six'; } const used = new Set(), real = (m, s, i) => people.some(p => p.team === s && p.i === i); for (const pass of [1, 0]) squads.forEach((q, s) => q.members.forEach((m, i) => { if (real(m, s, i) != pass) return; if (used.has(m.name)) { if (pass) { let n = 2; while (used.has(m.name + ' ' + n)) n++; m.name += ' ' + n; } else while (used.has(m.name)) m.name = CALLSIGNS[Math.random() * CALLSIGNS.length | 0]; } used.add(m.name); }));
+    const k = { short: .5, normal: 1, long: 1.5 }[o.length], sk = DIFFICULTY[o.difficulty].skill; return { mode: o.mode, map: o.map, night: o.night, squads: squads.map(q => ({ ...gate.squad(q), seed: q.seed, plan: q.plan })), people, skill: [sk, sk], limit: boo ? undefined : Math.max(1, Math.round(MODES[o.mode].limit * k)), rounds: boo ? Math.max(H.length, { short: 2, normal: 4, long: 8 }[o.length]) : undefined, seed: Math.random() * 1e9 | 0, pre: 6 };
+  }
+  // is everyone in?
+  count() { if (!this.net || this.net.live) return; const W = this.c.people.filter(p => p.peer && !this.net.loaded.has(p.peer) && this.player(p.peer)?.here).map(p => this.player(p.peer).name); this.waiting(W); this.soon('wait', 500, () => { if (this.net && !this.net.live) this.link.send({ m: 'wait', n: this.wait }); }); if (!W.length && this.built) this.begin2(); }
+  begin2() { if (!this.net || this.net.live || !this.go_) return; this.net.go(); this.go_(); }
+  waiting(L) { this.wait = L; const e = globalThis.document?.getElementById('lw'); if (e) e.textContent = L.length ? 'Waiting for ' + L.join(', ') : ''; }
+  // the host called the match off
+  stop() { if (this.host) this.link.send({ m: 'stop' }); this.over(); }
+
+  msg(from, o) {
+    if (!o || typeof o !== 'object') return; if (this.host) {
+      const p = this.player(from); if (o.m === undefined) { this.net?.take(from, o); return; } if (this.chatty(from)) return; switch (o.m) {
+        case 'hello': {
+          if (o.v !== VERSION) { this.soon('no' + from, 4000, () => { this.link.send({ m: 'no', why: 'version' }, from); setTimeout(() => this.link.tell({ kick: from }), 400); }); return; } clearTimeout(this.left.get(from)); const n = this.card(from, gate.squad(o.squad), p?.side ?? 0); if (p) { if (!this.net) Object.assign(p, n); p.here = true; } else { if (this.P.filter(q => q.side === 0).length > 5) n.side = 1; this.P.push(n); if (this.app.ui.cur?.name === 'room') this.app.ui.toast(`${n.name} is here`); }
+          if (this.net && this.c.people.some(q => q.peer === from)) { if (o.play === true && this.net.live) this.net.join(from); else { this.net.loaded.delete(from); this.soon('start' + from, 4000, () => { if (this.net) this.link.send({ m: 'start', c: this.wire }, from); }); } } this.share(); break;
+        }
+        case 'side': if (p) this.side(from); break; case 'loaded': if (p && this.net) { this.net.join(from); this.count(); } break; case 'left': if (p && this.net) this.net.leave(from); break;
+      } return;
+    }
+    if (o.m === undefined) { this.net?.take(o); return; } switch (o.m) {
+      case 'room': this.P = gate.players(o.P); this.o = gate.options(o.o); this.phase = o.phase === 'play' ? 'play' : 'lobby'; this.status = ''; this.draw(); break;
+      case 'start': { const c = gate.match(o.c, this.me); if (!c || this.net) break; this.c = c; this.built = false; this.net = new GuestNet(this); this.app.start({ ...c, net: this.net }, 'online'); break; }
+      case 'wait': this.waiting((Array.isArray(o.n) ? o.n : []).slice(0, 12).map(n => gate.words(n, 14))); break; case 'go': if (this.net && this.built) { this.net.go(o); this.go_?.(); } break;
+      case 'note': this.app.game?.hud.note(gate.words(o.t, 80), '#ffd98a'); break; case 'away': if (this.net) this.net.away = !!o.on; break; case 'stop': if (this.net) this.app.stopped(this); break; case 'no': this.app.roomEnd(this, 'version'); break;
+    }
+  }
+}

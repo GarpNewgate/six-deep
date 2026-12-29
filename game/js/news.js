@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.1';
+export const VERSION = '1.2.2';
 export const NOTES = [
+  { v: '1.2.2', title: 'Fair fight', date: 'December 2026', items: [
+    ['Longer fights', 'Guns other than snipers and shotguns hit about a quarter less hard, for everyone. Bots take longer to react and to steady their aim, so you have time to turn and shoot back.'],
+    ['Aiming', 'The stick is slower and steadier, most of all with your sights up: small pushes now move the aim in small steps. If you want the old speed, raise Stick sensitivity in Settings, under Aim.'],
+  ] },
   { v: '1.2.1', title: 'On target', date: 'December 2026', items: [
     ['Auto aim', 'Start aiming near an enemy and your sights snap to them. Aim assist is stronger too. Both are in Settings, under Aim. Controller only.'],
     ['Revives', 'Squads pick up their downed far more often in Cyber Attack, and you come first. Others cover the one reviving. A revive takes a little less time.'],

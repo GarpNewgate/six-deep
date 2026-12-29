@@ -1,6 +1,6 @@
 // node test/codes.cjs <outdir>: save codes, copied, refused, loaded and put back
 const { chromium } = require('playwright'); (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), cx = await b.newContext({ viewport: { width: 1280, height: 720 }, permissions: ['clipboard-read', 'clipboard-write'] }), g = await cx.newPage(); g.on('pageerror', e => console.log('ERR', e.stack)); const F = []; const ok = (n, v) => { F.push(v); console.log(v ? 'ok  ' : 'FAIL', n); };
-await g.goto('http://localhost:8123/index.html'); await g.waitForFunction('window.ready', null, { timeout: 90000 });
+await g.goto('http://localhost:' + (process.env.PORT || 8123) + '/index.html'); await g.waitForFunction('window.ready', null, { timeout: 90000 });
 await g.evaluate(() => { app.enter(); app.ui.pop = null; app.save.squad.name = 'Alpha Wolves'; app.save.prof.xp += 5000; app.save.prof.total += 5000; app.save.stats.kills = 321; app.save.set.sens = 11; app.refit(); app.ui.go('settings'); app.ui.cur.tab = 2; app.ui.draw(true); });
 await g.evaluate(() => { app.ui.set('codes', false); app.ui.ok(); }); await g.waitForTimeout(400); await g.screenshot({ path: process.argv[2] + '/codes1.png' });
 await g.evaluate(() => { app.ui.set('copy', false); app.ui.ok(); }); await g.waitForTimeout(300); const code = await g.evaluate(() => navigator.clipboard.readText()); ok('copied ' + code.length + ' letters', code.startsWith('SIXDEEP1.'));

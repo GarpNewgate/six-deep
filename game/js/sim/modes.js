@@ -123,7 +123,7 @@ export const MODES = {
 
   boogey: {
     ...base, id: 'boogey', name: 'Boogeyman', short: 'BOO', limit: 99, time: 900, delay: 0, rounds: true, bonus: true, brief: 'One killer with a knife. Everyone else runs and hides. No respawns. The last one standing gets a blade.',
-    init(m) { m.tags = []; m.round = 0; m.maxRounds = m.o.rounds || 4; m.turns = m.rng.shuffle(m.soldiers.slice()); if (m.human) { m.turns = m.turns.filter(s => s !== m.human); m.turns.splice(m.o.killerFirst ? 0 : m.rng.int(1, m.maxRounds - 1), 0, m.human); } m.rs = 'live'; m.roundEnd = 1e9; m.killer = null; m.last = null; },
+    init(m) { m.tags = []; m.round = 0; m.maxRounds = m.o.rounds || 4; m.turns = m.rng.shuffle(m.soldiers.slice()); const P = m.soldiers.filter(s => s.human); if (P.length > 1) m.turns = [...m.rng.shuffle(P), ...m.turns.filter(s => !s.human)]; else if (P.length) { m.turns = m.turns.filter(s => s !== P[0]); m.turns.splice(m.o.killerFirst ? 0 : m.rng.int(1, m.maxRounds - 1), 0, P[0]); } m.rs = 'live'; m.roundEnd = 1e9; m.killer = null; m.last = null; },
     setup(m) { // called at the start of every round: pick the killer, strip the guns
       m.killer = m.turns[m.round % m.turns.length]; m.round++; m.last = null; m.rs = 'live';
       for (const s of m.soldiers) { s.team = s === m.killer ? 1 : 0; s.setLoadout({ primary: s === m.killer ? 'blade' : 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: s === m.killer ? ['endurance'] : [], pack: 'assault' }); s.ready.length = 0; }

@@ -30,6 +30,6 @@ export class Comms {
   step(dt) {
     this.t += dt; const m = this.m, my = m.human?.team ?? 0; if (this.pend && this.t >= this.pend.at) { const p = this.pend; this.pend = null; if (this.t <= p.die && !(p.s.alive === false && ['kill', 'reload', 'hurt'].includes(p.key))) this.say(p.s, p.key); }
     if (this.annQ.length && this.t > this.annT) { const l = this.annQ.shift(); audio.speak(l, .85); this.annT = this.t + l.dur + .15; }
-    this.scan = (this.scan || 0) - dt; if (this.scan <= 0 && !m.frozen && m.mode.id !== 'boogey') { this.scan = .4; for (const s of this.team()) if (s.alive && s.bot) { for (const c of s.bot.con.values()) if (c.vis && m.time - c.firstT < .5 && !c.said) { c.said = true; this.want(s, 'contact', .05, .5); break; } if (s.planting && !s.reviving && !s.pl0) this.want(s, m.bomb?.state === 'armed' ? 'defuse' : 'plant', .1, .9); s.pl0 = s.planting; } if (this.t - this.lastSaid > 13) this.want(this.pick(), 'idle', .2, .1); }
+    this.scan = (this.scan || 0) - dt; if (this.scan <= 0 && !m.frozen && m.mode.id !== 'boogey') { this.scan = .4; for (const s of this.team()) if (s.alive) { if (s.bot) for (const c of s.bot.con.values()) if (c.vis && m.time - c.firstT < .5 && !c.said) { c.said = true; this.want(s, 'contact', .05, .5); break; } if (s.planting && !s.reviving && !s.pl0) this.want(s, m.bomb?.state === 'armed' ? 'defuse' : 'plant', .1, .9); s.pl0 = s.planting; } if (this.t - this.lastSaid > 13) this.want(this.pick(), 'idle', .2, .1); }
   }
 }

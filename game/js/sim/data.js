@@ -213,7 +213,7 @@ export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);
   if (lo.primary === 'longhorn2') { lo.primary = 'longhorn'; lo.a2 = true; } if (!WEAPONS[lo.primary] || WEAPONS[lo.primary].side) lo.primary = 'sc2010';
-  if (lo.secondary && !WEAPONS[lo.secondary]) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
+  if (lo.secondary && (!WEAPONS[lo.secondary] || lo.secondary === 'blade' || lo.secondary === 'hands')) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
   if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical]) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
   const trim = (list, w, n) => { const used = {}, out = []; for (const a of list || []) if (w && fits(a, w) && !used[ATTACHMENTS[a].slot] && out.length < n) { used[ATTACHMENTS[a].slot] = 1; out.push(a); } return out; };
   lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black'; lo.gcamo2 = GUNCAMOS[lo.gcamo2] ? lo.gcamo2 : lo.gcamo;
