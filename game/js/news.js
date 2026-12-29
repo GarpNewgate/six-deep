@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.0.1';
+export const VERSION = '1.1.0';
 export const NOTES = [
+  { v: '1.1.0', title: 'The grind', date: 'December 2026', items: [
+    ['Prestige', 'You have a rank now. Fifty five levels, ten prestiges with a badge each, then Prestige Master up to level 1000. Every mode pays, Boogeyman too. Matches you already played count.'],
+    ['Weapons', 'Every gun levels to 50, prestiges twice, then goes Master up to 250. The Longhorn and the A2 level as one gun.'],
+    ['Camos', 'Twenty new ones to earn on each gun: levels, headshots, long shots, doubles, streaks. Do them all for Bullion, a whole class for Cut Glass, every primary for Black Tide. Eight more come from your own prestige.'],
+    ['Nothing locked', 'Guns, attachments and perks all stay open. Prestige resets the level and nothing else, and each one hands you a token that takes a gun straight to 50.'],
+    ['Orders', 'Three a day, in the Barracks, for extra XP.'],
+    ['Classes', 'Your secondary wears its own camo, and the camo list shows the gun up close.'] ] },
   { v: '1.0.1', title: 'Lights on', date: 'December 2026', items: [
     ['Light', 'Every map is brighter, day and night. Shade no longer swallows people, Cinder Works is properly lit, and nights have a moon worth the name. If you want more, Settings, Picture has a brightness slider.'],
     ['Bots', 'Lobbies are mixed now: every bot gets their own skill, on both sides. Matched to you and the fixed levels are still there under Opponents.'] ] },

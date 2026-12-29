@@ -83,3 +83,15 @@ input{background:#0c1012;border:.15rem solid var(--gold);color:var(--ink);font:7
 .say{position:absolute;right:2.8rem;bottom:4.2rem;max-width:34rem;background:rgba(10,14,16,.86);border-left:.3rem solid var(--me);padding:.7rem 1.1rem;font-size:1.45rem}
 .toast{position:absolute;left:50%;bottom:4.4rem;transform:translateX(-50%);background:var(--foe);color:#170a07;font-weight:600;font-size:1.4rem;padding:.55rem 1.3rem;border-radius:.3rem;z-index:6}
 .press{position:absolute;left:4rem;bottom:5rem;font:700 2.2rem/1 "Saira Condensed"}
+
+.menu.two{display:grid;grid-template-columns:1fr 1fr;width:36rem}.menu.two .wide{grid-column:1/-1}
+.rk{width:3rem;height:3rem;flex:none;filter:drop-shadow(0 .1rem .15rem rgba(0,0,0,.5))}.rk.s{width:3rem;height:3rem}.rk.m{width:4rem;height:4rem}.rk.l{width:5.2rem;height:5.2rem}.rk.xl{width:9.5rem;height:9.5rem}.rk.xxl{width:18rem;height:18rem;animation:badge .9s cubic-bezier(.2,1.4,.4,1)}
+@keyframes badge{0%{transform:scale(2.4) rotate(-14deg);opacity:0}55%{opacity:1}100%{transform:none}}
+.chip{display:inline-flex;align-items:center;gap:.25rem;font:700 1.15rem/1 "Saira Condensed"}.chip .rk{width:2rem;height:2rem}.vs .mem .chip b{font-weight:600;color:#c5c9c2}
+.xp{background:rgba(255,255,255,.14);border-radius:.15rem;overflow:hidden;margin:.35rem 0}.xp i{display:block;height:100%;background:linear-gradient(180deg,#ffe08a,#e2a62c)}.f.on .xp{background:rgba(0,0,0,.25)}.f.on .xp i{background:#2b210a}
+.cam{width:3.2rem;height:2.1rem;border-radius:.25rem;flex:none;display:inline-block}.cam.in{width:100%;height:1.3rem;margin-bottom:auto}
+.wp{color:var(--gold);font-size:1rem;letter-spacing:.05rem}.wp.w3{color:#d79bff;font-size:1.3rem}.f.on .wp{color:#15181a}
+.camos{display:grid;grid-template-columns:repeat(6,1fr);gap:.35rem}.camo{background:rgba(26,33,38,.9);padding:.35rem;text-align:center;min-height:4.7rem}.camo .cam{width:100%;height:2.3rem}.camo b{display:block;font:600 1.12rem/1.05 "Saira Condensed";margin-top:.25rem}
+.camo.lk .cam{opacity:.32}.camo.lk b{color:var(--dim)}.camo u{display:block;height:.25rem;background:rgba(255,255,255,.14);margin-top:.2rem}.camo u i{display:block;height:100%;background:var(--gold)}
+.it.tall{flex:none;min-height:4.7rem}.it .t.pl{color:var(--ink)}.it .t.rdy{color:var(--gold)}.f.on .t.pl,.f.on .t.rdy{color:#15181a}
+.it .t.no{color:var(--dim)}.f.on .t.no{color:#15181a}

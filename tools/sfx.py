@@ -88,12 +88,21 @@ def score(chords, bar, arp, hits, seedn, cut=900, tick=True):
 bar = 3.2; prog = [(38, 45, 53), (38, 46, 53), (36, 43, 51), (33, 45, 52), (38, 45, 53), (41, 48, 53), (34, 46, 53), (33, 45, 49)]; x = score(prog * 2, bar, [0, None, 1, 2, None, 1, 0, 2], [0, .375, .625], 'menu'); sfx('m_menu', np.tanh(room(x, 1.6, .5, 200, 4000, .3) * .9), .75, 112)
 seed('win'); x = mix((0, drum(1.2)), *[(0, pad(hz(n), 5.5, .004, 1800) * 1.4) for n in (38, 50, 57, 62)], *[(1.1, pad(hz(n), 5.2, .004, 2200) * 1.5) for n in (41, 53, 60, 65)], (1.1, drum()), *[(2.2, pad(hz(n), 5.5, .004, 2600) * 1.7) for n in (43, 55, 62, 67, 71)], (2.2, drum(1.3)), (1.65, drum(.7) * .6), (1.9, drum(.7) * .7)); sfx('m_win', np.tanh(room(x, 1.8, .6, 200, 5000, .35)), .8, 112); seed('lose'); x = mix((0, drum(1.4)), *[(0, pad(hz(n), 6.5, .006, 700) * 1.6) for n in (38, 41, 45, 50)], *[(2.2, pad(hz(n), 6, .006, 600) * 1.6) for n in (34, 41, 46)], (2.2, drum(1.2) * .7)); sfx('m_lose', np.tanh(room(x, 1.8, .7, 150, 2500, .35)), .75, 112)
 seed('tense'); x = score([(38, 39, 45), (38, 39, 44)] * 4, 4.0, [None], [0], 'boo', 500, False); t = np.arange(len(x)) / SR; x = x * .8 + sosfilt(butter(2, [1500, 5000], 'band', fs=SR, output='sos'), R.normal(size=len(x))) * .02 * (1 + np.sin(t * .7)) + np.sin(2 * np.pi * 1318 * t + 3 * np.sin(t * .5)) * .012 * np.clip(np.sin(t * .39), 0, 1); sfx('m_boo', x, .55, 96); seed('chase'); b = 60 / 150; sfx('m_chase', np.tanh(mix(*[(i * b, drum(.6) * (1 if i % 2 == 0 else .6)) for i in range(32)], *[(i * b / 2, pluck(hz(50 + (1 if i % 8 > 5 else 0)), .3) * .9) for i in range(64)], *[(i * b * 8, pad(hz(n), b * 9, .012, 1500)) for i in range(4) for n in (50, 51, 57)])), .7, 96); seed('urg'); sfx('m_last', np.tanh(mix(*[(i * .5, drum(.7) * (.9 if i % 4 == 0 else .4)) for i in range(32)], *[(i * 4, pad(hz(n), 5, .005, 800)) for i in range(4) for n in ((38, 45, 50) if i % 2 == 0 else (38, 46, 51))])), .6, 96)
+seed('levelup'); sfx('levelup', mix(*[(i * .07, ring(.55, [f, f * 2, f * 3.01], .16)) for i, f in enumerate((587, 880, 1175))], (0, click(3200, .004, .05) * .5)), .42)
+seed('prestige'); sfx('prestige', np.tanh(mix((0, drum(1.4)), (0, pad(hz(38), 4.2, .004, 1800) * 1.5), *[(.02 + i * .11, pad(hz(n), 4 - i * .2, .004, 2600) * 1.2) for i, n in enumerate((50, 57, 62, 66, 69, 74))], (.7, drum(1.1)), *[(.72 + i * .05, ring(2.2, [f, f * 2, f * 3], .7) * .5) for i, f in enumerate((1175, 1480, 1760, 2349))]) * .8), .7, 96)
+ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None # just these, added to what is already packed
+if ONLY: S = {k: v for k, v in S.items() if k in ONLY}
 def mp3(x, br):
     b = io.BytesIO(); wavfile.write(b, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16)); return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', f'{br}k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(4) as P: D = list(P.map(lambda kv: (kv[0], mp3(*kv[1])), S.items()))
 for pack, pick in (('sfx', lambda n: not n.startswith(('m_', 'a_'))), ('music', lambda n: n.startswith(('m_', 'a_')))):
     idx, blob = {}, b''
+    if ONLY and not any(pick(n) for n, _ in D): continue
+    if ONLY:
+        old = json.load(open(f'{OUT}/{pack}.json')); raw = open(f'{OUT}/{pack}.bin.mp3', 'rb').read()
+        for n, e in old.items():
+            if n not in S: idx[n] = [len(blob), e[1], e[2]]; blob += raw[e[0]:e[0] + e[1]]
     for n, d in D:
         if pick(n): idx[n] = [len(blob), len(d), round(len(S[n][0]) / SR, 3)]; blob += d
     open(f'{OUT}/{pack}.bin.mp3', 'wb').write(blob); json.dump(idx, open(f'{OUT}/{pack}.json', 'w'), separators=(',', ':')); print(pack, len(idx), len(blob) // 1024, 'KB')

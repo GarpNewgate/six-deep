@@ -178,13 +178,30 @@ export const CAMOS = {
   ash: { name: 'Ash', c: ['#5b5f63', '#3e4247', '#7b8084'] }, dune: { name: 'Dune', c: ['#a68b62', '#7d6645', '#c3ab80'] }, pine: { name: 'Pine', c: ['#4e5a3c', '#343d2a', '#6d7750'] },
   night: { name: 'Night', c: ['#2b2f36', '#1b1e23', '#41474f'] }, snow: { name: 'Snow', c: ['#c7ccd0', '#9aa1a8', '#e4e8ea'] }, clay: { name: 'Clay', c: ['#84573f', '#5d3c2d', '#a5745a'] },
   slate: { name: 'Slate blue', c: ['#46566b', '#2f3b4c', '#64768c'] }, moss: { name: 'Moss', c: ['#64653a', '#454627', '#84854f'] }, rust: { name: 'Rust', c: ['#7a3e2a', '#4d2a20', '#9c5b3f'] }, urban: { name: 'Urban', c: ['#8a8c8b', '#4d4f50', '#b0b2b0'] },
+  brassmen: { name: 'Brass', pp: 1, c: ['#8a6d3b', '#4d3b1e', '#b8975a'] }, cobaltmen: { name: 'Cobalt', pp: 2, c: ['#24406e', '#142443', '#3f66a3'] }, bone: { name: 'Bone', pp: 3, c: ['#d9d0b8', '#8f866f', '#f1ead6'] }, jade: { name: 'Jade', pp: 4, c: ['#2f7a5e', '#17443a', '#59a886'] }, violet: { name: 'Violet', pp: 5, c: ['#4d3470', '#2a1b42', '#7657a3'] },
+  oxide: { name: 'Oxide', pp: 6, c: ['#a34a22', '#2b2624', '#cf7a3e'] }, whiteout: { name: 'Whitewash', pp: 7, c: ['#eef0ee', '#c9cfd0', '#ffffff'] }, midnight: { name: 'Midnight Oil', pp: 8, c: ['#15171c', '#08090c', '#2b4a5a'] }, scarlet: { name: 'Scarlet', pp: 9, c: ['#8c1620', '#3c0a10', '#c23a3f'] }, regal: { name: 'Black and Gold', pp: 10, c: ['#17161a', '#c79a33', '#0b0b0d'] }, master: { name: 'Master', pp: 11, c: ['#1d1030', '#d9b04a', '#5a2a8c'] },
 };
 export const SKINS = ['#e3b591', '#c98f68', '#a56d49', '#7b4d33', '#53331f'];
-export const GUNCAMOS = { black: { name: 'Factory black', lvl: 1, c: ['#2b2d30', '#1d1f21'] }, tan: { name: 'Field tan', lvl: 3, c: ['#96805c', '#77643f'] }, olive: { name: 'Olive', lvl: 5, c: ['#5a6140', '#434a2f'] }, white: { name: 'Winter', lvl: 8, c: ['#d5d8da', '#a2a8ad'] }, blood: { name: 'Oxblood', lvl: 12, c: ['#6b2120', '#431414'] }, blue: { name: 'Cobalt', lvl: 16, c: ['#27497a', '#182e4f'] }, tiger: { name: 'Tiger', lvl: 20, c: ['#b8752a', '#2a2018'] }, gold: { name: 'Gold', lvl: 30, c: ['#d0a03a', '#94691c'] } };
+export const GUNCAMOS = { black: { name: 'Factory black', lvl: 1, c: ['#2b2d30', '#1d1f21'] }, tan: { name: 'Field tan', lvl: 3, c: ['#96805c', '#77643f'] }, olive: { name: 'Olive', lvl: 5, c: ['#5a6140', '#434a2f'] }, white: { name: 'Winter', lvl: 8, c: ['#d5d8da', '#a2a8ad'] }, blood: { name: 'Oxblood', lvl: 12, c: ['#6b2120', '#431414'] }, blue: { name: 'Cobalt', lvl: 16, c: ['#27497a', '#182e4f'] }, tiger: { name: 'Tiger', lvl: 20, c: ['#b8752a', '#2a2018'] }, gold: { name: 'Gold', lvl: 30, c: ['#d0a03a', '#94691c'] },
+  // Earned on one gun at a time. lv: that gun's level. ch: a challenge count on that gun. wp: its prestige. wm: its master level. set: the mastery chain.
+  timber: { name: 'Timber', pat: 1, by: { lv: 4 }, c: ['#6d7048', '#3e4529', '#2b241b', '#a39466'] }, pixel: { name: 'Bitmap', pat: 2, by: { lv: 8 }, c: ['#8d979c', '#59646b', '#2c3338', '#c3cbce'] },
+  shard: { name: 'Splinter', pat: 3, by: { lv: 13 }, c: ['#b4a27a', '#4b5a3b', '#7b4a2c', '#23251f'] }, stroke: { name: 'Brushwork', pat: 4, by: { lv: 18 }, c: ['#a4895c', '#4a3a28', '#5e6a42', '#cbb88d'] },
+  contour: { name: 'Contour', pat: 5, by: { lv: 24 }, c: ['#1f3a3d', '#7fc9b4', '#16292c', '#7fc9b4'] }, comb: { name: 'Honeycomb', pat: 6, by: { lv: 30 }, c: ['#26282b', '#e0a52a', '#3a3d41', '#8a641a'] },
+  stripe: { name: 'Zebra', pat: 7, by: { lv: 38 }, c: ['#e8e4da', '#17181a', '#cfcabd', '#17181a'] }, weave: { name: 'Carbon', pat: 8, by: { lv: 50 }, c: ['#1b1d20', '#3d4248', '#121315', '#5a6169'] },
+  spray: { name: 'Bloodwork', pat: 9, by: { ch: 'h' }, c: ['#d8d3c6', '#8d1414', '#5a0c0c', '#b8b2a3'] }, dusk: { name: 'Long Dusk', pat: 10, by: { ch: 'l' }, c: ['#1c2350', '#c2476b', '#f2a65a', '#fff1cf'] },
+  volt: { name: 'Voltage', pat: 11, by: { ch: 'd' }, c: ['#10151f', '#2a3a57', '#58c8ff', '#dff6ff'] }, ember: { name: 'Embers', pat: 12, by: { ch: 's' }, c: ['#1a1412', '#322622', '#ff6a1c', '#ffd27a'] },
+  bullion: { name: 'Bullion', pat: 13, by: { set: 1 }, c: ['#e8b23c', '#a86f14', '#ffe59a', '#6d430a'] }, facet: { name: 'Cut Glass', pat: 14, by: { set: 2 }, c: ['#bfe4ff', '#6fa6d8', '#ffffff', '#34608f'] }, tide: { name: 'Black Tide', pat: 15, by: { set: 3 }, c: ['#07060d', '#4a1a8c', '#e23bd0', '#5cf0ff'] },
+  molten: { name: 'Molten', pat: 16, by: { wp: 1 }, c: ['#180a06', '#7a1a05', '#ff5a0a', '#ffd84a'] }, aurora: { name: 'Aurora', pat: 17, by: { wp: 2 }, c: ['#07121f', '#12603f', '#3dffa8', '#8a6bff'] },
+  circuit: { name: 'Live Wire', pat: 18, by: { wm: 50 }, c: ['#0a1512', '#12382c', '#33ffb0', '#d8fff0'] }, stars: { name: 'Deep Field', pat: 19, by: { wm: 125 }, c: ['#04050f', '#1c1a4a', '#7f5cff', '#ffffff'] }, horizon: { name: 'Event Horizon', pat: 20, by: { wm: 250 }, c: ['#020203', '#ff7a1a', '#fff0c8', '#2a6bff'] },
+  // Earned by you, for every gun you own.
+  brass: { name: 'Old Brass', pat: 13, by: { pp: 2 }, c: ['#9a7a45', '#5c4522', '#d9bf86', '#332510'] }, rime: { name: 'Hoarfrost', pat: 14, by: { pp: 5 }, c: ['#dfeef2', '#9db9c4', '#ffffff', '#6e8c99'] }, venom: { name: 'Venom', pat: 12, by: { pp: 8 }, c: ['#0d1610', '#1c3322', '#6dff3a', '#e6ffb0'] },
+  crimson: { name: 'Crimson Court', pat: 16, by: { pp: 10 }, c: ['#120308', '#5a0618', '#ff1f4b', '#ffb0a0'] }, ghostlight: { name: 'Ghostlight', pat: 17, by: { pm: 100 }, c: ['#0a0d12', '#2c4a63', '#a8e6ff', '#ffffff'] }, sunrise: { name: 'First Light', pat: 15, by: { pm: 250 }, c: ['#1a0a05', '#a8321a', '#ffb02e', '#fff2b8'] },
+  royal: { name: 'Royal Circuit', pat: 18, by: { pm: 500 }, c: ['#0c0820', '#2a1660', '#ffcf4a', '#fff4cf'] }, thousand: { name: 'The Thousand', pat: 20, by: { pm: 1000 }, c: ['#030104', '#e0b64a', '#ffffff', '#c01f5a'] } };
 
 export const CALLSIGNS = 'Rook,Marlow,Sable,Tack,Boone,Hatch,Vesper,Knox,Dredge,Wren,Colt,Harrow,Pike,Juno,Moss,Brandt,Salt,Kestrel,Rime,Duke,Fenn,Slate,Oxley,Tamsin,Creed,Bishop,Latch,Quill,Ransom,Vega,Hollis,Drift,Maddox,Ivers,Gage,Thorn,Cassel,Nyx,Barlow,Crane,Echo,Sutter,Flint,Morrow,Ash,Teague,Viper,Locke,Bram,Hex,Ridley,Sorrel,Cutter,Denn,Archer,Wick,Tusk,Halsey,Nomad,Prowl,Grim,Lark,Stone,Cable,Jett,Roe,Mercer,Onyx,Pax,Rudd'.split(',');
 const A = 'Night,Iron,Pale,Broken,Silent,Black,Red,Hollow,Cold,Last,Burnt,Grey,Salt,Glass,Feral,Lost,High,Bitter,Dead,Wild'.split(','), B = 'Herons,Wolves,Lanterns,Kings,Hounds,Saints,Ravens,Company,Vipers,Tide,Watch,Jackals,Crows,Union,Bishops,Moths,Foxes,Anchors,Pilgrims,Miners'.split(',');
-export const EMBLEMS = ['wolf', 'skull', 'spade', 'bolt', 'star', 'crow', 'blade', 'eye', 'crown', 'anchor', 'flame', 'moth'];
+export const EMBLEMS = ['wolf', 'skull', 'spade', 'bolt', 'star', 'crow', 'blade', 'eye', 'crown', 'anchor', 'flame', 'moth', 'viper', 'ram', 'scythe', 'rose', 'dragon'];
+export const MARKPP = { viper: 1, ram: 3, scythe: 5, rose: 7, dragon: 9 }; // emblems that come with a prestige
 export const COLORS = ['#d94a3a', '#e08a2c', '#e3c53a', '#7fae45', '#3f9d8a', '#3d86c6', '#5a5fc7', '#9a56b8', '#c9537f', '#d9d9d4', '#8c9299', '#2c3036'];
 
 export const clsOf = id => WEAPONS[id].cls;
@@ -199,7 +216,7 @@ export function fixLoadout(lo) {
   if (lo.secondary && !WEAPONS[lo.secondary]) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
   if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical]) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
   const trim = (list, w, n) => { const used = {}, out = []; for (const a of list || []) if (w && fits(a, w) && !used[ATTACHMENTS[a].slot] && out.length < n) { used[ATTACHMENTS[a].slot] = 1; out.push(a); } return out; };
-  lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black';
+  lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black'; lo.gcamo2 = GUNCAMOS[lo.gcamo2] ? lo.gcamo2 : lo.gcamo;
   for (const k of ['wild', 'att2', 'att', 'perks']) while (loadCost(lo) > BUDGET && lo[k].length) lo[k].pop(); if (loadCost(lo) > BUDGET) lo.tactical = 'none'; return lo;
 }
 
@@ -219,17 +236,18 @@ export function resolveGun(id, att, perks) {
 }
 
 // ---------- Random squads ----------
+const PLAIN = Object.keys(GUNCAMOS).filter(k => !GUNCAMOS[k].pat), BOTCAMO = [...PLAIN, ...PLAIN, ...PLAIN, ...Object.keys(GUNCAMOS).filter(k => GUNCAMOS[k].by && (GUNCAMOS[k].by.lv || GUNCAMOS[k].by.ch)), 'bullion', 'molten'], PLAINSUIT = Object.keys(CAMOS).filter(k => !CAMOS[k].pp);
 const TEMPER_GUNS = { slayer: ['sc2010', 'ak12', 'r5', 'msbs', 'longhorn', 'fad', 'sa805', 'arx'], rusher: ['vector', 'bizon', 'cbj', 'mtar', 'fp6', 'bulldog', 'fad', 'tac12'], flanker: ['badger', 'k7', 'vepr', 'mtar', 'arx', 'mts', 'cbj'], anchor: ['lsat', 'ameli', 'm27', 'r5', 'ak12', 'chainsaw', 'bulldog'], marksman: ['usr', 'l115', 'lynx', 'vks', 'longhorn2', 'mr28', 'mk14', 'ia2', 'svu'], objective: ['sa805', 'sc2010', 'vector', 'msbs', 'm27', 'vepr', 'fp6'] };
 const TEMPER_PERKS = { slayer: ['medic', 'hardline', 'hands', 'quickdraw', 'stalk', 'nerve', 'ready', 'soft'], rusher: ['fleet', 'flak', 'steady', 'hands', 'endurance', 'ready', 'soft'], flanker: ['low', 'cold', 'steady', 'stalk', 'soft', 'endurance'], anchor: ['flak', 'medic', 'nerve', 'scav', 'ear', 'engineer', 'tacmask'], marksman: ['cold', 'low', 'quickdraw', 'nerve', 'ear', 'soft'], objective: ['flak', 'medic', 'hands', 'nerve', 'tacmask', 'endurance'] };
 export function randomLoadout(rng, temper) {
   const primary = rng.pick(TEMPER_GUNS[temper]), wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
   for (const p of rng.shuffle(TEMPER_PERKS[temper].slice())) if (room[PERKS[p].tier] > 0) { perks.push(p); room[PERKS[p].tier]--; }
-  const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(Object.keys(GUNCAMOS)) };
+  const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) };
   const slots = {}; for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !slots[ATTACHMENTS[a].slot] && a !== 'thermal' && lo.att.length < maxAttach(lo)) { slots[ATTACHMENTS[a].slot] = 1; lo.att.push(a); } return fixLoadout(lo);
 }
 export function randomLook(rng, temper, camo) {
   const head = temper === 'marksman' ? rng.pick(['boonie', 'hood', 'beanie']) : temper === 'anchor' ? rng.pick(['helmet', 'nvg', 'helmet']) : rng.pick(Object.keys(HEADGEAR));
-  return { head, face: rng.pick(Object.keys(FACES)), rig: temper === 'marksman' ? rng.pick(['ghillie', 'light']) : temper === 'anchor' ? 'heavy' : rng.pick(['light', 'plate', 'plate']), camo: camo || rng.pick(Object.keys(CAMOS)), skin: rng.int(0, SKINS.length - 1), size: rng.range(.96, 1.05) };
+  return { head, face: rng.pick(Object.keys(FACES)), rig: temper === 'marksman' ? rng.pick(['ghillie', 'light']) : temper === 'anchor' ? 'heavy' : rng.pick(['light', 'plate', 'plate']), camo: camo || rng.pick(PLAINSUIT), skin: rng.int(0, SKINS.length - 1), size: rng.range(.96, 1.05) };
 }
 export function randomSoldier(rng, temper, camo, name) {
   temper = temper || rng.pick(Object.keys(TEMPERS));
@@ -238,7 +256,7 @@ export function randomSoldier(rng, temper, camo, name) {
 export const PLANS = { balanced: ['slayer', 'objective', 'anchor', 'flanker', 'rusher', 'marksman'], blitz: ['rusher', 'rusher', 'slayer', 'flanker', 'objective', 'rusher'], wall: ['anchor', 'anchor', 'objective', 'marksman', 'slayer', 'objective'], longshot: ['marksman', 'marksman', 'marksman', 'anchor', 'objective', 'flanker'], ghosts: ['flanker', 'flanker', 'slayer', 'flanker', 'marksman', 'objective'], hunters: ['slayer', 'slayer', 'slayer', 'rusher', 'objective', 'slayer'] };
 export const PLAN_NAMES = { balanced: 'Balanced', blitz: 'Rushdown', wall: 'Hold and trade', longshot: 'Long range', ghosts: 'Flankers', hunters: 'Slayers' };
 export function randomSquad(seed) {
-  const rng = new Rng2(seed), plan = rng.pick(Object.keys(PLANS)), camo = rng.pick(Object.keys(CAMOS)), names = rng.shuffle(CALLSIGNS.slice());
+  const rng = new Rng2(seed), plan = rng.pick(Object.keys(PLANS)), camo = rng.pick(PLAINSUIT), names = rng.shuffle(CALLSIGNS.slice());
   const cs = rng.shuffle(COLORS.slice());
   return { seed, name: `${rng.pick(A)} ${rng.pick(B)}`, plan, emblem: { icon: rng.pick(EMBLEMS), fg: cs[0], bg: cs[1] }, camo, members: PLANS[plan].map((t, i) => randomSoldier(rng, t, rng.chance(.8) ? camo : null, names[i])) };
 }
