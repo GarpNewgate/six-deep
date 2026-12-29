@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.1.3';
+export const VERSION = '1.2.0';
 export const NOTES = [
+  { v: '1.2.0', title: 'Earn it', date: 'December 2026', items: [
+    ['Unlocks', 'Guns, perks, wildcards, equipment and streaks open as you level up, from level 2 to 54. You start with one gun of every kind. The full list is in Barracks, under Unlocks.'],
+    ['Attachments', 'They open as you level each gun. Squadmates level their own guns and earn their own.'],
+    ['Prestige', 'Your gear locks again and you get a token. Spend it to keep one thing for good, or to take a gun straight to level 50. Gun levels, attachments and camos stay. A Prestige Master keeps everything.'],
+    ['Your classes', 'Nothing you built is lost. Soldiers carry what is open now and put the rest of their old class back on as it unlocks.'],
+    ['Enemy squads', 'They play by the same rules. A low level stranger has low level gear, and a prestiged one has kept a favourite.'],
+  ] },
   { v: '1.1.3', title: 'Hold it properly', date: 'December 2026', items: [
     ['Soldiers', 'Stocks sit against the shoulder now. Guns no longer go through chests and heads, arms no longer vanish into the body, and both hands stay on the gun. Every gun was checked in every stance.'],
     ['Chain SAW', 'Held low by its top handle, so your arm no longer covers the screen. The crosshair stays up while you steady it.'],
