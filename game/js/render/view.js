@@ -1,12 +1,12 @@
 // What your own hands are doing. Everything lives in camera space: -z forward, y up, x right.
-import { T, U, mat, geometry, hex } from './gfx.js'; import { Mesh } from './geo.js'; import { glove, sleeve, reach, limb, hand, gunGeo, gunMat, setFinish, V } from './soldiers.js'; import { CAMOS, SKINS } from '../sim/data.js'; import { clamp, damp, lerp, smooth, wrap } from '../sim/util.js';
+import { T, U, mat, geometry, hex } from './gfx.js'; import { Mesh } from './geo.js'; import { glove, sleeve, reach, limb, hand, gunGeo, gunMat, setFinish, V } from './soldiers.js'; import { CAMOS } from '../sim/data.js'; import { slashArm } from './slashers.js'; import { clamp, damp, lerp, smooth, wrap } from '../sim/util.js';
 const M4 = () => new T.Matrix4(), D = Math.PI / 180, E = new T.Euler(), Q = new T.Quaternion(), ONE = V(1, 1, 1);
 // keyframes: [t, v] pairs, eased between
 const kf = (t, k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t < k[i][0]) { const a = k[i - 1], b = k[i], q = smooth((t - a[0]) / (b[0] - a[0])); return a[1] + (b[1] - a[1]) * q; } return k[k.length - 1][1]; };
 const arms = new Map();
 function armMesh(look) {
-  const key = look.skin + look.face; if (arms.has(key)) return arms.get(key); const m = new Mesh(), bare = look.face === 'blank', gl = bare ? SKINS[look.skin] : '#34363a';
-  for (const l of [true, false]) { m.bone = l ? 0 : 3; m.mat('carpet', [1, 0, 0], .45); m.loft([[.04, .05, .05], [0, .06, .058], [-.15, .056, .054], [-.285, .05, .05]], 14); m.bone = l ? 1 : 4; sleeve(m, [1, 0, 0], .052, .035, true); if (l && !bare) { m.mat('panel', '#1b1c1e', .6); m.at(0, -.2, .034, () => { m.box(0, 0, 0, .034, .03, .012, .004); m.mat('panel', '#7fd0c0'); m.glow = .5; m.box(0, .005, .0065, .024, .02, .001); m.glow = 0; }); } m.bone = l ? 2 : 5; glove(m, l, 'grip', gl); }
+  const key = look.slash || 'us'; if (arms.has(key)) return arms.get(key); const m = new Mesh(), gl = '#34363a'; if (look.slash) { slashArm(m, look.slash, true, 0, 1, 2); slashArm(m, look.slash, false, 3, 4, 5); arms.set(key, geometry(m)); return arms.get(key); }
+  for (const l of [true, false]) { m.bone = l ? 0 : 3; m.mat('carpet', [1, 0, 0], .45); m.loft([[.04, .05, .05], [0, .06, .058], [-.15, .056, .054], [-.285, .05, .05]], 14); m.bone = l ? 1 : 4; sleeve(m, [1, 0, 0], .052, .035, true); if (l) { m.mat('panel', '#1b1c1e', .6); m.at(0, -.2, .034, () => { m.box(0, 0, 0, .034, .03, .012, .004); m.mat('panel', '#7fd0c0'); m.glow = .5; m.box(0, .005, .0065, .024, .02, .001); m.glow = 0; }); } m.bone = l ? 2 : 5; glove(m, l, 'grip', gl); }
   arms.set(key, geometry(m)); return arms.get(key);
 }
 const FLASH = `out vec2 u; uniform mat4 uVP; uniform vec3 uAt; uniform vec2 uS; uniform float uR; void main(){ u=position.xy; float c=cos(uR), s=sin(uR); vec2 q=mat2(c,s,-s,c)*position.xy*uS; gl_Position=uVP*vec4(uAt+vec3(q,0.),1.); gl_Position.z=gl_Position.z*.04-.955*gl_Position.w; }`;

@@ -1,5 +1,5 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
-import { clamp, dist2, Rng, DEG, lerp } from './util.js';
+import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT } from './soldier.js';
 import { MODES } from './modes.js';
@@ -14,12 +14,12 @@ export class Match {
     this.o = o; this.map = o.map; this.world = o.map.world; this.nav = o.nav; this.rng = new Rng(o.seed || 1); this.mode = MODES[o.mode]; this.time = 0; this.events = []; this.over = false; this.score = [0, 0];
     this.limit = o.limit || this.mode.limit; this.preLen = o.pre ?? 5; this.preT = this.preLen; this.endT = this.preT + (o.time || this.mode.time); this.items = []; this.smokes = []; this.dogs = []; this.helos = []; this.strikes = []; this.packs = []; this.tags = []; this.flags = []; this.first = true; this.lead = -1;
     this.radar = [0, 1].map(() => ({ satcom: 0, sweep: 0, jam: 0, next: 0 })); this.orders = null;
-    this.soldiers = []; for (const t of [0, 1]) o.squads[t].members.slice(0, 6).forEach((d, i) => this.soldiers.push(new Soldier(this, this.soldiers.length, t, d, t === 0 && i === o.human)));
+    this.soldiers = []; for (const t of [0, 1]) o.squads[t].members.slice(0, o.per || 6).forEach((d, i) => this.soldiers.push(new Soldier(this, this.soldiers.length, t, d, t === 0 && i === o.human)));
     for (const s of this.soldiers) { s.pingT = -99; s.px = s.pz = 0; }
     this.human = this.soldiers.find(s => s.human) || null;
     this.sp = [...this.map.spawns[0], ...this.map.spawns[1], ...this.map.neutral].map(s => ({ ...s, tac: this.nav.tacAt(s.x, s.y, s.z), used: -99, bad: -99 }));
     this.intel = [new Intel(this, 0), new Intel(this, 1)];
-    const roll = [0, 1].map(t => { const l = this.rng.shuffle([.1, .27, .44, .6, .76, .92]), e = (o.edge?.[t] || 0) + this.rng.gauss() * .035; return l.map(v => v + this.rng.range(-.07, .07) + e); }); // mixed: both sides draw from the same spread
+    const roll = [0, 1].map(t => { const l = this.rng.shuffle(Array.from({ length: o.per || 6 }, (_, i) => [.1, .27, .44, .6, .76, .92][i % 6])), e = (o.edge?.[t] || 0) + this.rng.gauss() * .035; return l.map(v => v + this.rng.range(-.07, .07) + e); }); // mixed: both sides draw from the same spread
     for (const s of this.soldiers) if (!s.human) { const k = o.skill?.[s.team] ?? 'mixed'; s.bot = new Bot(this, s, clamp(k === 'mixed' ? roll[s.team].pop() ?? .5 : k + this.rng.gauss() * .06, .02, 1)); }
     this.mode.init(this); this.resetRound(true);
   }
@@ -145,7 +145,7 @@ export class Match {
   stepItems(dt) {
     const w = this.world;
     for (let i = this.items.length - 1; i >= 0; i--) {
-      const o = this.items[i]; o.age += dt; o.t -= dt; if (o.dead) { this.items.splice(i, 1); continue; }
+      const o = this.items[i]; o.age += dt; o.t -= dt; if (o.kind === 'ball') { if (this.stepBall(o, dt)) this.items.splice(i, 1); continue; } if (o.dead) { this.items.splice(i, 1); continue; }
       if (!o.stuck) {
         o.vy -= (o.kind === 'rocket' ? 0 : o.kind === 'knife' ? 4 : 13) * dt; const shell = o.kind === 'rocket' || o.kind === 'nade40'; if (shell) for (const q of this.helos) if (q.team !== o.team && q.hp > 0 && Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z) < 3.2) { q.hp -= o.kind === 'rocket' ? 1000 : 400; o.t = 0; if (q.hp <= 0) { this.award(o.owner, 300, 'Gunship down'); this.ev('helodown', q, o.owner); this.say(o.team, 'helodown'); } } const v = Math.hypot(o.vx, o.vy, o.vz); let left = v * dt, g = 0; o.rot += dt * 9;
         while (left > 1e-4 && g++ < 4) {
@@ -167,6 +167,19 @@ export class Match {
     }
     for (let i = this.smokes.length - 1; i >= 0; i--) { const s = this.smokes[i]; s.t += dt; s.r = s.t < 1.4 ? 3.9 * Math.sqrt(s.t / 1.4) : s.t > 9 ? 3.9 * Math.max(0, 1 - (s.t - 9) / 2) : 3.9; if (s.t > 11) this.smokes.splice(i, 1); }
     for (let i = this.packs.length - 1; i >= 0; i--) { const p = this.packs[i]; if (this.time - p.t > 25) { this.packs.splice(i, 1); continue; } for (const s of this.soldiers) if (s.alive && s.perks.has('scav') && this.time - p.t > .3 && dist2(s.x, s.z, p.x, p.z) < 1.1 && Math.abs(s.y - p.y) < 1.4) { for (const G of s.guns) G.spare = Math.min(G.g.spare, G.spare + G.g.mag); this.packs.splice(i, 1); this.ev('pickup', s, 'ammo'); break; } }
+  }
+  // The Mortician's silver ball: flies itself, turns wide, bounces off what it hits and goes for the nearest person it can see.
+  throwBall(s) {
+    if (!this.mode.hasBall?.(this, s) || this.time < s.ballT || this.frozen || !s.alive) return false; s.ballT = this.time + 45; const fx = -Math.sin(s.aimYaw), fz = -Math.cos(s.aimYaw), o = this.mkItem(s, 'ball', s.x + fx * .3, s.eyeY - .1, s.z + fz * .3, fx * 8.5, Math.sin(s.aimPitch) * 4, fz * 8.5, 9);
+    o.yaw = s.aimYaw; o.tgt = null; o.look = 0; this.items.push(o); this.ev('ball', o, s); return true;
+  }
+  stepBall(o, dt) {
+    const w = this.world, V = 8.6; o.look -= dt; if (o.look <= 0) { o.look = .1; let b = null, bd = 26; for (const s of this.soldiers) if (s.alive && s.team !== o.team) { const d = Math.hypot(s.x - o.x, s.y + 1 - o.y, s.z - o.z), a = Math.abs(wrap(Math.atan2(o.x - s.x, o.z - s.z) - o.yaw)); if (d - (s === o.tgt ? 4 : 0) < bd && (a < 1.9 || d < 2) && w.clear(o.x, o.y, o.z, s.x, s.y + s.eye * .75, s.z, BULLET)) { bd = d; b = s; } } if (b && b !== o.tgt) this.ev('balllock', o, b); o.tgt = b; }
+    let ty = w.floor(o.x, o.y + .2, o.z) + 1.45, turn = 0; if (o.tgt) { const s = o.tgt, d = wrap(Math.atan2(o.x - s.x, o.z - s.z) - o.yaw); turn = clamp(d, -2.5 * dt, 2.5 * dt); ty = s.y + s.eye * .8; } o.yaw += turn; const vy = clamp((ty - o.y) * 4, -4, 4), len = Math.hypot(V, vy); let dx = -Math.sin(o.yaw) * V / len, dy = vy / len, dz = -Math.cos(o.yaw) * V / len, left = len * dt; o.rot += dt * 22;
+    for (const s of this.soldiers) if (s.alive && s.team !== o.team && o.age > .15) { const cy = clamp(o.y, s.y + .2, s.y + s.eye + .1); if (Math.hypot(s.x - o.x, cy - o.y, s.z - o.z) < .52) { this.ev('ballhit', o, s); this.damage(s, o.owner, 300, 'ball', { dx, dz, x: o.x, y: o.y, z: o.z, part: 'head' }); return true; } }
+    const h = w.ray(o.x, o.y, o.z, dx, dy, dz, left + .1, BULLET); if (h && h.t < left + .1) { this.ev('ballbounce', o); if (Math.abs(h.ny) < .5) { const d = dx * h.nx + dz * h.nz; dx -= 2 * d * h.nx; dz -= 2 * d * h.nz; o.yaw = Math.atan2(-dx, -dz) + this.rng.range(-.5, .5); } left = 0; } o.x += dx * left; o.y += dy * left; o.z += dz * left; o.vx = dx * V; o.vz = dz * V;
+    if (o.age > (o.hum || 0)) { o.hum = o.age + .5; for (const s of this.soldiers) if (s.bot && s.alive && s.team !== o.team) { const d = Math.hypot(s.x - o.x, s.z - o.z); if (d < 14) s.bot.hear(o, d, 14, 'ball'); } }
+    if (o.t <= 0) { this.ev('ballend', o); return true; } return false;
   }
   smokeBlocks(ax, ay, az, bx, by, bz) { for (const s of this.smokes) { if (s.r < 1.5) continue; const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz, t = clamp(((s.x - ax) * dx + (s.y + 1.2 - ay) * dy + (s.z - az) * dz) / l2, 0, 1), x = ax + dx * t - s.x, y = ay + dy * t - s.y - 1.2, z = az + dz * t - s.z; if (x * x + y * y + z * z < s.r * s.r * .72) return true; } return false; }
   explode(kind, x, y, z, owner, R, dmg) {

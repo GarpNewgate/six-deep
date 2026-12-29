@@ -29,18 +29,18 @@ export function mapQuads(map) {
   const inside = (x, y, z) => { for (const b of W.gather(x, z, .01)) if ((b.flags & 2) && b.tag !== 'thin' && y > b.y0 + .004 && y < W.topAt(b, x, z) - .004 && W.over(b, x, z, 0)) return true; return false; };
   const keep = out.filter(q => { if (q.w < .01 || q.h < .01) return false; for (const u of [.04, .5, .96]) for (const v of [.04, .5, .96]) { const p = lerpQ(q, u, v); if (!inside(p[0] + q.n[0] * .012, p[1] + q.n[1] * .012, p[2] + q.n[2] * .012)) return true; } return false; });
   // pack into the atlas, shrinking resolution until it fits
-  for (let d = 9; d > 1; d *= .94) if (pack(keep, d)) { keep.density = d; break; }
+  for (let d = 9; d > 1; d *= .94) if (pack(keep, d, map.lm || LM)) { keep.density = d; keep.lm = map.lm || LM; break; }
   return keep;
 }
 export function lerpQ(q, u, v) { const [a, b, c, d] = q.c, o = [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] = (a[i] * (1 - u) + b[i] * u) * (1 - v) + (d[i] * (1 - u) + c[i] * u) * v; return o; }
-function pack(qs, d) {
-  for (const q of qs) { q.tw = Math.max(2, Math.min(LM - 4, Math.ceil(q.w * d * q.res))); q.th = Math.max(2, Math.min(LM - 4, Math.ceil(q.h * d * q.res))); q.flip = q.th > q.tw; }
+function pack(qs, d, LM) {
+  for (const q of qs) { q.lm = LM; q.tw = Math.max(2, Math.min(LM - 4, Math.ceil(q.w * d * q.res))); q.th = Math.max(2, Math.min(LM - 4, Math.ceil(q.h * d * q.res))); q.flip = q.th > q.tw; }
   const l = qs.slice().sort((a, b) => Math.min(b.tw, b.th) - Math.min(a.tw, a.th)); let x = 1, y = 1, row = 0;
   for (const q of l) { const w = (q.flip ? q.th : q.tw) + 2, h = (q.flip ? q.tw : q.th) + 2; if (x + w > LM) { x = 1; y += row; row = 0; } if (y + h > LM) return false; q.lx = x; q.ly = y; x += w; row = Math.max(row, h); }
   return true;
 }
 // lightmap position (0..1) for a point u,v on a quad
-export function lmUV(q, u, v) { const s = u * (q.tw - 1) + .5, t = v * (q.th - 1) + .5; return q.flip ? [(q.lx + t) / LM, (q.ly + s) / LM] : [(q.lx + s) / LM, (q.ly + t) / LM]; }
+export function lmUV(q, u, v) { const LM = q.lm, s = u * (q.tw - 1) + .5, t = v * (q.th - 1) + .5; return q.flip ? [(q.lx + t) / LM, (q.ly + s) / LM] : [(q.lx + s) / LM, (q.ly + t) / LM]; }
 
 // ---------- mesh builder ----------
 // Vertices carry: position, normal, uv (metres / tile), colour, texture layer, lightmap uv (or -1) and a bone index for characters.

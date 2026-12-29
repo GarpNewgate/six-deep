@@ -66,6 +66,17 @@ export const WEAPONS = {
 // Boogeyman only: a knife for the killer (and the last one standing), empty hands for everyone else.
 const M = { cls: 'Melee', cost: 0, dmg: [0, 0], range: [1, 2], rpm: 60, semi: true, mag: 0, spare: 0, reload: [1, 1], ads: .2, move: 1, adsMove: .9, kick: [0, 0, 0], settle: 8, hip: [2, 2], zoom: 62, pen: 0, ideal: 2, side: true, hidden: true, quiet: true, desc: '' };
 WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true };
+// The killers. Every one of them kills the same way. Only the Mortician brings something extra.
+export const SLASHERS = {
+  caretaker: { name: 'The Caretaker', tool: 'blade', blurb: 'Pale mask, blue coveralls, kitchen knife. Never runs. Somehow always closer.' },
+  mortician: { name: 'The Mortician', tool: 'trocar', tall: 1.1, ball: true, blurb: 'Runs the funeral home. Very tall, very strong, and he keeps a silver ball that hunts on its own.' },
+  lakeside: { name: 'The Counselor', tool: 'machete', tall: 1.05, blurb: 'Drowned at camp. Came back with a goalie mask and a machete, and hates the noise you make.' },
+  furnace: { name: 'The Furnace Man', tool: 'claw', blurb: 'Striped sweater, old hat, four blades on one glove. Do not fall asleep in that closet.' },
+  caller: { name: 'The Caller', tool: 'buck', blurb: 'Robe, long white face, a hunting knife. Wants to know your favorite scary movie.' },
+  butcher: { name: 'The Butcher', tool: 'cleaver', tall: 1.06, blurb: 'Apron, someone else\'s face, cleaver. The family has been in meat for years.' },
+  miner: { name: 'The Miner', tool: 'pick', blurb: 'Gas mask, helmet lamp, pickaxe. They left him down there. If you can see the lamp, move.' },
+};
+for (const [k, n] of [['trocar', 'Embalming spike'], ['machete', 'Machete'], ['claw', 'Bladed glove'], ['buck', 'Hunting knife'], ['cleaver', 'Cleaver'], ['pick', 'Pickaxe']]) WEAPONS[k] = { ...M, name: n, blade: true };
 export const CLASSES = ['Assault', 'SMG', 'LMG', 'Marksman', 'Sniper', 'Shotgun'];
 export const BOTSIDE = () => Object.keys(WEAPONS).filter(k => WEAPONS[k].side && !WEAPONS[k].hidden && !WEAPONS[k].nobot);
 export const PRIMARIES = Object.keys(WEAPONS).filter(k => !WEAPONS[k].side && !WEAPONS[k].hidden);

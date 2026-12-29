@@ -137,6 +137,7 @@ export class Soldier {
       if (this.throwing && !held && t.t > (t.kind === 'mine' ? .5 : .3) && !t.out) { t.out = true; m.throwItem(this, t.kind, 1, t.cook); t.t = 9; this.throwing = null; this.raiseT = .42; }
       return this.aimState(dt, false);
     }
+    if (this.slash && press('lethal') && !locked && m.throwBall(this)) { this.raiseT = .45; return this.aimState(dt, false); }
     for (const slot of ['lethal', 'tactical']) if (press(slot) && !locked && this.raiseT < .1 && !this.planting) { const kind = this.lo[slot], n = slot === 'lethal' ? this.nLethal : this.nTac; if (n > 0) { if (slot === 'lethal') this.nLethal--; else this.nTac--; this.throwing = { slot, kind, t: 0, cook: 0 }; this.cancelReload(); this.sprinting = false; m.ev('windup', this, kind); return; } }
     // swap
     if (press('swap') && this.guns.length > 1 && !locked) { this.cur ^= 1; this.raiseT = this.g.swap; this.cancelReload(); this.ads *= .3; this.burstLeft = 0; m.ev('swap', this); return this.aimState(dt, false); }

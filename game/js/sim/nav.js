@@ -6,7 +6,7 @@ export const CELLN = 0.5;
 export const WALK = 0, CLIMB = 1, VAULT = 2, DROP = 3;
 
 export class Nav {
-  constructor(world, seeds) { this.w = world; this.build(seeds); this.buildTac(); }
+  constructor(world, seeds, gap) { this.w = world; this.gap = gap || 1.8; this.build(seeds); this.buildTac(); }
   build(seeds) {
     const w = this.w; this.ox = w.minX + 3; this.oz = w.minZ + 3; this.nx = Math.round((w.maxX - 3 - this.ox) / CELLN); this.nz = Math.round((w.maxZ - 3 - this.oz) / CELLN);
     const X = [], Y = [], Z = [], cell = Array.from({ length: this.nx * this.nz }, () => []);
@@ -85,7 +85,7 @@ export class Nav {
   }
 
   buildTac() {
-    const N = this.n, tac = this.tac = new Int32Array(N).fill(-1), T = this.t = [], gap = 1.8, G = new Map(), key = (a, b) => a * 4096 + b;
+    const N = this.n, tac = this.tac = new Int32Array(N).fill(-1), T = this.t = [], gap = this.gap, G = new Map(), key = (a, b) => a * 4096 + b;
     const order = [...Array(N).keys()].sort((a, b) => (this.clr[b] > 0) - (this.clr[a] > 0));
     for (const n of order) { const a = Math.floor(this.x[n] / gap), b = Math.floor(this.z[n] / gap); let ok = true; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) for (const m of G.get(key(a + i, b + j)) || []) if (Math.abs(this.y[m] - this.y[n]) < 1.2 && Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) < gap) { ok = false; break; } if (!ok) continue; const k = key(a, b); if (!G.has(k)) G.set(k, []); G.get(k).push(n); tac[n] = T.length; T.push(n); }
     let q = T.slice(); while (q.length) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const m = this.to[e]; if (tac[m] < 0 && this.ty[e] === WALK) { tac[m] = tac[n]; nq.push(m); } } q = nq; }

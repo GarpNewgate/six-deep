@@ -1,5 +1,5 @@
 // Game modes. Each one scores, ends, and tells bots what matters right now through objectives(team).
-import { dist2 } from './util.js';
+import { dist2 } from './util.js'; import { SLASHERS } from './data.js';
 
 const base = {
   init() { }, step() { }, onKill() { }, objectives() { return []; }, canRespawn() { return true; }, speed() { return 1; }, pickupAll() { },
@@ -121,29 +121,37 @@ export const MODES = {
     objectives(m, t) { const f = m.flags?.[0]; return f && m.rs === 'live' ? [{ kind: 'cap', id: 'OT', x: f.x, y: f.y, z: f.z, r: 2.4, w: 1.7, slots: 3, ref: f }, { kind: 'escort', x: f.x, y: f.y, z: f.z, r: 9, w: 1.2, slots: 4, ref: m.map.flags[1] }] : []; },
   },
 
+  // One killer against eleven, or two against twenty two on the big maps. Same rules either way.
   boogey: {
     ...base, id: 'boogey', name: 'Boogeyman', short: 'BOO', limit: 99, time: 900, delay: 0, rounds: true, bonus: true, brief: 'One killer with a knife. Everyone else runs and hides. No respawns. The last one standing gets a blade.',
-    init(m) { m.tags = []; m.round = 0; m.maxRounds = m.o.rounds || 4; m.turns = m.rng.shuffle(m.soldiers.slice()); if (m.human) { m.turns = m.turns.filter(s => s !== m.human); m.turns.splice(m.o.killerFirst ? 0 : m.rng.int(1, m.maxRounds - 1), 0, m.human); } m.rs = 'live'; m.roundEnd = 1e9; m.killer = null; m.last = null; },
-    setup(m) { // called at the start of every round: pick the killer, strip the guns
-      m.killer = m.turns[m.round % m.turns.length]; m.round++; m.last = null; m.rs = 'live';
-      for (const s of m.soldiers) { s.team = s === m.killer ? 1 : 0; s.setLoadout({ primary: s === m.killer ? 'blade' : 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: s === m.killer ? ['endurance'] : [], pack: 'assault' }); s.ready.length = 0; }
-      m.holdT = m.preT + 20; m.roundEnd = m.holdT + 150; m.pulse = m.roundEnd - 45; m.tick10 = m.holdT + 10;
+    init(m) {
+      m.tags = []; m.round = 0; m.maxRounds = m.o.rounds || 4; m.nk = m.o.killers || 1; m.time0 = m.nk > 1 ? [30, 200] : [20, 150]; m.turns = m.rng.shuffle(m.soldiers.slice());
+      if (m.human) { m.turns = m.turns.filter(s => s !== m.human); m.turns.splice(m.o.killerFirst ? 0 : m.rng.int(1, m.maxRounds - 1) * m.nk, 0, m.human); } m.rs = 'live'; m.roundEnd = 1e9; m.killers = []; m.last = null; m.armed = [];
     },
-    hold(m, s) { return s === m.killer && m.time < m.holdT; },
-    speed(s, m) { return s === m.killer ? (m.last ? 1.0 : 1.07) : s === m.last ? 1.03 : 1; },
+    setup(m) { // called at the start of every round: pick the killers, dress them, strip the guns
+      const n = m.turns.length; m.killers = Array.from({ length: m.nk }, (_, i) => m.turns[(m.round * m.nk + i) % n]); m.round++; m.last = null; m.armed = []; m.rs = 'live';
+      const all = Object.keys(SLASHERS), pick = m.rng.shuffle(all.filter(k => k !== m.o.slasher && !(m.worn || []).includes(k))); if (m.o.slasher && SLASHERS[m.o.slasher]) pick.unshift(m.o.slasher); const lead = m.killers.includes(m.human) ? m.human : m.killers[0];
+      for (const s of m.soldiers) s.slash = null; lead.slash = pick[0]; m.killers.filter(k => k !== lead).forEach((k, i) => k.slash = pick[i + 1]); m.worn = m.o.slasher ? [] : m.killers.map(k => k.slash);
+      for (const s of m.soldiers) { const k = s.slash; s.team = k ? 1 : 0; s.setLoadout(bare(k ? SLASHERS[k].tool : 'hands', k ? ['endurance'] : [])); s.ready.length = 0; s.ballT = 0; }
+      m.holdT = m.preT + m.time0[0]; m.roundEnd = m.holdT + m.time0[1]; m.pulse = m.roundEnd - 45; m.tick10 = m.holdT + 10;
+    },
+    hold(m, s) { return s.team === 1 && m.time < m.holdT; },
+    speed(s, m) { return s.slash ? (m.armed.length ? 1.0 : s.slash === 'mortician' && m.o.powers !== false ? 1.035 : 1.07) : m.armed.includes(s) ? 1.03 : 1; },
+    hasBall(m, s) { return !!s.slash && !!SLASHERS[s.slash].ball && m.o.powers !== false; },
     canRespawn() { return false; },
-    onKill(m, v, a) { if (a === m.killer) m.award(a, 50, 'Found one'); },
+    onKill(m, v, a) { if (a?.slash) m.award(a, 50, 'Found one'); else if (a && v.slash) m.award(a, 400, 'Killed ' + SLASHERS[v.slash].name); },
     step(m) {
       const end = (t, why) => { if (m.rs !== 'live') return; m.rs = 'over'; m.score[t]++; m.nextRound = m.time + 5; m.ev('round', t, why); };
       if (m.rs === 'over') { if (m.time > m.nextRound) { if (m.round >= m.maxRounds) return m.finish(); m.resetRound(); } return; }
-      const hid = m.soldiers.filter(s => s !== m.killer && s.alive); if (!m.killer.alive) { return end(0, 'The killer is dead'); } if (!hid.length) { m.award(m.killer, 300, 'Nobody left'); return end(1, 'Nobody made it'); }
-      if (hid.length === 1 && !m.last) { const s = m.last = hid[0]; s.setLoadout({ primary: 'blade', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: ['endurance'], pack: 'assault' }); s.raiseT = .6; m.roundEnd = Math.max(m.roundEnd, m.time + 60); m.ev('last', s); m.award(s, 200, 'Last one standing'); }
+      const hid = m.soldiers.filter(s => !s.slash && s.alive), ks = m.killers.filter(s => s.alive); if (!ks.length) return end(0, m.nk > 1 ? 'Both killers are dead' : 'The killer is dead'); if (!hid.length) { for (const k of ks) m.award(k, 300, 'Nobody left'); return end(1, 'Nobody made it'); }
+      if (hid.length <= m.nk && !m.armed.length) { m.armed = hid.slice(); for (const s of hid) { s.setLoadout(bare('blade', ['endurance'])); s.raiseT = .6; m.award(s, 200, m.nk > 1 ? 'Last two standing' : 'Last one standing'); } m.last = hid[0]; m.roundEnd = Math.max(m.roundEnd, m.time + 60); m.ev('last', hid[0], hid[1]); }
       if (m.time > m.tick10) { m.tick10 += 10; for (const s of hid) m.award(s, 10, 'Still breathing'); }
       if (m.time > m.pulse) { m.pulse += 12; for (const s of hid) m.ping(s); m.ev('pulse'); }
       if (m.time > m.roundEnd) { for (const s of hid) m.award(s, 150, 'Survived'); end(0, 'Time ran out'); }
     },
   },
 };
+const bare = (primary, perks) => ({ primary, att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks, pack: 'assault' });
 function tags(m, take) {
   for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i]; if (m.time - g.t > (m.mode.rounds ? 999 : 45)) { m.tags.splice(i, 1); continue; } if (m.time - g.t < .4) continue; for (const s of m.soldiers) if (s.alive && Math.abs(s.y - g.y) < 1.5 && dist2(s.x, s.z, g.x, g.z) < 1.15) { m.tags.splice(i, 1); take(s, g); break; } }
 }
