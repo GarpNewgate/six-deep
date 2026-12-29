@@ -126,20 +126,19 @@ export const MODES = {
     init(m) { m.tags = []; m.round = 0; m.maxRounds = m.o.rounds || 4; m.turns = m.rng.shuffle(m.soldiers.slice()); const P = m.soldiers.filter(s => s.human); if (P.length > 1) m.turns = [...m.rng.shuffle(P), ...m.turns.filter(s => !s.human)]; else if (P.length) { m.turns = m.turns.filter(s => s !== P[0]); m.turns.splice(m.o.killerFirst ? 0 : m.rng.int(1, m.maxRounds - 1), 0, P[0]); } m.rs = 'live'; m.roundEnd = 1e9; m.killer = null; m.last = null; },
     setup(m) { // called at the start of every round: pick the killer, strip the guns
       m.killer = m.turns[m.round % m.turns.length]; m.round++; m.last = null; m.rs = 'live';
-      for (const s of m.soldiers) { s.team = s === m.killer ? 1 : 0; s.setLoadout({ primary: s === m.killer ? 'blade' : 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: s === m.killer ? ['endurance'] : [], pack: 'assault' }); s.ready.length = 0; }
-      m.holdT = m.preT + 20; m.roundEnd = m.holdT + 150; m.pulse = m.roundEnd - 45; m.tick10 = m.holdT + 10;
+      for (const s of m.soldiers) { s.team = s === m.killer ? 1 : 0; s.setLoadout({ primary: s === m.killer ? 'blade' : 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: ['fleet', 'endurance'], pack: 'assault' }); s.ready.length = 0; }
+      m.holdT = m.preT + 20; m.roundEnd = m.holdT + 150; m.tick10 = m.holdT + 10;
     },
     hold(m, s) { return s === m.killer && m.time < m.holdT; },
-    speed(s, m) { return s === m.killer ? (m.last ? 1.0 : 1.07) : s === m.last ? 1.03 : 1; },
+    speed(s, m) { return s === m.killer ? (m.last ? 1.0 : 1.1) : s === m.last ? 1.03 : 1; },
     canRespawn() { return false; },
     onKill(m, v, a) { if (a === m.killer) m.award(a, 50, 'Found one'); },
     step(m) {
       const end = (t, why) => { if (m.rs !== 'live') return; m.rs = 'over'; m.score[t]++; m.nextRound = m.time + 5; m.ev('round', t, why); };
       if (m.rs === 'over') { if (m.time > m.nextRound) { if (m.round >= m.maxRounds) return m.finish(); m.resetRound(); } return; }
       const hid = m.soldiers.filter(s => s !== m.killer && s.alive); if (!m.killer.alive) { return end(0, 'The killer is dead'); } if (!hid.length) { m.award(m.killer, 300, 'Nobody left'); return end(1, 'Nobody made it'); }
-      if (hid.length === 1 && !m.last) { const s = m.last = hid[0]; s.setLoadout({ primary: 'blade', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: ['endurance'], pack: 'assault' }); s.raiseT = .6; m.roundEnd = Math.max(m.roundEnd, m.time + 60); m.ev('last', s); m.award(s, 200, 'Last one standing'); }
+      if (hid.length === 1 && !m.last) { const s = m.last = hid[0]; s.setLoadout({ primary: 'blade', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: ['fleet', 'endurance'], pack: 'assault' }); s.raiseT = .6; m.roundEnd = Math.max(m.roundEnd, m.time + 60); m.ev('last', s); m.award(s, 200, 'Last one standing'); }
       if (m.time > m.tick10) { m.tick10 += 10; for (const s of hid) m.award(s, 10, 'Still breathing'); }
-      if (m.time > m.pulse) { m.pulse += 12; for (const s of hid) m.ping(s); m.ev('pulse'); }
       if (m.time > m.roundEnd) { for (const s of hid) m.award(s, 150, 'Survived'); end(0, 'Time ran out'); }
     },
   },

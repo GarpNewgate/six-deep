@@ -77,18 +77,18 @@ export class Bot {
   onKillSeen(v, a) { if (a && a.alive && v.team === this.s.team && a.team !== v.team) { const d = dist2(v.x, v.z, this.s.x, this.s.z), er = lerp(5, 2, this.k.sense); if (d < 32 && this.r.chance(.3 + this.T.team * .4 + this.T.aggr * .3)) this.trade = { e: a, x: a.x + this.r.gauss() * er, y: a.y, z: a.z + this.r.gauss() * er, t: this.m.time + this.k.react + this.r.range(.2, .7), v }; } if (v === this.tgt) { this.tgt = null; this.con.delete(v); this.decT = this.r.range(.1, .35); this.man = null; } else this.con.delete(v); if (a && v.team === this.s.team && a.team !== v.team && dist2(v.x, v.z, this.s.x, this.s.z) < 18 && this.r.chance(this.T.team + .3)) { this.alert = { x: v.x, y: v.y, z: v.z, t: this.m.time, w: 1, d: 12, kind: 'mate' }; } }
 
   see(dt) {
-    const s = this.s, m = this.m, w = m.world, now = m.time, blind = s.flashT > .55, half = (s.ads > .6 ? Math.max(12, s.g.zoom * .72) : 43) * DEG, ey = s.eyeY, thermal = s.g.sight === 'thermal' && s.ads > .6;
+    const s = this.s, m = this.m, w = m.world, now = m.time, blind = s.flashT > .55, half = (s.ads > .6 ? Math.max(12, s.g.zoom * .72) : 43) * DEG, ey = s.eyeY, thermal = s.g.sight === 'thermal' && s.ads > .6, boo = m.mode.id === 'boogey';
     for (const e of m.soldiers) {
       if (e.team === s.team) continue; let c = this.con.get(e); if (!e.alive) { if (c) this.con.delete(e); continue; }
-      const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz), dy = e.y + e.eye * .7 - ey, ang = Math.abs(wrap(Math.atan2(-dx, -dz) - s.yaw)), pa = Math.abs(Math.atan2(dy, d) - s.pitch); let vis = 0;
-      if (!blind && d < 85 && (ang < half || d < 1.3) && pa < half * .75) {
+      const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz), dy = e.y + e.eye * .7 - ey, ang = Math.abs(wrap(Math.atan2(-dx, -dz) - s.yaw)), pa = Math.abs(Math.atan2(dy, d) - s.pitch); let vis = 0; const hf = boo ? (d < 5 ? 2.6 : d < 16 ? 1.45 : 1.05) : half;
+      if (!blind && d < 85 && (ang < hf || d < 1.3) && pa < hf * .75) {
         const px = dz / d * .2, pz = -dx / d * .2, H = e.y + e.eye; if (w.clear(s.x, ey, s.z, e.x, H + .02, e.z)) vis += .4; if (e.prone < .5 && w.clear(s.x, ey, s.z, e.x + px, e.y + e.eye * .7, e.z + pz)) vis += .3; if (e.prone < .5 && w.clear(s.x, ey, s.z, e.x - px, e.y + e.eye * .62, e.z - pz)) vis += .3; if (e.prone >= .5 && vis) vis = .6;
         if (vis && !thermal && m.smokes.length && m.smokeBlocks(s.x, ey, s.z, e.x, H, e.z)) vis = 0;
       }
       if (!c) { if (!vis) continue; c = { e, acc: 0, vis: false, firstT: 0, seenT: -9, x: e.x, y: e.y, z: e.z, vx: 0, vz: 0, dealt: 0, frac: 0, hx: 0 }; this.con.set(e, c); }
       if (vis) {
         const mv = Math.hypot(e.vx, e.vz), expect = m.intel[s.team].occ[e.tac ?? 0] > .12 || (this.alert && now - this.alert.t < 2 && dist2(this.alert.x, this.alert.z, e.x, e.z) < 7);
-        let rate = lerp(4.5, 12, this.k.sense) * Math.pow(vis, .7) / (1 + Math.pow(ang / (19 * DEG), 2) * .8) * clamp(26 / (d + 6), .16, 2.2) * (mv > 3 ? 1.5 : mv > .8 ? 1.1 : .75) * (e.stance === 2 ? .45 : e.stance ? .8 : 1) * (e.torch ? 1.6 : 1) * (now - e.lastShotT < .3 && !e.g.quiet ? 3 : 1) * (expect ? 2.2 : 1) * (thermal && !e.perks.has('cold') ? 2.5 : 1) * (s.moving > 6 ? .6 : s.moving > 3 ? .85 : 1); if (now - c.seenT < 2.5) rate *= 3;
+        let rate = lerp(4.5, 12, this.k.sense) * Math.pow(vis, .7) / (1 + Math.pow(ang / (19 * DEG), 2) * .8) * clamp(26 / (d + 6), .16, 2.2) * (mv > 3 ? 1.5 : mv > .8 ? 1.1 : .75) * (e.stance === 2 ? .45 : e.stance ? .8 : 1) * (e.torch ? 1.6 : 1) * (now - e.lastShotT < .3 && !e.g.quiet ? 3 : 1) * (expect ? 2.2 : 1) * (thermal && !e.perks.has('cold') ? 2.5 : 1) * (s.moving > 6 ? .6 : s.moving > 3 ? .85 : 1); if (now - c.seenT < 2.5) rate *= 3; if (boo) rate *= d < 7 ? 5 : 2.2;
         c.acc = Math.min(1.4, c.acc + rate * dt); if (c.acc >= 1) { if (!c.vis) { c.vis = true; c.firstT = now - c.seenT < 1.2 ? now - this.k.react * .55 : now; if (now - c.seenT > .6) { c.x = e.x; c.y = e.y; c.z = e.z; c.vx = e.vx * .4; c.vz = e.vz * .4; } if (now - (c.callT || -9) > 2) { c.callT = now; m.intel[s.team].callout(s, e); if (this.r.chance(.3)) m.ev('contact', s, e); } } c.seenT = now; c.frac = vis; m.intel[s.team].report(e, e.x, e.y, e.z, e.vx, e.vz, 1); } else c.frac = vis;
       } else { c.acc = Math.max(0, c.acc - dt * 1.6); if (c.vis) { c.vis = false; c.lostT = now; } if (now - c.seenT > 14) this.con.delete(e); c.frac = 0; }
     }

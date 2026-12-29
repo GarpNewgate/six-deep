@@ -132,7 +132,6 @@ export class Session {
       case 'lastalive': if (e.a === h) H.big('LAST ONE ALIVE', `1 vs ${e.b}`, '#ffd98a'); break;
       case 'overtime': H.big('OVERTIME', 'Take the flag in the middle', '#ffd98a'); break;
       case 'last': H.big(e.a === h ? 'YOU ARE THE LAST ONE' : 'ONE LEFT', e.a === h ? 'You have a knife now. Finish it.' : h === m.killer ? 'They have a knife too' : e.a.name + ' has a knife', '#ffd98a'); this.comms.announce('lastone', true, 'boogey'); break;
-      case 'pulse': H.note('Everyone hiding just made a noise', '#e2503a'); audio.play('heart', 1); this.comms.announce('pulse', false, 'boogey'); break;
       case 'score': if (e.a === h) H.pop(e.b, e.c); break;
       case 'medal': if (e.a === h) { H.medal(e.b); audio.play('medal', .7); } break;
       case 'streak': if (e.a === h) { audio.play('streak', .8); H.big(STREAKS[e.b].name.toUpperCase(), `Press ${this.input.label('streak')} to use`, '#9fe08a', 2.2); this.sIdx = h.ready.length - 1; } break;

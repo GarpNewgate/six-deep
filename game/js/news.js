@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.4';
+export const VERSION = '1.2.5';
 export const NOTES = [
+  { v: '1.2.5', title: 'He sees you', date: 'December 2026', items: [
+    ['Boogeyman classes', 'Everyone, the killer included, now runs the same set class: Fleet and Marathon. Faster, and nobody runs out of breath.'],
+    ['Nobody looks away', 'Bots notice the killer when he is close or coming at them, and run. The killer spots people sooner, goes for whoever is easiest to catch, and gives up on a chase that is going nowhere.'],
+    ['No more noise', 'The alarm that gave away everyone who was hiding is gone.'],
+  ] },
   { v: '1.2.4', title: 'Lights up', date: 'December 2026', items: [
     ['Brighter maps', 'Shadows and interiors are much brighter on every map, day and night, with less haze in the distance. Soldiers catch more light, so you can pick them out without a name over their head.'],
     ['Last one standing', 'In Cyber Attack, the last bot of a squad puts getting a friend back up above everything else, the EMP included. If the body is being watched, they hide and wait for a better moment.'],
