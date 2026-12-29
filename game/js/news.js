@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 export const NOTES = [
+  { v: '1.1.1', title: 'Save codes', date: 'December 2026', items: [
+    ['Save codes', 'Settings, Game, Save codes. Your squad, ranks, guns and camos in one line of text. Copy it to back up your progress, or paste it into the game on another device.'],
+    ['Safe to try', 'Loading a code keeps the save it replaces, and you can put that one back from the same screen.'],
+  ] },
   { v: '1.1.0', title: 'The grind', date: 'December 2026', items: [
     ['Prestige', 'You have a rank now. Fifty five levels, ten prestiges with a badge each, then Prestige Master up to level 1000. Every mode pays, Boogeyman too. Matches you already played count.'],
     ['Weapons', 'Every gun levels to 50, prestiges twice, then goes Master up to 250. The Longhorn and the A2 level as one gun.'],

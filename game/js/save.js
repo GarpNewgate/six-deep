@@ -18,3 +18,13 @@ export function repair(s) {
 }
 export function load() { let s = null; try { s = JSON.parse(window.Droid?.load?.() || localStorage.getItem(KEY) || 'null'); } catch { } return repair(s); }
 export function store(s) { const t = JSON.stringify(s); try { localStorage.setItem(KEY, t); } catch { } try { window.Droid?.save?.(t); } catch { } }
+// ---- save codes: the whole save packed into one line of text that you can keep, send or paste somewhere else ----
+const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, un64 = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+const pipe = async (u, S) => new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(S)).arrayBuffer()), sumOf = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619); return (h >>> 0).toString(36); };
+export async function toCode(s) { const { set, ...rest } = s, d = b64(await pipe(new TextEncoder().encode(JSON.stringify(rest)), new CompressionStream('deflate'))); return `SIXDEEP1.${d}.${sumOf(d)}`; }
+// gives back a repaired save, or throws with a reason a person can read
+export async function fromCode(t, set) {
+  const m = String(t).replace(/\s+/g, '').match(/SIXDEEP(\d+)\.([\w-]+)(?:\.([a-z0-9]+))?/); if (!m) throw Error('That is not a Six Deep save code'); if (m[1] !== '1') throw Error('That code is from a newer version. Update the game first'); if (m[3] !== sumOf(m[2])) throw Error('Part of the code is missing. Copy all of it and try again');
+  let o; try { const R = new Blob([un64(m[2])]).stream().pipeThrough(new DecompressionStream('deflate')).getReader(), P = []; let n = 0; for (;;) { const { done, value } = await R.read(); if (done) break; n += value.length; if (n > 4e6) { R.cancel(); throw 0; } P.push(value); } o = JSON.parse(await new Blob(P).text()); } catch { throw Error('That code is damaged'); } if (!o?.squad?.members?.length) throw Error('That code has no squad in it'); o.set = { ...set }; return repair(o);
+}
+export const before = { get() { try { return localStorage.getItem(KEY + '.before'); } catch { return null; } }, set(t) { try { localStorage.setItem(KEY + '.before', t); } catch { } } };
