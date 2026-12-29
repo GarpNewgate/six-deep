@@ -164,7 +164,7 @@ export class Body {
     const hnd = (b, a, c) => { const d = V().subVectors(g(c), g(a)).normalize(); hand(this.bones[b], g(c), d, f); }; hnd(B.LH, 'le', 'lh'); hnd(B.RH, 're', 'rh'); const ft = (b, a, c) => { const d = V().subVectors(g(a), g(c)).normalize(); frame(this.bones[b], g(c), d, hf); }; ft(B.LFT, 'lk', 'lf'); ft(B.RFT, 'rk', 'rf'); if (this.look.rig === 'ghillie') { const a = V().copy(neck).addScaledVector(f, -.13); limb(this.bones[B.CAPE], a, V().copy(a).addScaledVector(up, -.6), nf); }
     this.J.head.copy(head); this.J.chest.copy(hip).addScaledVector(up, .2); this.J.hip.copy(hip);
   }
-  light(L, x, y, z) { L.ambient(x, y, z, v4); this.amb.lerp(v4, .2); }
+  light(L, x, y, z) { L.ambient(x, y, z, v4); v4.multiplyScalar(1.4); this.amb.lerp(v4, .2); }
   dispose() { this.scene.remove(this.m, this.gm); this.shadow.remove(this.d, this.gd); for (const m of [this.m, this.d, this.gm, this.gd]) m.material.dispose(); }
 }
 // Orientation from a forward direction (local -z) and an up hint, or an exact up and a forward hint.

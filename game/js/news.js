@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.3';
+export const VERSION = '1.2.4';
 export const NOTES = [
+  { v: '1.2.4', title: 'Lights up', date: 'December 2026', items: [
+    ['Brighter maps', 'Shadows and interiors are much brighter on every map, day and night, with less haze in the distance. Soldiers catch more light, so you can pick them out without a name over their head.'],
+    ['Last one standing', 'In Cyber Attack, the last bot of a squad puts getting a friend back up above everything else, the EMP included. If the body is being watched, they hide and wait for a better moment.'],
+  ] },
   { v: '1.2.3', title: 'Walls are walls', date: 'December 2026', items: [
     ['Names', 'An enemy\'s name vanishes the moment they step behind a wall or smoke. It used to follow them for half a second.'],
     ['Bots', 'They lose you when you break sight, instead of tracking and shooting you through thin walls.'],
