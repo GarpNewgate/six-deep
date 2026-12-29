@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.1.1';
+export const VERSION = '1.1.2';
 export const NOTES = [
+  { v: '1.1.2', title: 'The website keeps itself up to date', date: 'December 2026', items: [
+    ['Website', 'The browser version now fetches new versions by itself, the way the Android app does. When one is ready it says so on Patch Notes, and it is in use the next time you open the page.'],
+    ['Safety net', 'If a new version ever fails to start, the page goes back to the last one that worked with the site.'],
+  ] },
   { v: '1.1.1', title: 'Save codes', date: 'December 2026', items: [
     ['Save codes', 'Settings, Game, Save codes. Your squad, ranks, guns and camos in one line of text. Copy it to back up your progress, or paste it into the game on another device.'],
     ['Safe to try', 'Loading a code keeps the save it replaces, and you can put that one back from the same screen.'],

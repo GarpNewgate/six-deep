@@ -1,5 +1,5 @@
 {
- "version": "1.1.1",
+ "version": "1.1.2",
  "shell": 1,
  "files": {
   "assets/font/barlow-condensed-latin-500.woff2": "e8cdddcef568ba4cef55cdd77a45cf3591ff016e9f442b526ea59db961a9de1e",
@@ -95,7 +95,7 @@
   "js/icons.js": "d1d5c6ffdfef5388e40862aa8d1072592eecad8a77c572e28023641886bbf549",
   "js/input.js": "075c8e0ff82a6530f1fe2c38102c52ba4a206619efa764b27929cb8d3204667c",
   "js/lobby.js": "1f9c27ac07c4f176f32bc8e57e17cbb28e36c487dc374399d49f59e585c3db6e",
-  "js/main.js": "705864eba45a7c42b04258e03c2057ebc629054f7ce94de6c816721a14b3e5fc",
+  "js/main.js": "155ce4c1dc47ced2c9ad3aef67b0925df827464d8ee3ef3225f7bbe0c034a63a",
   "js/maps/build.js": "b1cad75c5a7ec9f61e103b40dbf5ed984db2a3cdb37e2b0da42ab50a061d3ce1",
   "js/maps/cinder.js": "16198c68ede254252cd221d1d165a125ee196701e33a2228282aae4a5362a8d3",
   "js/maps/dollhouse.js": "9676339672325be429b9ddde44b2a31475f1deb151148f99450ebc33295c1581",
@@ -103,7 +103,7 @@
   "js/maps/floodline.js": "a623d3b2e7fd68f4edc6747f869b1ed0213c50715df6fc3c1b044b270232d598",
   "js/maps/index.js": "60934d5bc882ea6783e874213792bd7ca1de13a849e462a23b08815ead128d99",
   "js/maps/whiteout.js": "f496692df60d6945fa2224716bebd73a5b899e57c9375fe11c182cd3ec8ce0d5",
-  "js/news.js": "055993db26af47a0dbe57f98f3026eba44c2b382b35db5b5b6a4e43737df58d1",
+  "js/news.js": "b1d000ba6d848d6735e590ff95f43faa4d1b5d1d8c4b30723e801e60aa08616a",
   "js/render/fx.js": "473a9fb218ce0d7762dea741eac2f1c80a36dc0d29c99db35ac2ef6cb6fe199b",
   "js/render/geo.js": "6e84604fa36c5ad9af2bc93a876efcb1ac9b500396ca2d23998a3bb62c85bee6",
   "js/render/gfx.js": "246ed88d6e2290f652e17c3e5759be08ec9908dc6ce2ecf2228cf27f02541260",
@@ -128,10 +128,11 @@
   "js/ui/barracks.js": "f24aead535cfba3fb383bf109503e72268171eb18d251904631ae4c71719829b",
   "js/ui/emblem.js": "f435ee1917deb4f13ddf299654cfe5f0148b62910b028adfe9de0b3e66953964",
   "js/ui/ranks.js": "c7c25ad9e3f537df341126405a81bf5856f9ebfdeeba9563daa86be3a8786801",
-  "js/ui/screens.js": "2a2f888f9761df35e77e2c01b93cc5a67d976e18f189ddb5f5d20887bde9e691",
+  "js/ui/screens.js": "7b67af0643e8787c2b565e7cf2876c7dac923dc866cf2ec7c7c6f095f4b322b3",
   "js/ui/ui.js": "8a2e6bc43553d1f75eac1b2c7dbeba9278981b7b2f431eba28aa0feeddaa2eb2",
   "lib/three.core.min.js": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de",
   "lib/three.module.min.js": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6",
-  "style.css": "e5c6b28211b290d356d8a3d9a182d4b9fdff03e8e6751445686dc8a346656407"
+  "style.css": "e5c6b28211b290d356d8a3d9a182d4b9fdff03e8e6751445686dc8a346656407",
+  "sw.js": "4fd385129567e621579cd4fd25a1a225392ca098c29ec8d25568ab77ac8415d3"
  }
 }
