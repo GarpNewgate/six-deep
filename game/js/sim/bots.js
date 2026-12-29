@@ -94,7 +94,7 @@ export class Bot {
     }
   }
   track(dt) { // our picture of a visible target follows the real one with a delay, so sudden direction changes throw us off
-    for (const c of this.con.values()) { if (c.vis) { const e = c.e, k = 1 - Math.exp(-dt / this.k.lag), kv = 1 - Math.exp(-dt / (this.k.lag * 1.7)); c.vx += (e.vx - c.vx) * kv; c.vz += (e.vz - c.vz) * kv; c.x += c.vx * dt; c.z += c.vz * dt; c.x += (e.x - c.x) * k * .75; c.z += (e.z - c.z) * k * .75; c.y += (e.y - c.y) * k; c.eye = c.eye === undefined ? e.eye : c.eye + (e.eye - c.eye) * k; } else if (this.m.time - c.seenT < .45) { c.x += c.vx * dt * .8; c.z += c.vz * dt * .8; } }
+    for (const c of this.con.values()) { if (c.vis) { const e = c.e, k = 1 - Math.exp(-dt / this.k.lag), kv = 1 - Math.exp(-dt / (this.k.lag * 1.7)); c.vx += (e.vx - c.vx) * kv; c.vz += (e.vz - c.vz) * kv; c.x += c.vx * dt; c.z += c.vz * dt; c.x += (e.x - c.x) * k * .75; c.z += (e.z - c.z) * k * .75; c.y += (e.y - c.y) * k; c.eye = c.eye === undefined ? e.eye : c.eye + (e.eye - c.eye) * k; } else if (this.m.time - c.seenT < .15) { c.x += c.vx * dt * .8; c.z += c.vz * dt * .8; } }
   }
   pickTarget() {
     const s = this.s, now = this.m.time; let b = null, bs = -1e9; for (const c of this.con.values()) { const age = now - c.seenT; if (!c.vis && age > 5) continue; const d = dist2(c.x, c.z, s.x, s.z), an = Math.abs(wrap(Math.atan2(s.x - c.x, s.z - c.z) - s.yaw)); let v = -d * .06 - an * 1.1 + (c.vis ? 6 : -age * 1.2) + Math.min(80, c.dealt) * .025 + (c.e === this.tgt ? 1.3 : 0) + c.frac; if (now - c.e.lastShotT < .6) v += .8; if (v > bs) { bs = v; b = c; } } return b;
@@ -128,7 +128,7 @@ export class Bot {
     const yaw = Math.atan2(s.x - c.x, s.z - c.z), pitch = Math.atan2(c.y + h - s.eyeY, d), rc = k.recoil; this.want = Math.max(Math.abs(wrap(yaw - s.aimYaw)) * Math.cos(pitch), Math.abs(pitch - s.aimPitch) * .7); const ff = ((c.vx - s.vx) * -Math.cos(yaw) + (c.vz - s.vz) * Math.sin(yaw)) / d * lerp(.35, .95, k.sense); const kr = dt > 0 ? (s.kp - (this.kpl ?? s.kp)) / dt : 0; this.kpl = s.kp; this.kr = (this.kr || 0) + (kr - (this.kr || 0)) * Math.min(1, dt * 9); this.aimAt(yaw + this.nx - s.ky * rc, pitch + this.ny - s.kp * rc, dt, 1, ff, -this.kr * rc); return d;
   }
   trigger(c, d, dt) {
-    const s = this.s, g = s.g, now = this.m.time, i = s.in, k = this.k; if (now - c.firstT < k.react) return false; const late = !c.vis; if (late && now - c.seenT > .12 + .25 * k.sense * g.pen) return false;
+    const s = this.s, g = s.g, now = this.m.time, i = s.in, k = this.k; if (now - c.firstT < k.react) return false; const late = !c.vis; if (late && now - c.seenT > .1 + .06 * k.sense) return false;
     const size = (c.frac <= .45 && c.vis ? .14 : .26) / d, tol = size * (g.cls === 'Sniper' ? .8 : g.semi ? 1.05 : k.trigger) + (g.pellets ? .03 : 0) + (d < 5 ? .05 : 0); if (g.pellets && d > g.range[1] * 1.15) return false; if ((g.cls === 'Sniper' || (g.cls === 'Marksman' && d > 12)) && s.ads < .95 && d > 4) return false; if (d > 14 && s.ads < .8 && !g.pellets) return false;
     this.pause -= dt; if (this.pause > 0) return false; const on = this.want < tol || (this.burst > 0 && this.want < tol * 1.9); if (!on) { this.burst = Math.max(0, this.burst - dt * 3); return false; }
     if (g.semi || g.burst) { this.press -= dt; if (this.press <= 0 && s.fireT <= 0) { i.fire = true; this.press = 1 / k.click * this.r.range(.8, 1.35) + (d > 30 ? .08 : 0) + (g.burst ? .12 : 0); } return true; }

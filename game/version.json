@@ -1,5 +1,5 @@
 {
- "version": "1.2.2",
+ "version": "1.2.3",
  "shell": 1,
  "files": {
   "assets/font/barlow-condensed-latin-500.woff2": "e8cdddcef568ba4cef55cdd77a45cf3591ff016e9f442b526ea59db961a9de1e",
@@ -91,7 +91,7 @@
   "js/audio.js": "7b09b7697bdaf8db4b9907b370391808a3bbc16edbd6420663794d7e5f72573d",
   "js/comms.js": "6dfac311d9fc61b5a8877d6eb4f726a66d0740d0145a712511af28a5ab016216",
   "js/game.js": "26e1e19f8221b607a6982a3e6771e65dae4b9d7fa6cd51b4c37d58f28f93568e",
-  "js/hud.js": "0c2ed810d866bcc8a125c5352194d4aedf1d0b4cbcea77124fd7083eddad0fce",
+  "js/hud.js": "7566fbec1ecd5bba5579f2b45bd728128e897ca6d05f03f9aaa4ff1885c8abd9",
   "js/icons.js": "d1d5c6ffdfef5388e40862aa8d1072592eecad8a77c572e28023641886bbf549",
   "js/input.js": "075c8e0ff82a6530f1fe2c38102c52ba4a206619efa764b27929cb8d3204667c",
   "js/lobby.js": "1f9c27ac07c4f176f32bc8e57e17cbb28e36c487dc374399d49f59e585c3db6e",
@@ -109,7 +109,7 @@
   "js/net/link.js": "30488e3ae02cfb8a1e68d5a6ce29dac730e525956d5e0698ae5347d9aa57efc3",
   "js/net/room.js": "e5a77a60638af03516566257bf23f19b83d7bc5931dd2ab768688d28ec19acd0",
   "js/net/wire.js": "134a63abfdb3e444fc539301decfd3ad4efa5f9302346660ad33b2aff4454ad1",
-  "js/news.js": "9f0c4e9dad0bd54a2f6db7eb89a01804bb0cb2644d74411e8caec9033df0918e",
+  "js/news.js": "de90b60f9f76db339b4913df45ca81abcde3c59ddb4fc25bf5d0d7e67eaed390",
   "js/render/fx.js": "473a9fb218ce0d7762dea741eac2f1c80a36dc0d29c99db35ac2ef6cb6fe199b",
   "js/render/geo.js": "6e84604fa36c5ad9af2bc93a876efcb1ac9b500396ca2d23998a3bb62c85bee6",
   "js/render/gfx.js": "246ed88d6e2290f652e17c3e5759be08ec9908dc6ce2ecf2228cf27f02541260",
@@ -120,7 +120,7 @@
   "js/render/things.js": "c7c072f5741f8fc6c6090f8a7b0fc8c1ebe56697ecfd447fe8016d7af8e00b78",
   "js/render/view.js": "af6372b1c94b8cb8491ea0243a9f31d2fc26b2a398f8321bb54a869c23560d54",
   "js/save.js": "43a9378c0b067955088221b3963aa33c1e17d6cdf9131f10b5d5ad34d34d18e9",
-  "js/sim/bots.js": "102120054462c98a351351ede2046671decb6bfc912d75b3481f97ef6f130a90",
+  "js/sim/bots.js": "d271fedfd5a78e3fde9f769e7ce161391ca6e0f7292349f11d07c5fc4ce193fd",
   "js/sim/data.js": "0e1ec244d28694f173f63a3bea3172f855c89c0aa5ecff7933d357e49e335323",
   "js/sim/dog.js": "ddc139d47e3107cf318aa6488aa93016a955afce1c98700973119c10a6d13c03",
   "js/sim/match.js": "0471bf59e25a1c386380fdd956eb69747734d9669eee0af52b1053fbe8b2d042",
