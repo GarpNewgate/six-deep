@@ -6,11 +6,12 @@ import { PRES, GUNS, gunKey, gunOf, gunRank, newGun, rankOf, camoState } from '.
 export const AT = {
   'w:bizon': 2, 'l:sticky': 3, 't:smoke': 3, 'w:sa805': 4, 'p:quickdraw': 5, 's:support': 5, 'p:fleet': 6, 'w:tac12': 6, 'w:dbarrel': 5, 'w:saa': 4, 'w:thompson': 6, 'w:lever': 8, 'w:musket': 9, 'w:p90': 11, 'w:pdw57': 15, 'w:blaster': 18, 'p:low': 7, 'c:greed2': 7, 'w:mk14': 8, 'w:p226': 9, 'p:nerve': 9, 'w:longhorn': 10, 'l:knife': 11, 'w:vepr': 12, 'c:gunfighter': 12, 'p:soft': 13, 'w:ak12': 14, 's:specialist': 15, 'w:lsat': 16, 'p:steady': 17, 'w:l115': 18, 'w:grach': 19, 't:sensor': 19,
   'w:cbj': 20, 'c:overkill': 20, 'p:cold': 21, 'w:arx': 22, 'l:mine': 23, 'w:mts': 24, 'p:stalk': 25, 'w:kastet': 25, 'w:ia2': 26, 'p:tacmask': 27, 'w:r5': 28, 'c:greed1': 28, 'w:mag44': 29, 'w:ameli': 30, 'p:hardline': 31, 'w:mtar': 32, 'c:danger': 32, 'w:vks': 33, 'p:ear': 34, 'w:fad': 35, 'w:panzer': 36, 'c:greed3': 36, 'w:chainsaw': 37, 'p:engineer': 38, 'w:svu': 39,
-  'w:pdw': 40, 'c:sidefighter': 40, 'w:msbs': 41, 'c:tactician': 42, 'w:bulldog': 43, 'w:lynx': 46, 'w:k7': 49, 'w:mk32': 51, 'w:badger': 54,
+  'w:pdw': 40, 'c:sidefighter': 40, 'w:msbs': 41, 'c:tactician': 42, 'w:bulldog': 43, 'w:lynx': 45, 'w:k7': 47, 'w:mk32': 49, 'w:badger': 50,
 };
 const TAB = { w: WEAPONS, p: PERKS, c: WILDS, l: LETHALS, t: TACTICALS, s: PACKAGES }; export const KIND = { w: 'Gun', p: 'Perk', c: 'Wildcard', l: 'Lethal', t: 'Tactical', s: 'Streaks' };
 export const LIST = Object.keys(AT).sort((a, b) => AT[a] - AT[b]), thing = k => TAB[k[0]][k.slice(2)], keyOf = (kind, id) => kind + ':' + (kind === 'w' ? gunKey(id) : id), levelFor = k => AT[k] || 1;
-export const kept = (f, k) => !!f.keep?.includes(k), open = (f, k) => !AT[k] || f.p > PRES || kept(f, k) || rankOf(f).l >= AT[k];
+// SESSION: open until the game is closed, and never saved
+export const kept = (f, k) => !!f.keep?.includes(k), SESSION = new Set(), open = (f, k) => !AT[k] || SESSION.has(k) || f.p > PRES || kept(f, k) || rankOf(f).l >= AT[k];
 export const between = (a, b) => LIST.filter(k => AT[k] > a && AT[k] <= b);
 export function spend(f, k) { if (!f.tokens || !AT[k] || kept(f, k) || f.p > PRES) return false; f.tokens--; (f.keep ||= []).push(k); return true; }
 

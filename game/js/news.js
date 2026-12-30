@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.9';
+export const VERSION = '1.3.0';
 export const NOTES = [
+  { v: '1.3.0', title: 'The grind', date: 'December 2026', items: [
+    ['A longer climb', 'Fifty levels and 1,262,500 XP to the top, shaped like the first Black Ops. The first levels fly by and the last ones do not. You keep the level you had.'],
+    ['Twenty prestiges', 'Ten more, each with its own badge and uniform, before you become a Prestige Master.'],
+    ['One life pays more', 'A kill is worth 500 XP in the modes without respawns, 100 in most others and 50 in Domination. Planting and defusing pay 500 when there is one life. Daily orders pay double.'],
+    ['Restart to update', 'After restarting into a new version, the game no longer tells you to restart again.'],
+    ['An old code', 'Something happens if you put the right buttons in on the class screen.'],
+  ] },
   { v: '1.2.9', title: 'Eight new guns', date: 'December 2026', items: [
     ['Double Barrel', 'Two shells and two triggers. Saw it off, fire both at once, or load slugs, magnum shells, a choke or ejectors.'],
     ['Thompson', 'The plain wartime one, until you fit the drum, the front grip and the finned barrel. Then it is the gangster Tommy.'],

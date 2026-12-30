@@ -1,6 +1,7 @@
 // The wire to the relay: one WebSocket that finds its way back after a short drop. Nothing here runs until someone opens the Online menu.
 export const RELAY = 'wss://sixdeep-relay.six-deep.workers.dev';
-const here = () => { const h = globalThis.location?.hostname, q = new URLSearchParams(globalThis.location?.search || '').get('relay'); return q && (h === 'localhost' || h === '127.0.0.1') ? q : RELAY; }; // the test address only works on a developer's own machine
+const here = () => { const h = globalThis.location?.hostname, q = new URLSearchParams(globalThis.location?.search || '').get('relay'); return q && (h === 'localhost' || h === '127.0.0.1') ? q : RELAY; };
+export const relayHttp = () => here().replace(/^ws/, 'http'); // the test address only works on a developer's own machine
 export const relay = here, online = () => !!here();
 const LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; export const newCode = () => { let c; do c = Array.from(crypto.getRandomValues(new Uint32Array(5)), v => LET[v % 24]).join(''); while (c.startsWith('QX')); return c; }; // QX is for public rooms, see match.js
 // our own key to a seat in this room, the same one for as long as the page is open

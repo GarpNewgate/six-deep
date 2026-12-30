@@ -20,7 +20,7 @@ export class Session {
     for (const s of m.soldiers) { const look = c.mode === 'boogey' && s === m.killer ? { ...s.def.look, head: 'cap', face: 'blank', rig: 'light', camo: 'slate' } : s.def.look; const b = new Body(L.scene, this.dyn, look, tint(s)); b.show(false); this.bodies.push(b); await tick(); } this.boo = c.mode === 'boogey'; if (this.boo) this.masks = m.soldiers.map(s => { const b = new Body(L.scene, this.dyn, { ...s.def.look, head: 'cap', face: 'blank', rig: 'light', camo: 'slate' }, 1); b.show(false); return b; });
     onP(.88); await tick(); for (const s of m.soldiers) { const b = new Body(L.scene, this.dyn, s.def.look, tint(s)); b.show(false); this.rb.push(b); } audio.block = (x, y, z) => !map.world.clear(audio.lx, audio.ly, audio.lz, x, y + .3, z, SIGHT);
     await audio.cast([...new Set(m.soldiers.map(s => s.def.look.head)), 'announcer', ...(this.boo ? ['boogey'] : [])]); this.comms = new Comms(m, (s, text, dur, foe) => this.hud.line(s, text, dur, foe), { comms: this.set.comms !== false, commsRate: { low: 2, normal: 1, high: .55 }[this.set.chatter] || 1 });
-    onP(.94); this.prog = new Tracker(this.app.save.prof, this.h); this.hud.begin(this); this.S = m.soldiers.map(s => snap(s, 0)); this.camera(.016); this.render(.016); this.R.compile(L.scene, this.cam); await tick(); this.preShaders(); this.render(.016); onP(1); audio.track(null); audio.ambience(c.night ? 'a_night' : { drycounty: 'a_desert', whiteout: 'a_snow', floodline: 'a_city', cinder: 'a_mill', dollhouse: 'a_desert' }[c.map], c.night ? .5 : .55);
+    onP(.94); this.prog = new Tracker(this.app.save.prof, this.h, this.m.mode); this.hud.begin(this); this.S = m.soldiers.map(s => snap(s, 0)); this.camera(.016); this.render(.016); this.R.compile(L.scene, this.cam); await tick(); this.preShaders(); this.render(.016); onP(1); audio.track(null); audio.ambience(c.night ? 'a_night' : { drycounty: 'a_desert', whiteout: 'a_snow', floodline: 'a_city', cinder: 'a_mill', dollhouse: 'a_desert' }[c.map], c.night ? .5 : .55);
     for (const e of m.events) if (e.type === 'spawn') this.onSpawn(e.a, true); m.events.length = 0; if (!net) this.intro(); this.input = this.app.input; this.input.play = true; return this;
   }
   preShaders() { const f = this.fx, x = this.cam.position.x, z = this.cam.position.z; f.part(x, -20, z, 0, 0, 0, .1, .1, .1, [0, 0, 0], .1); f.decal({ x, y: -20, z, nx: 0, ny: 1, nz: 0 }, .1, 0); f.tracer(V(x, -20, z), V(x + 5, -20, z), false, 0); }
@@ -134,7 +134,7 @@ export class Session {
       case 'lastalive': if (e.a === h) H.big('LAST ONE ALIVE', `1 vs ${e.b}`, '#ffd98a'); break;
       case 'overtime': H.big('OVERTIME', 'Take the flag in the middle', '#ffd98a'); break;
       case 'last': H.big(e.a === h ? 'YOU ARE THE LAST ONE' : 'ONE LEFT', e.a === h ? 'You have a knife now. Finish it.' : h === m.killer ? 'They have a knife too' : e.a.name + ' has a knife', '#ffd98a'); this.comms.announce('lastone', true, 'boogey'); break;
-      case 'score': if (e.a === h) H.pop(e.b, e.c); break;
+      case 'score': if (e.a === h) H.pop(this.prog ? this.prog.worth(e.b, e.c) : e.b, e.c); break;
       case 'medal': if (e.a === h) { H.medal(e.b); audio.play('medal', .7); } break;
       case 'streak': if (e.a === h) { audio.play('streak', .8); H.big(STREAKS[e.b].name.toUpperCase(), `Press ${this.input.label('streak')} to use`, '#9fe08a', 2.2); this.sIdx = h.ready.length - 1; } break;
       case 'perk': if (e.a === h) { audio.play('streak', .5); H.note('Perk: ' + (e.b === 'all' ? 'everything' : PERKS[e.b].name), '#9fe08a'); } break;

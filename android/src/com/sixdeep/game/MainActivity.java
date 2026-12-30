@@ -69,7 +69,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @JavascriptInterface public void ready(String v) { prefs.edit().putInt("tries", 0).apply(); }
     @JavascriptInterface public String update() { return ready; }
     @JavascriptInterface public void releases() { final String r = releasesUrl(); if (r.length() > 0) runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r))); } catch (Exception e) { } } }); }
-    @JavascriptInterface public void restart() { runOnUiThread(new Runnable() { public void run() { pickVersion(); web.loadUrl("https://" + HOST + "/index.html?v=" + System.currentTimeMillis()); } }); }
+    @JavascriptInterface public void restart() { runOnUiThread(new Runnable() { public void run() { ready = ""; pickVersion(); web.clearCache(true); web.loadUrl("https://" + HOST + "/index.html?v=" + System.currentTimeMillis()); } }); }
   }
 
   // ---------- files: the downloaded version if there is a good one, the built in one otherwise ----------
