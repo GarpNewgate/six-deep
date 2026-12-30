@@ -1,5 +1,5 @@
 {
- "version": "1.2.6",
+ "version": "1.2.7",
  "shell": 1,
  "files": {
   "assets/font/barlow-condensed-latin-500.woff2": "e8cdddcef568ba4cef55cdd77a45cf3591ff016e9f442b526ea59db961a9de1e",
@@ -106,10 +106,10 @@
   "js/net/gate.js": "75d4bc459562250bed828365315a2e88ec2fbd13eafb229b96a59728f2e157c5",
   "js/net/guest.js": "468e3e6ce00b1c336786eb85e45d746c187623260dccece8252febd795421171",
   "js/net/host.js": "bdca2f84ada4763e22c5f64df8ddc27c20fa9cde65e1ee4c8537f12b111892cc",
-  "js/net/link.js": "30488e3ae02cfb8a1e68d5a6ce29dac730e525956d5e0698ae5347d9aa57efc3",
+  "js/net/link.js": "32e83ceec758e029cc174ef320d293818224835f1f02a9547fd831e5e30aac55",
   "js/net/room.js": "e5a77a60638af03516566257bf23f19b83d7bc5931dd2ab768688d28ec19acd0",
   "js/net/wire.js": "134a63abfdb3e444fc539301decfd3ad4efa5f9302346660ad33b2aff4454ad1",
-  "js/news.js": "d5ecd671073942af7462319f692f3334a5f806f3efb30cd8ecc7486bcc1ff9cc",
+  "js/news.js": "62f6d0f7bba2e084a3de150b56900ac579682cff2b6919f1e4d87262d9c0f940",
   "js/render/fx.js": "473a9fb218ce0d7762dea741eac2f1c80a36dc0d29c99db35ac2ef6cb6fe199b",
   "js/render/geo.js": "6e84604fa36c5ad9af2bc93a876efcb1ac9b500396ca2d23998a3bb62c85bee6",
   "js/render/gfx.js": "246ed88d6e2290f652e17c3e5759be08ec9908dc6ce2ecf2228cf27f02541260",

@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.6';
+export const VERSION = '1.2.7';
 export const NOTES = [
+  { v: '1.2.7', title: 'Online', date: 'December 2026', items: [
+    ['Play with your friends', 'Online is in the main menu, on Android and in the browser, and they can play each other. One of you opens a room and reads out the five letter code. Up to twelve of you, six a side, and bots fill the empty spots.'],
+    ['How it works', 'Whoever opens the room runs the match, so pick the person with the best connection. If they leave, it ends for everybody.'],
+    ['Same version', 'Everyone needs the same version. If somebody cannot join, they should update first.'],
+  ] },
   { v: '1.2.6', title: 'Helping hand', date: 'December 2026', items: [
     ['Generous aim assist', 'A new choice in Settings, under Aim, made for small sticks. It catches enemies from further off, keeps your sights on them as they move, and settles onto them while you aim. Auto aim snaps from wider too.'],
     ['Comms', 'Nobody complains about what their kit cost any more. Nobody paid for it.'],

@@ -1,5 +1,5 @@
 // The wire to the relay: one WebSocket that finds its way back after a short drop. Nothing here runs until someone opens the Online menu.
-export const RELAY = ''; // filled in once the relay is live, like wss://sixdeep-relay.example.workers.dev
+export const RELAY = 'wss://sixdeep-relay.six-deep.workers.dev';
 const here = () => { const h = globalThis.location?.hostname, q = new URLSearchParams(globalThis.location?.search || '').get('relay'); return q && (h === 'localhost' || h === '127.0.0.1') ? q : RELAY; }; // the test address only works on a developer's own machine
 export const relay = here, online = () => !!here();
 const LET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; export const newCode = () => Array.from(crypto.getRandomValues(new Uint32Array(5)), v => LET[v % 24]).join('');
