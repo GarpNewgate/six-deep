@@ -4,7 +4,7 @@ import { WEAPONS, ATTACHMENTS, PERKS, WILDS, LETHALS, TACTICALS, PACKAGES, fits,
 import { PRES, GUNS, gunKey, gunOf, gunRank, newGun, rankOf, camoState } from './progress.js';
 // w gun, p perk, c wildcard, l lethal, t tactical, s streaks. Anything not in here is yours from the start
 export const AT = {
-  'w:bizon': 2, 'l:sticky': 3, 't:smoke': 3, 'w:sa805': 4, 'p:quickdraw': 5, 's:support': 5, 'p:fleet': 6, 'w:tac12': 6, 'w:dbarrel': 5, 'w:saa': 4, 'w:thompson': 6, 'w:lever': 8, 'w:musket': 9, 'w:p90': 11, 'w:pdw57': 15, 'w:blaster': 18, 'p:low': 7, 'c:greed2': 7, 'w:mk14': 8, 'w:p226': 9, 'p:nerve': 9, 'w:longhorn': 10, 'l:knife': 11, 'w:vepr': 12, 'c:gunfighter': 12, 'p:soft': 13, 'w:ak12': 14, 's:specialist': 15, 'w:lsat': 16, 'p:steady': 17, 'w:l115': 18, 'w:grach': 19, 't:sensor': 19,
+  'w:bizon': 2, 'l:sticky': 3, 't:smoke': 3, 'w:sa805': 4, 'p:quickdraw': 5, 's:support': 5, 'p:fleet': 6, 'w:tac12': 6, 'w:dbarrel': 5, 'w:saa': 4, 'p:heavy': 4, 'w:thompson': 6, 'w:lever': 8, 'w:musket': 9, 'w:p90': 11, 'w:pdw57': 15, 'w:blaster': 18, 'p:low': 7, 'c:greed2': 7, 'w:mk14': 8, 'w:p226': 9, 'p:nerve': 9, 'w:longhorn': 10, 'l:knife': 11, 'w:vepr': 12, 'c:gunfighter': 12, 'p:soft': 13, 'w:ak12': 14, 's:specialist': 15, 'w:lsat': 16, 'p:steady': 17, 'w:l115': 18, 'w:grach': 19, 't:sensor': 19,
   'w:cbj': 20, 'c:overkill': 20, 'p:cold': 21, 'w:arx': 22, 'l:mine': 23, 'w:mts': 24, 'p:stalk': 25, 'w:kastet': 25, 'w:ia2': 26, 'p:tacmask': 27, 'w:r5': 28, 'c:greed1': 28, 'w:mag44': 29, 'w:ameli': 30, 'p:hardline': 31, 'w:mtar': 32, 'c:danger': 32, 'w:vks': 33, 'p:ear': 34, 'w:fad': 35, 'w:panzer': 36, 'c:greed3': 36, 'w:chainsaw': 37, 'p:engineer': 38, 'w:svu': 39,
   'w:pdw': 40, 'c:sidefighter': 40, 'w:msbs': 41, 'c:tactician': 42, 'w:bulldog': 43, 'w:lynx': 45, 'w:k7': 47, 'w:mk32': 49, 'w:badger': 50,
 };
@@ -33,9 +33,24 @@ export function issue(want, ok, at) {
   lo.lethal = W('l', lo.lethal, 'frag'); lo.tactical = W('t', lo.tactical, 'flash'); lo.pack = W('s', lo.pack, 'assault'); return fixLoadout(lo);
 }
 export const issueMine = (f, want, m) => issue(want, k => open(f, k), (g, a) => attOpen(f, g, a, m));
+// ---- the rack: every soldier has five classes of their own. m.loadout is the one in use, m.kits[m.kit] is where it hangs ----
+export const KITS = 5; const RACK = [
+  { primary: 'sc2010', att: ['reddot', 'grip'], secondary: 'm9', att2: [], lethal: 'frag', tactical: 'flash', perks: ['medic', 'hands', 'ready'], wild: [], pack: 'assault' },
+  { primary: 'vector', att: ['laser', 'grip'], secondary: null, att2: [], lethal: 'sticky', tactical: 'stun', perks: ['fleet', 'steady', 'endurance'], wild: [], pack: 'assault' },
+  { primary: 'usr', att: ['fastmag'], secondary: 'p226', att2: [], lethal: 'none', tactical: 'flash', perks: ['cold', 'quickdraw', 'soft'], wild: [], pack: 'specialist' },
+  { primary: 'm27', att: ['reddot', 'grip'], secondary: null, att2: [], lethal: 'frag', tactical: 'smoke', perks: ['flak', 'nerve', 'tacmask'], wild: [], pack: 'support' },
+  { primary: 'fp6', att: ['laser'], secondary: 'm9', att2: [], lethal: 'sticky', tactical: 'stun', perks: ['hardline', 'hands', 'endurance'], wild: [], pack: 'assault' }];
+const copy = o => JSON.parse(JSON.stringify(o)), wear = m => { const k = m.kits[m.kit]; m.loadout = k.loadout; if (k.want) m.want = k.want; else delete m.want; };
+export function stow(m) { const k = m.kits[m.kit] = { loadout: m.loadout }; if (m.want) k.want = m.want; }
+export const stowAll = s => { for (const m of s.squad.members) if (m.kits) stow(m); };
+export function takeKit(m, i) { stow(m); m.kit = (i + KITS) % KITS; wear(m); }
+export function repairKits(m) {
+  const L = Array.isArray(m.kits) ? m.kits.slice(0, KITS) : [], fix = v => { try { return v && typeof v === 'object' ? fixLoadout(copy(v)) : null; } catch { return null; } }, own = Math.min(KITS - 1, Math.max(0, m.kit | 0)); m.kit = own; m.kits = [];
+  for (let i = 0; i < KITS; i++) { const lo = fix(L[i]?.loadout), w = lo && fix(L[i].want), k = lo ? { loadout: lo } : { loadout: fixLoadout({ ...copy(RACK[(i + (L.length ? 0 : m.id || 0)) % KITS]), gcamo: 'black', gcamo2: 'black' }) }; if (w) k.want = w; m.kits.push(k); } stow(m);
+}
 // Every soldier remembers the class they are meant to have (want) and carries as much of it as is open. Changing a class by hand settles it.
 export function refit(s) {
-  const f = s.prof, paint = (lo, k, id) => { if (lo[id] && !camoState(f, lo[id], lo[k]).ok) lo[k] = 'black'; }; for (const m of s.squad.members) { const w = m.want || m.loadout, now = issueMine(f, w, m), old = m.loadout; if (now.primary === old.primary) now.gcamo = old.gcamo || 'black'; if (now.secondary === old.secondary) now.gcamo2 = old.gcamo2 || 'black'; paint(now, 'gcamo', 'primary'); paint(now, 'gcamo2', 'secondary'); const bare = l => JSON.stringify({ ...l, gcamo: 0, gcamo2: 0 }); if (bare(now) === bare(w)) delete m.want; else m.want = JSON.parse(JSON.stringify(w)); m.loadout = now; } return s;
+  stowAll(s); const f = s.prof, paint = (lo, k, id) => { if (lo[id] && !camoState(f, lo[id], lo[k]).ok) lo[k] = 'black'; }; for (const who of s.squad.members) for (const m of who.kits) { const w = m.want || m.loadout, now = issueMine(f, w, who), old = m.loadout; if (now.primary === old.primary) now.gcamo = old.gcamo || 'black'; if (now.secondary === old.secondary) now.gcamo2 = old.gcamo2 || 'black'; paint(now, 'gcamo', 'primary'); paint(now, 'gcamo2', 'secondary'); const bare = l => JSON.stringify({ ...l, gcamo: 0, gcamo2: 0 }); if (bare(now) === bare(w)) delete m.want; else m.want = JSON.parse(JSON.stringify(w)); m.loadout = now; } for (const m of s.squad.members) wear(m); return s;
 }
 // strangers: what their rank opens, plus one kept thing for every prestige behind them
 export function issueRank(lo, r) {

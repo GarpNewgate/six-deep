@@ -1,7 +1,7 @@
 // One soldier: movement, stance, aim offsets, guns and actions. Human and bots drive the same `in` controls, so nobody gets special physics.
 import { clamp, damp, DEG, smooth, wrap } from './util.js';
 import { STEP } from './world.js';
-import { resolveGun, LETHALS, TACTICALS, SPECIALIST_ORDER } from './data.js';
+import { resolveGun, HEAVY, LETHALS, TACTICALS, SPECIALIST_ORDER } from './data.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const EYE = [1.62, 1.02, 0.34], HEIGHT = [1.8, 1.22, 0.55], RADIUS = 0.34;
@@ -30,7 +30,7 @@ export class Soldier {
   mk(id, att) { const g = resolveGun(id, att, this.perks), G = { g, att, mag: g.mag, spare: g.spare }; if (g.alt && !this.noAlt) { const h = resolveGun(g.alt, att, this.perks); G.alt = { g: h, mag: h.mag, spare: h.spare }; if (this.lo.a2 && id === this.lo.primary) this.flip(G); } return G; }
   flip(G) { const a = G.alt; G.alt = { g: G.g, mag: G.mag, spare: G.spare }; G.g = a.g; G.mag = a.mag; G.spare = a.spare; }
   addPerk(p) { if (!p || this.perks.has(p)) return; this.perks.add(p); for (const s of this.guns) { s.g = resolveGun(s.g.id, s.att, this.perks); if (s.alt) s.alt.g = resolveGun(s.alt.g.id, s.att, this.perks); } this.updateSpeed(); }
-  updateSpeed() { this.fleet = this.perks.has('fleet') ? 1.07 : 1; }
+  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : 1); this.maxHp = h ? HEAVY.hp : 100; this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
   get aimYaw() { return this.yaw + this.ky; }
@@ -39,7 +39,7 @@ export class Soldier {
 
   spawn(x, y, z, yaw, now) {
     Object.assign(this, { x, y, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, kp: 0, ky: 0, rp: 0, ry: 0, alive: true, hp: 100, armor: 0, eye: EYE[0], stance: 0, slideT: 0, mantle: null, grounded: true, sprinting: false, sprintLeft: 4.5, sprintOutT: 0, ads: 0, fireT: 0, burstLeft: 0, burstWait: 0, bloom: 0, reloadT: 0, reloadLen: 0, reloadEmpty: false, raiseT: .35, meleeT: 0, meleeHit: false, throwT: 0, throwing: null, cook: 0, hurtT: -99, flashT: 0, stunT: 0, stepAcc: 0, lean: 0, spawnT: now, dmgBy: new Map(), useT: 0, flinch: 0, slideCool: 0, moving: 0, airT: 0, tagged: false, swayT: Math.random() * 9, holdT: 0, planting: false, lastShotT: -99, prone: 0, viewY: y });
-    this.in.want = 0; this.life = 0; this.specGiven = 0; if (this.nextLo) { this.setLoadout(this.nextLo); this.nextLo = null; } this.resetGuns(); this.hitDirT = -9;
+    this.in.want = 0; this.life = 0; this.specGiven = 0; if (this.nextLo) { this.setLoadout(this.nextLo); this.nextLo = null; } this.hp = this.maxHp; this.resetGuns(); this.hitDirT = -9;
   }
 
   step(dt) {
@@ -50,7 +50,7 @@ export class Soldier {
     if (this.g.hands) i.melee = i.fire = i.ads = false; else if (this.g.blade) { if (i.fire) i.melee = true; i.fire = i.ads = false; }
     // --- timers
     this.fireT -= dt; this.raiseT -= dt; this.slideCool -= dt; this.flashT = Math.max(0, this.flashT - dt); this.stunT = Math.max(0, this.stunT - dt); this.sprintOutT -= dt;
-    if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) && this.hp < 100) this.hp = Math.min(100, this.hp + dt * 70);
+    if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + dt * 70);
     const g = this.g, stun = this.stunT > 0 ? .5 : 1;
     // --- mantle
     if (this.mantle) {

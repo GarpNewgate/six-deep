@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 export const NOTES = [
+  { v: '1.3.1', title: 'Your squad, your way', date: 'December 2026', items: [
+    ['Five classes each', 'Every soldier in your squad now has five classes of their own. Switch with LB and RB on the class screen. In a match, Change Class shows only the five that belong to the soldier you play as.'],
+    ['Third person', 'Hold right on the D-pad in a match, or press T. The crosshair always sits exactly where the bullet will land. Real scopes still go to first person. Settings, Game has more.'],
+    ['Ironclad', 'A new perk, open at level 4. A third more health and half damage from explosives, but you walk slowly, take ages to aim and can barely hit anything from the hip.'],
+    ['Mr. Death', 'A new outfit: plain steel helmet, gas mask with red lenses, shoulder straps with a pouch belt, and black fatigues. Wear the whole thing or mix the parts.'],
+    ['Better stance', 'Soldiers now lean in and tuck the stock into their shoulder when they aim.'],
+  ] },
   { v: '1.3.0', title: 'The grind', date: 'December 2026', items: [
     ['A longer climb', 'Fifty levels and 1,262,500 XP to the top, shaped like the first Black Ops. The first levels fly by and the last ones do not. You keep the level you had.'],
     ['Twenty prestiges', 'Ten more, each with its own badge and uniform, before you become a Prestige Master.'],

@@ -111,10 +111,13 @@ export const ATTACHMENTS = {
 export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', under: 'Underbarrel', mag: 'Magazine', stock: 'Stock' };
 
 // Ten points for everything: each gun, attachment, perk, wildcard, lethal and tactical costs one. One perk per tier unless a wildcard says otherwise.
+// Ironclad: a lot more health, paid for with everything that makes a good shooter good
+export const HEAVY = { hp: 135, move: .8, ads: 2.4, hip: 2.4 };
 export const PERKS = {
   fleet: { name: 'Fleet', tier: 1, desc: 'Move 7% faster.' },
   low: { name: 'Off the Grid', tier: 1, desc: 'Satcom sweeps never show you.' },
   flak: { name: 'Blast Shield', tier: 1, desc: 'Take half damage from explosives.' },
+  heavy: { name: 'Ironclad', tier: 1, desc: 'A third more health, and half damage from explosives. You walk slowly, aim very slowly, and cannot hit much from the hip.' },
   hardline: { name: 'Hardline', tier: 1, desc: 'Streak rewards need one fewer.' },
   medic: { name: 'ICU', tier: 1, desc: 'Health starts coming back sooner.' },
   cold: { name: 'Incog', tier: 1, desc: 'No red name. Dogs, helos and thermals miss you.' },
@@ -192,13 +195,15 @@ export const DIFFICULTY = {
 };
 
 // Looks
-export const HEADGEAR = { helmet: 'Combat helmet', nvg: 'Helmet and NVGs', boonie: 'Boonie hat', cap: 'Ball cap', beanie: 'Beanie', hood: 'Hood', headset: 'Bare with headset' };
-export const FACES = { bala: 'Balaclava', skull: 'Skull print', half: 'Half mask', gas: 'Gas mask', plate: 'Face plate', shemagh: 'Shemagh', visor: 'Goggles and mask' }; // plus 'blank', worn only by the Boogeyman
-export const RIGS = { light: 'Chest rig', plate: 'Plate carrier', heavy: 'Heavy armor', ghillie: 'Sniper cape' };
+export const HEADGEAR = { helmet: 'Combat helmet', nvg: 'Helmet and NVGs', boonie: 'Boonie hat', cap: 'Ball cap', beanie: 'Beanie', hood: 'Hood', headset: 'Bare with headset', steel: 'Plain steel helmet' };
+export const FACES = { bala: 'Balaclava', skull: 'Skull print', half: 'Half mask', gas: 'Gas mask', plate: 'Face plate', shemagh: 'Shemagh', visor: 'Goggles and mask', redgas: 'Gas mask, red lenses' }; // plus 'blank', worn only by the Boogeyman
+export const RIGS = { light: 'Chest rig', plate: 'Plate carrier', heavy: 'Heavy armor', ghillie: 'Sniper cape', harness: 'Straps and pouch belt' };
+// whole looks, one press
+export const OUTFITS = { death: { name: 'Mr. Death', look: { head: 'steel', face: 'redgas', rig: 'harness', camo: 'fatigue' } } };
 export const CAMOS = {
   ash: { name: 'Ash', c: ['#5b5f63', '#3e4247', '#7b8084'] }, dune: { name: 'Dune', c: ['#a68b62', '#7d6645', '#c3ab80'] }, pine: { name: 'Pine', c: ['#4e5a3c', '#343d2a', '#6d7750'] },
   night: { name: 'Night', c: ['#2b2f36', '#1b1e23', '#41474f'] }, snow: { name: 'Snow', c: ['#c7ccd0', '#9aa1a8', '#e4e8ea'] }, clay: { name: 'Clay', c: ['#84573f', '#5d3c2d', '#a5745a'] },
-  slate: { name: 'Slate blue', c: ['#46566b', '#2f3b4c', '#64768c'] }, moss: { name: 'Moss', c: ['#64653a', '#454627', '#84854f'] }, rust: { name: 'Rust', c: ['#7a3e2a', '#4d2a20', '#9c5b3f'] }, urban: { name: 'Urban', c: ['#8a8c8b', '#4d4f50', '#b0b2b0'] },
+  slate: { name: 'Slate blue', c: ['#46566b', '#2f3b4c', '#64768c'] }, moss: { name: 'Moss', c: ['#64653a', '#454627', '#84854f'] }, rust: { name: 'Rust', c: ['#7a3e2a', '#4d2a20', '#9c5b3f'] }, urban: { name: 'Urban', c: ['#8a8c8b', '#4d4f50', '#b0b2b0'] }, fatigue: { name: 'Black fatigues', c: ['#3a4048', '#363c44', '#3f464f'] },
   brassmen: { name: 'Brass', pp: 1, c: ['#8a6d3b', '#4d3b1e', '#b8975a'] }, cobaltmen: { name: 'Cobalt', pp: 2, c: ['#24406e', '#142443', '#3f66a3'] }, bone: { name: 'Bone', pp: 3, c: ['#d9d0b8', '#8f866f', '#f1ead6'] }, jade: { name: 'Jade', pp: 4, c: ['#2f7a5e', '#17443a', '#59a886'] }, violet: { name: 'Violet', pp: 5, c: ['#4d3470', '#2a1b42', '#7657a3'] },
   oxide: { name: 'Oxide', pp: 6, c: ['#a34a22', '#2b2624', '#cf7a3e'] }, whiteout: { name: 'Whitewash', pp: 7, c: ['#eef0ee', '#c9cfd0', '#ffffff'] }, midnight: { name: 'Midnight Oil', pp: 8, c: ['#15171c', '#08090c', '#2b4a5a'] }, scarlet: { name: 'Scarlet', pp: 9, c: ['#8c1620', '#3c0a10', '#c23a3f'] }, regal: { name: 'Black and Gold', pp: 10, c: ['#17161a', '#c79a33', '#0b0b0d'] }, slate2: { name: 'Wet Slate', pp: 11, c: ['#3a444c', '#20282e', '#5f6f7a'] }, viperskin: { name: 'Viperskin', pp: 12, c: ['#4f6b1e', '#1f2a10', '#9db83c'] }, ironhorn: { name: 'Ironhorn', pp: 13, c: ['#6b5a4a', '#2f2822', '#a08c74'] }, reaper: { name: 'Reaper', pp: 14, c: ['#0e0f10', '#1d1f21', '#6e0f12'] }, rosewood: { name: 'Rosewood', pp: 15, c: ['#6e1f2f', '#33101a', '#b85068'] }, dragonscale: { name: 'Dragonscale', pp: 16, c: ['#1f5a54', '#0f2c2c', '#c9a24a'] }, steelblue: { name: 'Blue Steel', pp: 17, c: ['#4a6a88', '#1f3246', '#a9c4da'] }, direwolf: { name: 'Dire Wolf', pp: 18, c: ['#8b9094', '#3b4044', '#d6dadd'] }, stormcrow: { name: 'Storm Crow', pp: 19, c: ['#1a1f33', '#0a0c16', '#5b6bd0'] }, obsidian: { name: 'Obsidian', pp: 20, c: ['#0b0b0e', '#1b1b22', '#e04a1e'] }, master: { name: 'Master', pp: 21, c: ['#1d1030', '#d9b04a', '#5a2a8c'] },
 };
@@ -255,13 +260,15 @@ export function resolveGun(id, att, perks) {
   if (p('hands')) { g.reload[0] *= .67; g.reload[1] *= .67; g.swap *= .6; } if (p('ready')) g.sprintOut *= .5; if (p('quickdraw')) g.ads *= .7; if (p('steady')) { g.hip[0] *= .67; g.hip[1] *= .67; } if (p('stalk')) g.adsMove = Math.min(1, g.adsMove * 1.5);
   if (has('sawn')) { g.ads *= .68; g.sprintOut *= .75; g.swap *= .75; g.move *= 1.03; g.adsCone *= 1.5; g.hip[0] *= 1.22; g.hip[1] *= 1.22; g.range[0] *= .74; g.range[1] *= .74; g.kick[0] *= 1.25; } if (has('choke')) { g.adsCone *= .66; g.range[0] *= 1.12; g.range[1] *= 1.12; } if (has('magnum')) { g.dmg = g.dmg.map(v => v * 1.1); g.kick[0] *= 1.45; g.kick[1] *= 1.3; } if (has('tdrum')) { g.mag = 50; g.spare = 150; g.ads *= 1.1; g.reload[0] *= 1.2; g.reload[1] *= 1.2; } if (has('tgrip')) { g.kick[1] *= .66; g.hip[0] *= .85; g.hip[1] *= .85; } if (has('cutts')) g.kick[0] *= .75; if (has('ejector') || has('loops')) { g.reload[0] *= .75; g.reload[1] *= .75; }
   if (has('slug')) { g.slug = true; g.pellets = 0; g.dmg = [146, 76]; g.range = [has('longbarrel') ? 17 : has('sawn') ? 9 : 13, has('longbarrel') ? 42 : has('sawn') ? 24 : 34]; g.adsCone = has('sawn') ? .7 : has('choke') ? .12 : .22; g.hip[0] *= 1.25; g.hip[1] *= 1.25; g.headMul = 1.3; g.pen = .6; g.kick[0] *= 1.15; } if (has('linked')) { g.both = true; if (g.slug) g.dmg = g.dmg.map(v => v * .8); else g.dmg = g.dmg.map(v => v * .85); g.kick[0] *= 1.6; g.adsCone *= 1.1; }
+  // Ironclad comes last and has a floor, so no attachment or other perk can buy the speed back
+  if (p('heavy')) { g.ads = Math.max(g.ads * HEAVY.ads, w.ads * 1.7); g.hip[0] = Math.max(g.hip[0] * HEAVY.hip, w.hip[0] * 1.7); g.hip[1] = Math.max(g.hip[1] * HEAVY.hip, w.hip[1] * 1.7); g.adsMove = Math.min(g.adsMove, w.adsMove); }
   g.interval = 60 / g.rpm; return g;
 }
 
 // ---------- Random squads ----------
 const PLAIN = Object.keys(GUNCAMOS).filter(k => !GUNCAMOS[k].pat), BOTCAMO = [...PLAIN, ...PLAIN, ...PLAIN, ...Object.keys(GUNCAMOS).filter(k => GUNCAMOS[k].by && (GUNCAMOS[k].by.lv || GUNCAMOS[k].by.ch)), 'bullion', 'molten'], PLAINSUIT = Object.keys(CAMOS).filter(k => !CAMOS[k].pp);
 const TEMPER_GUNS = { slayer: ['sc2010', 'ak12', 'r5', 'msbs', 'longhorn', 'fad', 'sa805', 'arx'], rusher: ['p90', 'thompson', 'vector', 'bizon', 'cbj', 'mtar', 'fp6', 'bulldog', 'fad', 'tac12', 'dbarrel'], flanker: ['pdw57', 'badger', 'k7', 'vepr', 'mtar', 'arx', 'mts', 'cbj'], anchor: ['lsat', 'ameli', 'm27', 'r5', 'ak12', 'chainsaw', 'bulldog'], marksman: ['lever', 'musket', 'usr', 'l115', 'lynx', 'vks', 'longhorn2', 'mr28', 'mk14', 'ia2', 'svu'], objective: ['sa805', 'sc2010', 'vector', 'msbs', 'm27', 'vepr', 'fp6'] };
-const TEMPER_PERKS = { slayer: ['medic', 'hardline', 'hands', 'quickdraw', 'stalk', 'nerve', 'ready', 'soft'], rusher: ['fleet', 'flak', 'steady', 'hands', 'endurance', 'ready', 'soft'], flanker: ['low', 'cold', 'steady', 'stalk', 'soft', 'endurance'], anchor: ['flak', 'medic', 'nerve', 'scav', 'ear', 'engineer', 'tacmask'], marksman: ['cold', 'low', 'quickdraw', 'nerve', 'ear', 'soft'], objective: ['flak', 'medic', 'hands', 'nerve', 'tacmask', 'endurance'] };
+const TEMPER_PERKS = { slayer: ['medic', 'hardline', 'hands', 'quickdraw', 'stalk', 'nerve', 'ready', 'soft'], rusher: ['fleet', 'flak', 'steady', 'hands', 'endurance', 'ready', 'soft'], flanker: ['low', 'cold', 'steady', 'stalk', 'soft', 'endurance'], anchor: ['heavy', 'flak', 'medic', 'nerve', 'scav', 'ear', 'engineer', 'tacmask'], marksman: ['cold', 'low', 'quickdraw', 'nerve', 'ear', 'soft'], objective: ['flak', 'medic', 'hands', 'nerve', 'tacmask', 'endurance'] };
 export function randomLoadout(rng, temper) {
   let primary = rng.pick(TEMPER_GUNS[temper]); if (primary === 'musket' && !rng.chance(.15)) primary = 'lever'; // hardly anybody is brave enough for the musket
   const wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;

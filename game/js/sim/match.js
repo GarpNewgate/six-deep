@@ -68,7 +68,7 @@ export class Match {
     }
     best.used = this.time; s.spawn(best.x, this.world.floor(best.x, best.y + .5, best.z), best.z, best.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.ev('spawn', s);
   }
-  revive(s, at) { if (s.alive) return; if (at) { s.spawn(at.x, this.world.floor(at.x, at.y + .5, at.z), at.z, s.yaw, this.time); s.hp = 60; if (s.bot) s.bot.onSpawn(); this.ev('spawn', s); } else this.respawn(s); this.ev('revive', s); }
+  revive(s, at) { if (s.alive) return; if (at) { s.spawn(at.x, this.world.floor(at.x, at.y + .5, at.z), at.z, s.yaw, this.time); s.hp = s.maxHp * .6; if (s.bot) s.bot.onSpawn(); this.ev('spawn', s); } else this.respawn(s); this.ev('revive', s); }
 
   // ---------- bullets ----------
   shotStart(s, g) {
@@ -102,7 +102,7 @@ export class Match {
   // ---------- damage ----------
   damage(v, a, d, kind, o = {}) {
     if (!v.alive || (a && a !== v && a.team === v.team) || this.over) return; if (this.time - v.spawnT < .6 && a) return;
-    if (['frag', 'sticky', 'mine', 'strike', 'redline', 'nade40', 'stick40', 'rocket'].includes(kind) && v.perks.has('flak')) d *= .5;
+    if (['frag', 'sticky', 'mine', 'strike', 'redline', 'nade40', 'stick40', 'rocket'].includes(kind) && (v.perks.has('flak') || v.perks.has('heavy'))) d *= .5; if (kind === 'knife' || kind === 'throwknife' || o.g?.smoky && !o.wall) d = Math.max(d, v.maxHp); // a knife or a musket ball still ends it
     if (v.armor > 0) { const q = Math.min(v.armor, d * .75); v.armor -= q; d -= q; } v.hp -= d; v.hurtT = this.time; if (a && a !== v) { v.dmgBy.set(a, (v.dmgBy.get(a) || 0) + d); v.hitFromX = a.x; v.hitFromZ = a.z; v.hitDirT = this.time; }
     if (kind === 'gun') { const f = v.perks.has('nerve') ? .3 : 1; v.rp += this.rng.range(.3, 1.3) * f * DEG * (v.ads > .5 ? 1 : .6); v.ry += this.rng.range(-.9, .9) * f * DEG; }
     this.ev('hit', a, v, o.part || kind, { d, x: o.x, y: o.y, z: o.z, dead: v.hp <= 0, wall: o.wall }); if (v.bot && a && a !== v) v.bot.onHurt(a, d); if (v.hp <= 0) this.kill(v, a, kind, o);
