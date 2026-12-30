@@ -19,7 +19,7 @@ export class Intel {
   spawnMass(p, e, start) { // where would they have come back in? Players know the spawns and that people spawn away from us.
     p.fill(0); let tot = 0; const m = this.m, us = m.soldiers.filter(s => s.team === this.team && s.alive);
     const side = m.mode.id === 'boogey' ? e.team : m.mode.rounds ? (e.team === m.attack ? 0 : 1) : e.team;
-    for (const s of m.sp || []) { let v = start ? (s.team === side ? 1 : 0) : s.team === e.team ? 1 : s.team < 0 ? .5 : .25; if (!start) for (const u of us) { const d = dist2(u.x, u.z, s.x, s.z); if (d < 22) v *= d / 40; } p[s.tac] += v; tot += v; } if (tot > 0) for (let i = 0; i < p.length; i++) p[i] /= tot;
+    for (const s of m.sp || []) { let v = start ? (s.team === side ? 1 : 0) : s.team < 0 ? .5 : s.team === (m.home || [0, 1])[e.team] ? 1 : .25; if (!start) for (const u of us) { const d = dist2(u.x, u.z, s.x, s.z); if (d < 22) v *= d / 40; } p[s.tac] += v; tot += v; } if (tot > 0) for (let i = 0; i < p.length; i++) p[i] /= tot;
   }
   report(e, x, y, z, vx = 0, vz = 0, tight = 1) {
     const p = this.P.get(e); if (!p || !e.alive) return; const n = this.nav, t = n.tacAt(x, y, z); if (tight >= 1) p.fill(0); else for (let i = 0; i < p.length; i++) p[i] *= 1 - tight; p[t] += tight * .5; const a = n.adj[t]; for (const j of a) p[j] += tight * .5 / a.length; this.known.set(e, { x, y, z, vx, vz, t: this.m.time, tac: t });

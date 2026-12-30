@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.5.0';
+export const VERSION = '1.5.1';
 export const NOTES = [
+  { v: '1.5.1', title: 'No more spawn camping', date: 'December 2026', items: [
+    ['Spawns flip', 'Sit on the other squad\'s spawn, or keep killing people fresh out of it, and the two squads trade ends of the map. In Capture the Flag the bases stay put, so they come back in from the sides instead.'],
+    ['Safer respawns', 'You almost never come back where an enemy can see you. If every normal spot is watched, you come in somewhere quiet.'],
+    ['Spots', 'Two respawn points on Whiteout and Cinder were too close to props.'],
+  ] },
   { v: '1.5.0', title: 'Survival', date: 'December 2026', items: [
     ['Survival', 'New mode, for up to four. Wave after wave with a pistol to start, and money for every kill. Your own soldiers fill the empty seats, and they earn, shop, upgrade and revive like you do. Find it on the main menu, or play it with your party.'],
     ['Three stores', 'Weapons after wave 1, equipment after wave 2, air support after wave 3. Guns and attachments, armor, self revive, claymores, C4, sentries, an air strike, a guided missile, perks, and squads that rope in to help.'],

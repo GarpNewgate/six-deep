@@ -69,8 +69,7 @@ export const survival = {
     for (let q = 0; q < 26; q++) { const p = m.rng.chance(.6) ? m.rng.pick(m.sp) : null, t = p ? p.tac : m.rng.int(0, n.m - 1); if (t < 0 || !n.adj[t].length || n.ty_[t] > 6) continue; const x = p ? p.x : n.tx[t], y = p ? p.y : n.ty_[t], z = p ? p.z : n.tz[t]; let d = 1e9, seen = 0; for (const s of S) { d = Math.min(d, dist2(s.x, s.z, x, z)); if (n.sees(s.tac ?? n.tacAt(s.x, s.y, s.z), t)) seen++; } if (!p && n.nodeAt(x, y, z) < 0 || !this.reach(m, t)) continue; let v = Math.abs(d - near * 1.35) + (d < near ? (near - d) * 8 : 0) + seen * 40 + m.rng.next() * 6 + (m.usedAt?.[t] > m.time - 3 ? 15 : 0); if (v < bv) { bv = v; b = { x, y, z, t }; } }
     if (b) (m.usedAt ||= {})[b.t] = m.time; return b;
   },
-  // only ground that is joined to the rest of the map
-  reach(m, t) { if (!m.joined) { const n = m.nav, J = m.joined = new Uint8Array(n.m), q = [n.tacAt(m.map.spawns[0][0].x, m.map.spawns[0][0].y, m.map.spawns[0][0].z)]; J[q[0]] = 1; while (q.length) for (const b of n.adj[q.pop()]) if (!J[b]) { J[b] = 1; q.push(b); } } return m.joined[t]; },
+  reach(m, t) { return m.joins(t); },
   send(m, k) {
     if (k === 'helo') { const n = m.helos.filter(h => h.keep).length, h = { team: 1, owner: m.ghost, t: 0, a: m.rng.next() * 6.28, hp: BEAST.helo.hp, x: 0, y: 40, z: 0, yaw: 0, fire: 0, tgt: null, look: 0, gun: false, keep: true, lift: n * 4 }; m.flyHelo(h, 0); m.helos.push(h); m.ev('called', m.ghost, 'helo'); return true; }
     const p = this.place(m); if (!p) return false; if (k === 'dog' || k === 'bombdog') { const d = new Dog(m, m.ghost, p); d.hp = BEAST[k].hp; d.keep = true; d.bomb = !!BEAST[k].bomb; m.dogs.push(d); return true; }

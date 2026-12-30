@@ -40,6 +40,7 @@ export class Match {
   mates(s) { return this.soldiers.filter(o => o.team === s.team && o !== s && o.alive); }
 
   resetRound(first) {
+    { const a = this.mode.rounds && this.mode.id !== 'boogey' && this.attack ? 1 : 0; this.home = [a, 1 - a]; this.push = [0, 0]; this.flipT = -99; this.looseT = [-99, -99]; }
     this.preT = this.time + this.preLen; this.items.length = 0; this.smokes.length = 0; this.dogs.length = 0; this.strikes.length = 0; this.helos.length = 0; this.things.length = 0; for (const s of this.soldiers) s.ride = s.ctl = null; const used = [0, 0];
     const flip = this.mode.rounds ? this.attack : 0; if (this.mode.setup) this.mode.setup(this); // in round modes the attackers always come from the west
     for (const s of this.soldiers) { if (this.mode.benched?.(this, s)) continue; const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); }
@@ -48,7 +49,7 @@ export class Match {
 
   step(dt) {
     if (this.over) { this.time += dt; return; }
-    this.time += dt; this.heavy = 0; if (!this.frozen) this.mode.step(this, dt);
+    this.time += dt; this.heavy = 0; if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
     for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.net?.holding()) this.respawn(s); }
     this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
@@ -60,18 +61,29 @@ export class Match {
   award(s, n, label) { s.st.score += n; this.ev('score', s, n, label); }
 
   // ---------- spawning ----------
+  // Each squad has an end of the map to come back at. When that end is being camped, the two squads trade ends.
+  // this.push: how badly each squad is pinned in its own spawn. It goes up when people die fresh out of it and while enemies stand in it, and it wears off.
+  pressed(v, a) { if (!a || a.team === v.team || this.mode.rounds || this.mode.coop) return; const t = v.team, age = this.time - v.spawnT, near = this.sp.some(p => p.team === this.home[t] && dist2(p.x, p.z, v.x, v.z) < 13); this.push[t] += age < 4 ? 1 : age < 8 ? .6 : near && age < 20 ? .5 : 0; }
+  watch(dt) {
+    if (this.mode.rounds || this.mode.coop || this.frozen) return; const S = this.soldiers;
+    for (const t of [0, 1]) { let n = 0; for (const f of S) if (f.alive && f.team !== t && this.sp.some(p => p.team === this.home[t] && dist2(p.x, p.z, f.x, f.z) < 11 && Math.abs(p.y - f.y) < 3)) n++; this.push[t] = Math.max(0, this.push[t] * Math.exp(-dt / 14) + (n > 1 ? Math.min(n, 4) * .09 * dt : n * .03 * dt)); if (this.push[t] < 2.8 || this.time - this.flipT < 18) continue; if (this.mode.sides) { if (this.time - this.looseT[t] > 20) { this.looseT[t] = this.time; this.push[t] = 0; } continue; } { let e = [0, 0]; for (const f of S) if (f.alive && f.team !== t) for (const k of [0, 1]) if (this.sp.some(p => p.team === k && dist2(p.x, p.z, f.x, f.z) < 24)) e[k]++; if (e[1 - this.home[t]] >= e[this.home[t]]) continue; } /* no use if they stand at the other end too */ this.home.reverse(); this.flipT = this.time; this.push[0] = this.push[1] = 0; this.flips = (this.flips || 0) + 1; break; }
+  }
+  // how good a place is to come back in, for this soldier, right now
+  worth(s, p, foes, pals) {
+    const now = this.time, own = p.team < 0 ? 0 : p.team === this.home[s.team] ? 1 : -1, fresh = clamp(1 - (now - this.flipT - 12) / 15, 0, 1), loose = now - this.looseT[s.team] < 20; let v = (own > 0 ? 6 : own < 0 ? -4 : 2) + own * 18 * fresh; if (now - p.used < 2.5) v -= 30; if (now - p.bad < 8) v -= 16;
+    for (const f of foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 9) v -= 120; else if (d < 24) v -= (24 - d) * 2.2; const ft = f.tac ?? this.nav.tacAt(f.x, f.y, f.z); if (this.world.clear(f.x, f.eyeY, f.z, p.x, p.y + 1.5, p.z)) v -= d < 35 ? 75 : d < 60 ? 55 : 40; else if (d < 60 && this.nav.sees(ft, p.tac)) v -= d < 30 ? 34 : 14; }
+    let near = 0; for (const f of pals) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 26) near += (26 - d) * .5; } v += Math.min(near, 22);
+    if (this.mode.sides) v += own > 0 ? (loose ? 6 : 22) : own < 0 ? -22 : loose ? 14 : 4; for (const f of this.flags) { if (f.home) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 20) v += f.owner === s.team ? (20 - d) * .8 : f.owner >= 0 ? -(20 - d) * .8 : 0; }
+    for (const h of this.items) if (h.kind === 'mine' && h.team !== s.team && dist2(h.x, h.z, p.x, p.z) < 4) v -= 20; return v + this.rng.next() * 5;
+  }
   respawn(s) {
-    let best = null, bs = -1e9; const foes = this.soldiers.filter(o => o.alive && o.team !== s.team), pals = this.mates(s);
-    for (const p of this.sp) {
-      let v = p.team === s.team ? 6 : p.team < 0 ? 2 : -4; if (this.time - p.used < 2.5) v -= 30; if (this.time - p.bad < 6) v -= 14;
-      for (const f of foes) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 9) v -= 120; else if (d < 24) v -= (24 - d) * 2.2; const ft = f.tac ?? this.nav.tacAt(f.x, f.y, f.z); if (d < 55 && this.nav.sees(ft, p.tac)) v -= d < 30 ? 46 : 26; }
-      for (const f of pals) { const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 26) v += (26 - d) * .5; }
-      if (this.mode.sides) v += p.team === s.team ? 22 : p.team < 0 ? 4 : -22; for (const f of this.flags) { if (f.home) continue; const d = Math.hypot(f.x - p.x, f.z - p.z); if (d < 20) v += f.owner === s.team ? (20 - d) * .8 : f.owner >= 0 ? -(20 - d) * .8 : 0; }
-      for (const h of this.items) if (h.kind === 'mine' && h.team !== s.team && dist2(h.x, h.z, p.x, p.z) < 4) v -= 20;
-      v += this.rng.next() * 5; if (v > bs) { bs = v; best = p; }
-    }
+    let best = null, bs = -1e9; const foes = this.soldiers.filter(o => o.alive && o.team !== s.team), pals = this.mates(s), n = this.nav; for (const p of this.sp) { const v = this.worth(s, p, foes, pals); if (v > bs) { bs = v; best = p; } }
+    // every proper spot is watched: come in anywhere quiet instead
+    if (bs < -18 && !this.mode.coop && this.sp.length) for (let q = 0; q < 40; q++) { const t = this.rng.int(0, n.m - 1); if (!n.adj[t].length || n.ty_[t] > 6 || n.nodeAt(n.tx[t], n.ty_[t], n.tz[t]) < 0 || !this.joins(t)) continue; const p = { x: n.tx[t], y: n.ty_[t], z: n.tz[t], tac: t, team: -1, used: -99, bad: this.sp.some(q => this.time - q.bad < 8 && dist2(q.x, q.z, n.tx[t], n.tz[t]) < 10) ? this.time : -99, yaw: Math.atan2(n.tx[t], n.tz[t]) }, v = this.worth(s, p, foes, pals) - 6; if (v > bs) { bs = v; best = p; } }
     best.used = this.time; s.spawn(best.x, this.world.floor(best.x, best.y + .5, best.z), best.z, best.yaw, this.time); if (s.bot) { s.bot.onSpawn(); this.adapt[s.team].spawned(s); } this.mode.spawned?.(this, s); this.ev('spawn', s);
   }
+  // only ground that is joined to the rest of the map
+  joins(t) { if (!this.joined) { const n = this.nav, J = this.joined = new Uint8Array(n.m), q = [n.tacAt(this.map.spawns[0][0].x, this.map.spawns[0][0].y, this.map.spawns[0][0].z)]; J[q[0]] = 1; while (q.length) for (const b of n.adj[q.pop()]) if (!J[b]) { J[b] = 1; q.push(b); } } return this.joined[t]; }
   revive(s, at) { if (s.alive) return; if (at) { s.spawn(at.x, this.world.floor(at.x, at.y + .5, at.z), at.z, s.yaw, this.time); s.hp = s.maxHp * .6; if (s.bot) s.bot.onSpawn(); this.ev('spawn', s); } else this.respawn(s); this.ev('revive', s); }
 
   // ---------- bullets ----------
@@ -132,7 +144,7 @@ export class Match {
       for (const [p, d] of v.dmgBy) if (p !== a && p.team === a.team && d > 18) { p.st.assists++; this.award(p, clamp(Math.round(d), 20, 75), 'Assist'); } v.lastKiller = a; if (!STREAKED.has(kind)) this.streakTick(a, true);
       if (this.packs.length < 24) this.packs.push({ x: v.x, y: this.world.floor(v.x, v.y + .3, v.z), z: v.z, t: now });
     }
-    v.life = 0; v.streakN = 0; if (v.ride) this.unride(v); if (v.bot) v.bot.onDeath(); for (const s of this.soldiers) if (s.bot && s.alive) s.bot.onKillSeen(v, a); this.intel[1 - v.team].onKill(v); if (this.adapt && !this.guest) this.adapt[v.team].onKill(v, a, kind, o); this.mode.onKill(this, v, a, kind, o); for (const p of this.sp) if (dist2(p.x, p.z, v.x, v.z) < 10) p.bad = now;
+    v.life = 0; v.streakN = 0; if (v.ride) this.unride(v); if (v.bot) v.bot.onDeath(); for (const s of this.soldiers) if (s.bot && s.alive) s.bot.onKillSeen(v, a); this.intel[1 - v.team].onKill(v); if (this.adapt && !this.guest) this.adapt[v.team].onKill(v, a, kind, o); if (!this.o.guest) this.pressed(v, a); this.mode.onKill(this, v, a, kind, o); for (const p of this.sp) if (dist2(p.x, p.z, v.x, v.z) < 10) p.bad = now;
   }
   meleeTarget(s) { let b = null, bd = 2.7; const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw); for (const o of this.soldiers) if (o.alive && !o.down && o.team !== s.team && Math.abs(o.y - s.y) < 1.5) { const dx = o.x - s.x, dz = o.z - s.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / d > .8 && this.world.clear(s.x, s.eyeY, s.z, o.x, o.y + o.eye * .7, o.z, BULLET)) { bd = d; b = o; } } return b; }
   melee(s) {
