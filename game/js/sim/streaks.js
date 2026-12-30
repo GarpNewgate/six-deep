@@ -45,7 +45,7 @@ export class Thing {
 export const StreakOps = {
   // true: go. 'aim': pick a spot on the map first. false: not now, and this.why says what is wrong
   canStreak(s, k, at) {
-    this.why = ''; if (this.mode.belt) return !!k && s.alive && !s.down && !this.frozen && !s.ride && this.mode.can(this, s, k, at); const no = w => { this.why = w; return false; }; if (!k || !s.alive || this.frozen || s.ride) return false; if (RIDES.has(k) && this.mode.carries && this.mode.holding(this, s)) return no('Put the flag down first'); if (this.emped(s.team) && this.mode.id !== 'vip') return no('Jammed by the EMP'); if (AIMED.has(k) && !at) return 'aim';
+    this.why = ''; if (this.mode.belt) return !!k && s.alive && !s.down && !this.frozen && !s.ride && this.mode.can(this, s, k, at); const no = w => { this.why = w; return false; }; if (!k || !s.alive || s.down || this.frozen || s.ride) return false; if (RIDES.has(k) && this.mode.carries && this.mode.holding(this, s)) return no('Put the flag down first'); if (this.emped(s.team) && this.mode.id !== 'vip') return no('Jammed by the EMP'); if (AIMED.has(k) && !at) return 'aim';
     if ((k === 'helo' || k === 'gunner') && this.helos.length) return no('The sky is taken'); if (k === 'dog' && this.dogs.some(d => d.owner === s && !d.hunt)) return no('You already have a dog'); if (k === 'dogs' && this.dogs.some(d => d.hunt)) return no('A pack is already out'); if (k === 'nuke' && this.nuke) return false;
     if ((k === 'crate' || k === 'sentry' || k === 'sam' || k === 'car') && !this.spotFor(s, k)) return no(k === 'crate' ? 'Needs open sky' : 'No room here'); return true;
   },

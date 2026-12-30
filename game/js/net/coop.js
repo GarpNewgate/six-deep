@@ -1,5 +1,5 @@
 // Survival online: the waves, the money and what everybody carries. The host's match is the real one, guests are shown it and ask for things.
-import { START, STORES, TASKS, GOODS, KIND, SEATS } from '../sim/survdata.js'; import { priceOf, lookOf, perksOf } from '../sim/survival.js'; import { own, int, num, words } from './gate.js'; import { WEAPONS, ATTACHMENTS, PERKS, STREAKS, fits } from '../sim/data.js';
+import { clamp } from '../sim/util.js'; import { START, STORES, TASKS, GOODS, KIND, SEATS } from '../sim/survdata.js'; import { priceOf, lookOf, perksOf } from '../sim/survival.js'; import { own, int, num, words } from './gate.js'; import { WEAPONS, ATTACHMENTS, PERKS, STREAKS, fits } from '../sim/data.js';
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, list = v => Array.isArray(v) ? v : [], real = (...L) => L.every(v => typeof v === 'number');
 export const PARTS = {
   w: { put: m => m.mode.coop ? [m.wave, m.phase === 'fight' ? 1 : 0, r1(m.phaseT), m.mode.foesLeft(m), m.lost ? 1 : 0] : 0, get(m, a) { if (!a || !m.mode.coop) return; m.wave = int(a[0], 0, 9999); m.phase = a[1] ? 'fight' : 'rest'; m.phaseT = num(a[2], 0, 1e7); m.nLeft = int(a[3], 0, 999); m.lost = !!a[4]; } },
@@ -17,7 +17,8 @@ export const PARTS = {
 const atts = (L, id) => list(L).slice(0, 6).filter(a => own(ATTACHMENTS, a) && fits(a, id));
 // what somebody carries: a list of guns instead of a class
 export const arms = L => { const A = list(L).slice(0, 3).filter(a => own(WEAPONS, a?.id)).map(a => ({ id: a.id, att: atts(a.att, a.id), camo: 'black' })); return A.length ? A : [{ id: 'm9', att: [], camo: 'black' }]; };
-function fall(s, m, d) { s.down ||= { st: num(d?.[3], 0, 1e7, m.time) }; Object.assign(s.down, { t: num(d?.[0], 0, 99, 30), prog: num(d?.[1], 0, 1, 0), self: !!d?.[2] }); s.kept ||= { guns: s.guns }; }
+export function rise(s) { const k = s.kept; s.down = s.kept = null; if (k?.lo) { s.guns = k.guns; s.cur = k.cur; s.lo = k.lo; } }
+export function fall(s, m, d) { s.down ||= { st: num(d?.[3], 0, 1e7, m.time), got: m.time }; Object.assign(s.down, { t: num(d?.[0], 0, 99, 30), prog: num(d?.[1], 0, 1, 0), self: !!d?.[2], miss: 0 }); s.kept ||= m.mode.coop ? { guns: s.guns } : { guns: s.guns, cur: s.cur, lo: s.lo }; }
 
 // ---- a guest's side ----
 // who this body is now: one of theirs, somebody you hired, or a player
@@ -25,11 +26,13 @@ export function be(m, s, kind, boss) { const k = own(KIND, kind, null); s.kind =
 export function kitted(m, s) { s.down = s.kept = null; if (!s.seat) return; const K = START[m.tier]; s.nLethal = K.lethal; s.nTac = K.tactical; s.armor = K.armor; s.self = K.self; }
 // other guns in hand. The ones we already had keep their rounds
 export function armed(s, lo, cur) { const old = [...s.guns, ...(s.kept?.guns || [])], P = s.pend; s.pend = null; s.lo = lo; s.guns = lo.arms.map(a => { const G = s.mk(a.id, a.att), o = old.find(o => o.g.id === a.id); if (o) { G.mag = Math.min(G.g.mag, o.mag); G.spare = Math.min(G.g.spare, o.spare); } else if (P?.id === a.id) G.spare = Math.min(G.g.spare, P.n); return G; }); if (!s.down) s.kept = null; s.cur = int(cur, 0, s.guns.length - 1); s.reloadT = 0; s.burstLeft = 0; s.ads = 0; s.raiseT = Math.max(s.raiseT, s.g.swap); }
+const YELLS = new Set(['contact', 'move', 'reload', 'nade', 'hit', 'mandown', 'flank', 'suppress']);
 // true: pass it on to the screen. false: nonsense, drop it. undefined: not one of ours
 export function heard(m, e) {
   const a = e.a, b = e.b, me = a === m.human; switch (e.type) {
     case 'wave': e.a = int(a, 0, 9999); e.c = words(e.c, 80); return b === 'start' || b === 'clear'; case 'store': return !!own(STORES, a);
     case 'bonus': e.b = list(b).slice(0, 8).map(q => { const [t, n] = String(q).split('|'); return words(t, 24) + '|' + int(+n, 0, 1e6); }).join(';'); e.c = int(e.c, 0, 1e6); return !!a?.st; case 'task': e.c = int(e.c, 0, 1e6); return !!own(TASKS, b);
+    case 'act': e.c = clamp(+e.c || 0, 0, 2); return !!a?.st && ['stag', 'blind', 'wave'].includes(b); case 'yell': return !!a?.st && YELLS.has(b);
     case 'down': if (!a?.st) return false; fall(a, m); e.b = b?.st ? b : null; e.c = words(e.c, 12); return true; case 'revive': if (a?.st) a.down = null; return !!a?.st;
     case 'bought': if (!a?.st || typeof b !== 'string' || !(priceOf(b) >= 0)) return false; if (me) { const G = a.gun; if (b === 'ammo') for (const g of [G, G.alt]) if (g) { g.mag = g.g.mag; g.spare = g.g.spare; } if (b === 'frag') a.nLethal = GOODS.frag.max; if (b === 'flash') a.nTac = GOODS.flash.max; } return true;
     case 'pickup': if (!a?.st) return false; if (me && b === 'gun') a.pend = { id: own(WEAPONS, e.d), n: int(e.c, 0, 999) }; if (me && b === 'ammo') { const G = a.guns.find(G => G.g.id === e.d); if (G) G.spare = Math.min(G.g.spare, G.spare + int(e.c, 0, 999)); } return true;

@@ -6,8 +6,8 @@ export default function () {
   const mint = '#8fc0a8', peach = '#e0a07a', cream = '#efe6cf', red = '#b9473a', blue = '#4f86ad';
   b.patch(0, 0, 13, 34, 'asphalt', { tint: '#a9a7a0' }); for (let z = -14; z <= 14; z += 4) b.patch(0, z, .16, 2, 'plaster', { y: .02, tint: '#f0dca0' }); for (const s of [-1, 1]) { b.patch(s * 7.3, 0, 1.6, 34, 'concrete', { tint: '#cfc9ba' }); b.patch(s * 11, 9.4, 6, 4.6, 'concrete', { tint: '#c4beae' }); }
   const house = (col, trim, sofa) => { // front faces +x
-    b.shell(0, 0, 9.6, 10.6, 3, { mat: 'planks', tint: col, trimTint: cream, floor: 'planks', floorTint: '#a07c55', roof: false, e: [{ at: 2.4, w: 2.4, y0: .95, y1: 2.2 }, { at: 6.0, w: 1.4 }], w: [{ at: 3, w: 1.5 }, { at: 7.8, w: 2.0, y0: 1, y1: 2.2 }], n: [{ at: 6.6, w: 1.8, y0: 1, y1: 2.2 }], s: [{ at: 4, w: 1.4 }] });
-    b.wall(-.6, -5.2, -.6, .4, 3, { mat: 'plaster', tint: '#e2d3b0', open: [{ at: 3.6, w: 1.5 }] }); b.stairs(-2.7, 3.9, 180, 4.4, 1.5, 3.2, { mat: 'planks', tint: '#8a6844' }); b.wall(-4.6, 3.0, -.9, 3.0, 2.2, { mat: 'plaster', tint: '#e2d3b0' });
+    b.shell(0, 0, 9.6, 10.6, 3, { mat: 'planks', tint: col, trimTint: cream, floor: 'planks', floorTint: '#a07c55', roof: false, e: [{ at: 2.4, w: 2.4, y0: .95, y1: 2.2 }, { at: 6.0, w: 1.4 }], w: [{ at: 3, w: 1.5 }, { at: 7.8, w: 2.0, y0: 1, y1: 2.2 }], n: [{ at: 6.6, w: 1.8, y0: 1, y1: 2.2 }], s: [{ at: 5.7, w: 1.4 }] });
+    b.wall(-.6, -5.2, -.6, .4, 3, { mat: 'plaster', tint: '#e2d3b0', open: [{ at: 3.6, w: 1.5 }] }); b.stairs(-2.2, 4.42, 0, 3.2, 1.5, 3.2, { mat: 'planks', tint: '#8a6844' }); b.wall(-3.5, 3.55, -.6, 3.55, 2.2, { mat: 'plaster', tint: '#e2d3b0' });
     // upstairs: slab with a stairwell gap at the back
     b.box(2.1, 0, 5.4, 10.6, 3, .2, { mat: 'planks', tint: '#a98a62' }); b.box(-2.7, -1.3, 4.2, 8, 3, .2, { mat: 'planks', tint: '#a98a62' });
     b.shell(0, 0, 9.6, 10.6, 2.7, { y: 3.2, mat: 'planks', tint: col, trimTint: cream, roof: false, e: [{ at: 3, w: 2.6, y0: .85, y1: 2.1 }, { at: 7.6, w: 2.0, y0: .85, y1: 2.1 }], w: [{ at: 3.2, w: 1.5 }], s: [{ at: 7.2, w: 1.6, y0: .9, y1: 2.0 }] }); b.wall(-.4, -5.2, -.4, 2.2, 2.7, { y: 3.2, mat: 'plaster', tint: '#e2d3b0', open: [{ at: 5.8, w: 1.5 }] }); b.rail(-4.6, 2.8, -.6, 2.8, 3.2, { tint: cream });
@@ -19,7 +19,7 @@ export default function () {
   };
   b.at(-13.4, -1.6, 0, () => house(mint, '#4f7a68', red)); b.at(13.4, 1.6, 180, () => house(peach, '#9a4f38', blue));
   // garages
-  for (const [x, z, a, c, t] of [[-11.8, 9.8, 0, mint, '#4f7a68'], [11.8, -9.8, 180, peach, '#9a4f38']]) b.at(x, z, a, () => { b.shell(0, 0, 6.4, 5.4, 2.8, { mat: 'planks', tint: c, trimTint: cream, floor: 'concrete', e: [{ at: 2.7, w: 3.4, y1: 2.3 }], w: [{ at: 2.6, w: 1.4 }], roofMat: 'planks', roofTint: t }); b.shelf(-.6, 2.2, 0, 2.4, 1.9); b.crate(1.8, -1.8, 1); b.light(0, 0, 2.7, '#ffe9c4', 6, { fix: 'tube' }); });
+  for (const [x, z, a, c, t] of [[-11.8, 9.8, 0, mint, '#4f7a68'], [11.8, -9.8, 180, peach, '#9a4f38']]) b.at(x, z, a, () => { b.shell(0, 0, 6.4, 5.4, 2.8, { mat: 'planks', tint: c, trimTint: cream, floor: 'concrete', e: [{ at: 2.7, w: 3.4, y1: 2.3 }], w: [{ at: 2.6, w: 1.4 }], roofMat: 'planks', roofTint: t }); b.shelf(-.6, 2.2, 0, 2.4, 1.9); b.crate(1.8, -1.8, 1); b.crate(-1.4, 3.42, 1.25); b.light(0, 0, 2.7, '#ffe9c4', 6, { fix: 'tube' }); });
   // street
   b.bus(-1.6, -3.4, 70, '#d9b13a'); b.container(1.9, 5.2, 74, blue, { len: 5.6 }); b.car(3.6, -10.4, 96, red, { kind: 'sedan' }); b.car(-3.6, 11, 84, '#7fb0a4', { kind: 'sedan' }); b.car(-3.9, -11.6, 64, '#e9e4d2', { kind: 'van' }); b.crate(-4.6, 4.4, 1.1); b.crate(4.8, -4.2, 1.1, { yaw: 15 }); b.jersey(5.4, 2.4, 88); b.jersey(-5.9, -7.4, 92);
   b.prop('sign', -7.4, 7, { kind: 'town', yaw: 90, h: 3 }); for (const [x, z] of [[-3.4, 4.2 + 1.4], [5.6, 7.2], [-6.2, -13.6], [6.4, 13.2]]) b.prop('mannequin', x, z, { yaw: x * 40 });

@@ -1,6 +1,7 @@
 // Survival: up to four of you against waves that keep getting worse. Kills pay money, and the money buys everything you carry.
 // The rules follow the old co-op mode people know. All its numbers are in survdata.js.
-import { clamp, dist2, lerp } from './util.js'; import { BULLET } from './world.js'; import { WEAPONS, ATTACHMENTS, STREAKS, fits } from './data.js'; import { Thing, GEAR } from './streaks.js'; import { Dog } from './dog.js'; import { Bot } from './bots.js';
+import { drop, lift, downs } from './downs.js';
+import { clamp, dist2, lerp } from './util.js'; import { BULLET } from './world.js'; import { WEAPONS, ATTACHMENTS, STREAKS, fits, clash } from './data.js'; import { Thing, GEAR } from './streaks.js'; import { Dog } from './dog.js'; import { Grunt } from './grunt.js';
 import { ASSIST, SEATS, ALLIES, FOES, CAP, REST, BLEED, LIFT, SELF, TIER, START, KIND, BEAST, WAVES, WAVEPAY, TASKS, STORES, GUNPAY, GUNPRICE, AMMO, ATTPAY, ATTREST, GOODS } from './survdata.js';
 
 const LOOK = {
@@ -17,8 +18,8 @@ export const storeOf = id => id === 'ammo' || /^(gun|att):/.test(id) ? 'guns' : 
 
 export const survival = {
   id: 'survival', name: 'Survival', short: 'SURV', desc: 'Up to four of you against endless waves. Kills pay, and the money buys guns, gear and support at three stores.',
-  brief: 'Stay alive. Kills pay, and three stores sell everything you need.', limit: 1e9, time: 1e7, delay: 0, coop: true, noStreaks: true, rescue: 'revive', belt: true, solo: true,
-  speed(s) { return s.down ? .9 : s.kind ? KIND[s.kind].pace : 1; }, canRespawn() { return false; }, benched(m, s) { return s.id >= m.seats; }, pickupAll() { },
+  brief: 'Stay alive. Kills pay, and three stores sell everything you need.', limit: 1e9, time: 1e7, delay: 0, coop: true, noStreaks: true, rescue: 'revive', LIFT, belt: true, solo: true,
+  speed(s) { return s.kind ? KIND[s.kind].pace : 1; }, canRespawn() { return false; }, benched(m, s) { return s.id >= m.seats; }, pickupAll() { },
   // four seats, six places for squads you call in, and the other side. Always in this order, so everybody online agrees who is who
   roster(o) { const L = o.squads[0].members.slice(0, SEATS).map((d, i) => [0, d, i]); while (L.length < SEATS) L.push([0, blank('Rook', 'delta'), L.length]); for (let i = 0; i < ALLIES; i++) L.push([0, blank(['Ash', 'Brick', 'Cole', 'Dane', 'Echo', 'Finch'][i], 'delta'), -1]); for (let i = 0; i < FOES; i++) L.push([1, blank('Militia', 'easy'), -1]); return L; },
   init(m) {
@@ -78,7 +79,7 @@ export const survival = {
   // puts one of theirs, or one of the squad you called in, on the map
   raise(m, s, k, p, yaw = 0) {
     const K = KIND[k], h = 1 + Math.max(0, m.wave - 20) * .04; s.kind = k; s.name = K.name; s.big = !!K.big; s.def = { ...s.def, temper: K.temper, look: lookOf(k), name: K.name }; s.baseHp = Math.round(K.hp * (s.foe ? h : 1)); s.basePerks = perksOf(s); s.lo = { ...blank('', k).loadout, arms: K.shield ? [ARMS('shield'), ARMS(K.gun)] : [ARMS(K.gun)] };
-    s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, yaw, m.time); s.spawnT = m.time - .3; s.mines = K.mines || 0; s.actT = m.time + 5; s.bot = m.o.guest ? null : new Bot(m, s, clamp(K.aim + m.rng.gauss() * .05, .02, 1)); if (s.bot) s.bot.onSpawn(); m.ev('spawn', s); m.ev('raise', s, k);
+    s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, yaw, m.time); s.spawnT = m.time - .3; s.mines = K.mines || 0; s.actT = m.time + 5; s.bot = m.o.guest ? null : new Grunt(m, s, K, clamp(K.aim + m.rng.gauss() * .05, .02, 1)); if (s.bot) s.bot.onSpawn(); m.ev('spawn', s); m.ev('raise', s, k);
   },
   special(m, s, now) {
     const K = KIND[s.kind]; for (const G of s.guns) if (G.spare < G.g.mag) G.spare = G.g.mag; // they never run dry
@@ -107,17 +108,9 @@ export const survival = {
 
   // ---------- going down ----------
   // true: they are on the floor with a pistol instead of dead
-  fall(m, v, a, kind) {
-    if (!v.seat || v.down) return false; v.hp = 1; v.down = { t: BLEED, prog: 0, self: v.self > 0, st: m.time }; v.st.deaths++; v.kept = { guns: v.guns, cur: v.cur, arms: v.lo.arms }; const P = v.guns.find(G => G.g.side && !G.g.shield), pistol = P || v.mk('m9', []); if (!P) pistol.spare = 45; v.guns = [pistol]; v.cur = 0; v.lo = { ...v.lo, arms: [{ id: pistol.g.id, att: pistol.att, camo: 'black' }], hand: 0 }; v.in.want = v.stance = 2; v.slideT = 0; v.mantle = null; v.throwing = null; v.reloadT = 0; v.raiseT = .5; v.sprinting = false; v.meleeT = 0; v.armor = 0; if (v.ride) m.unride(v);
-    m.tags.push({ x: v.x, y: v.y, z: v.z, team: 0, owner: v, t: m.time, prog: 0, body: true, live: true }); m.ev('down', v, a, kind); m.ev('arm', v); m.say(0, 'mandown'); if (v.bot) { v.bot.goal = null; v.bot.path = null; v.bot.man = null; } return true;
-  },
-  lift(m, v, by) { const k = v.kept; v.down = null; if (k) { v.guns = k.guns; v.cur = k.cur; v.lo = { ...v.lo, arms: k.arms, hand: k.cur }; v.kept = null; } v.hp = v.maxHp * .6; v.hurtT = m.time - 3; v.spawnT = m.time - (.6 - 1.2); v.in.want = 1; v.raiseT = .5; const i = m.tags.findIndex(g => g.owner === v); if (i >= 0) m.tags.splice(i, 1); m.ev('arm', v); m.ev('revive', v); if (by) { m.award(by, 100, 'Revive'); by.st.tags++; } if (v.bot) v.bot.onSpawn(); },
-  downs(m, dt, S) {
-    for (const v of S) { const D = v.down; if (!D) continue; const g = m.tags.find(g => g.owner === v); if (g) { g.x = v.x; g.y = v.y; g.z = v.z; } const s = m.soldiers.find(q => q !== v && q.team === 0 && up(q) && q.in.use && Math.abs(q.y - v.y) < 1.4 && dist2(q.x, q.z, v.x, v.z) < 1.9);
-      if (s) { s.planting = true; s.reviving = g; D.prog += dt / LIFT; if (g) g.prog = D.prog; if (D.prog >= 1) { s.reviving = null; this.lift(m, v, s); } continue; } D.prog = Math.max(0, D.prog - dt * .5); if (g) g.prog = D.prog; D.t -= dt;
-      if (D.self) { if (m.time - D.st > SELF) { v.self = 0; this.lift(m, v, null); } } else if (D.t <= 0) { v.down = null; v.hp = 0; v.st.deaths--; if (v.kept) v.kept = null; m.kill(v, null, 'bled', {}); } }
-    for (const s of m.soldiers) if (!s.planting) s.reviving = null;
-  },
+  fall(m, v, a, kind) { if (!v.seat || v.down) return false; v.st.deaths++; drop(m, v, a, kind, { t: BLEED, gun: true, self: v.self > 0 }); return true; },
+  lift(m, v, by) { lift(m, v, by); },
+  downs(m, dt, S) { downs(m, dt, S, { lift: LIFT, self: SELF, gone: v => { v.down = null; v.hp = 0; v.st.deaths--; v.kept = null; m.kill(v, null, 'bled', {}); } }); },
 
   // ---------- on the ground: stores, and guns they dropped ----------
   // the same without touching anything, for whoever plays on another device
@@ -137,7 +130,7 @@ export const survival = {
   },
   buy(m, s, id) {
     if (this.wrong(m, s, id)) return false; if (m.o.guest) { m.shop(id); return true; } s.cash -= priceOf(id); const [t, v] = id.split(':'), L = s.lo.arms.map(a => ({ ...a, att: a.att.slice() })), put = a => { if (L.length > 1) { L[s.cur] = a; this.arm(m, s, L, s.cur); } else { L.push(a); this.arm(m, s, L, 1); } };
-    if (t === 'gun') put(ARMS(v)); else if (t === 'att') { const a = L[s.cur], w = ATTACHMENTS[v].slot; a.att = a.att.filter(q => ATTACHMENTS[q].slot !== w); a.att.push(v); this.arm(m, s, L, s.cur); } else if (id === 'ammo') { const G = s.gun; G.mag = G.g.mag; G.spare = G.g.spare; if (G.alt) { G.alt.mag = G.alt.g.mag; G.alt.spare = G.alt.g.spare; } }
+    if (t === 'gun') put(ARMS(v)); else if (t === 'att') { const a = L[s.cur]; a.att = a.att.filter(q => !clash(q, v)); a.att.push(v); this.arm(m, s, L, s.cur); } else if (id === 'ammo') { const G = s.gun; G.mag = G.g.mag; G.spare = G.g.spare; if (G.alt) { G.alt.mag = G.alt.g.mag; G.alt.spare = G.alt.g.spare; } }
     else { const G = GOODS[id]; if (id === 'frag') s.nLethal = G.max; else if (id === 'flash') s.nTac = G.max; else if (id === 'armor') { s.armor = 250; m.ev('armor', s); } else if (id === 'self') s.self = 1; else if (id === 'shield') put(ARMS('shield')); else if (G.perk) { s.basePerks = new Set([G.perk]); s.perks = new Set(s.basePerks); s.perkGot = G.perk; this.arm(m, s, L, s.cur); s.updateSpeed(); m.ev('perk', s, G.perk); } else { s.belt[id] = Math.min(G.max, (s.belt[id] || 0) + G.n); if (!s.ready.includes(id)) s.ready.push(id); } }
     m.ev('bought', s, id); return true;
   },
@@ -155,9 +148,9 @@ export const survival = {
 
   // ---------- how they think ----------
   objectives() { return []; },
-  charges(s) { return !!KIND[s.kind]?.charge; }, pain(a, kind) { return kind === 'gun' || kind === 'knife' ? KIND[a.kind].hit : kind === 'c4' ? .45 : 1; },
+  charges(s) { return !!KIND[s.kind]?.charge; }, pain(a, kind) { return kind === 'gun' || kind === 'knife' ? KIND[a.kind].hit : kind === 'c4' ? .45 : kind === 'frag' ? .6 : 1; },
   // a bot is asking where to go. true: it has been told
-  goal(m, b) { const s = b.s; return s.foe ? hunt(m, b) : s.seat ? shop(m, b) || stay(m, b, anchor(m, s), 9) : stay(m, b, s.boss?.alive ? s.boss : anchor(m, s), 7); },
+  goal(m, b) { const s = b.s; return s.seat ? shop(m, b) || stay(m, b, anchor(m, s), 9) : stay(m, b, s.boss?.alive ? s.boss : anchor(m, s), 7); },
   belts(m, b) { return belt(m, b); },
 };
 const fresh = () => ({ kills: 0, heads: 0, hurt: 0, streak: 0, shots: 0, hits: 0 });
@@ -169,12 +162,6 @@ export function placeStores(m) {
     b ||= { k, x: f.x, y: w.floor(f.x, (f.y || 0) + .5, f.z), z: f.z, yaw: 0, tac: n.tacAt(f.x, f.y || 0, f.z) }; used.push(b); out.push(b); }); return out;
 }
 const anchor = (m, s) => { const L = m.soldiers.filter(q => q.seat && up(q)); return L.find(q => q.human) || L.find(q => q !== s && !q.bot?.goal?.shop) || L[0] || s; };
-// the other side: straight at somebody, or to a spot that has a view of them, closer every time
-function hunt(m, b) {
-  const s = b.s, n = m.nav, K = KIND[s.kind], r = b.r, now = m.time; let T = b.prey; if (!T || !up(T) || r.chance(.15)) { let bd = 1e9; T = null; for (const q of m.soldiers) if (q.team === 0 && up(q)) { const d = dist2(q.x, q.z, s.x, s.z) * r.range(.8, 1.2) + (q.seat ? 0 : 6); if (d < bd) { bd = d; T = q; } } b.prey = T; b.close = 1; } if (!T) return false; const d = dist2(T.x, T.z, s.x, s.z), tt = T.tac ?? n.tacAt(T.x, T.y, T.z);
-  if (K.charge || K.gun === 'fp6' || r.chance(.35)) { if (!b.go(n.nodeAt(T.x, T.y, T.z), K.charge ? 0 : .15)) return false; b.goal = { kind: 'chase', until: now + (d > 20 ? 3.5 : 1.4) }; return true; }
-  const want = Math.max(5, Math.min(s.g.ideal, d * .8) * b.close); b.close = Math.max(.35, b.close * .8); let best = -1, bv = 1e9; for (const t of n.visList[tt]) { const e = dist2(n.tx[t], n.tz[t], T.x, T.z), v = Math.abs(e - want) + dist2(n.tx[t], n.tz[t], s.x, s.z) * .25 + n.expo[t] * 5 + r.next() * 7; if (v < bv) { bv = v; best = t; } } if (best < 0 || !b.go(n.t[best], .3)) return b.go(n.nodeAt(T.x, T.y, T.z), .2) && !!(b.goal = { kind: 'chase', until: now + 2 }); b.goal = { kind: 'post', until: now + 5 + r.range(1, 3), post: true, open: true, st: r.chance(.3) ? 1 : 0 }; return true;
-}
 // a helicopter overhead and hardly anybody on the ground: go where the sky is open and bring it down
 function skyward(m, b) {
   const s = b.s, N = m.nav, now = m.time, h = m.helos.find(o => o.keep && o.hp > 0); if (!h || m.queue.length || survival.foesLeft(m) - m.helos.length > 2 || b.wr?.o === h) return false; let bt = -1, bv = 1e9; const sees = (x, y, z) => { let n = 0; for (let a = 0; a < 6.2; a += .785) if (m.world.clear(x, y + 1.6, z, Math.cos(a) * 24, h.y, Math.sin(a) * 17, 2)) n++; return n; };
@@ -203,9 +190,9 @@ function shop(m, b) {
 }
 // when to reach for the belt. Called all the time, also in the middle of a fight
 function belt(m, b) {
-  const s = b.s, now = m.time; if (!s.ready.length || now < (b.beltT || 0) || !up(s) || s.ride || b.nade || s.planting) return; b.beltT = now + .3; const has = k => s.ready.indexOf(k), c = b.tgt && b.con.get(b.tgt), foes = m.soldiers.filter(q => q.foe && q.alive), near = foes.filter(q => dist2(q.x, q.z, s.x, s.z) < 16).length, big = foes.some(q => q.big), fight = m.phase === 'fight', go = k => { if (m.useStreak(s, has(k)) === true) { b.beltT = now + b.r.range(1.5, 4); return true; } };
+  const s = b.s, now = m.time; if (!s.ready.length || now < (b.beltT || 0) || !up(s) || s.ride || b.nade || s.planting) return; b.beltT = now + (b.goal?.nest ? .1 : .3); const has = k => s.ready.indexOf(k), c = b.tgt && b.con.get(b.tgt), foes = m.soldiers.filter(q => q.foe && q.alive), near = foes.filter(q => dist2(q.x, q.z, s.x, s.z) < 16).length, big = foes.some(q => q.big), fight = m.phase === 'fight', go = k => { if (m.useStreak(s, has(k)) === true) { b.beltT = now + b.r.range(1.5, 4); return true; } };
   if (has('rpg') >= 0 && c && c.vis && c.e.big && b.want < .06 && dist2(c.x, c.z, s.x, s.z) > 8 && go('rpg')) return; if (has('rpg') >= 0 && b.wr && m.helos.includes(b.wr.o) && b.wrE < .05 && go('rpg')) return;
   if (has('det') >= 0 && m.items.some(o => o.kind === 'c4' && o.owner === s && o.stuck && dist2(o.x, o.z, s.x, s.z) > 5 && foes.some(q => dist2(q.x, q.z, o.x, o.z) < 3.2)) && go('det')) return; const calm = !(c && c.vis) && now - s.hurtT > 2; if (!calm) return;
-  if (fight && (big || foes.length > 7 || m.tags.length) && (has('delta') >= 0 && go('delta') || has('guard') >= 0 && go('guard'))) return; if (has('sentry') >= 0 && !b.path && (!fight || near < 4) && m.wave > 2 && go('sentry')) return; if (has('nadegun') >= 0 && !b.path && go('nadegun')) return; if (has('claymore') >= 0 && !b.path && b.r.chance(.25) && m.items.filter(o => o.owner === s && o.kind === 'mine').length < 5 && !m.items.some(o => o.kind === 'mine' && o.team === 0 && dist2(o.x, o.z, s.x, s.z) < 2.5) && go('claymore')) return; if (has('c4') >= 0 && has('det') < 0 && !b.path && fight && near && b.r.chance(.3) && go('c4')) return;
+  if (fight && (big || foes.length > 7 || m.tags.length) && (has('delta') >= 0 && go('delta') || has('guard') >= 0 && go('guard'))) return; if (has('sentry') >= 0 && (!fight || near < 4) && m.wave > 2 && !b.goal?.shop && b.nest() && go('sentry')) return; if (has('nadegun') >= 0 && !b.goal?.shop && !b.goal?.save && b.nest() && go('nadegun')) return; if (has('claymore') >= 0 && !b.path && b.r.chance(.25) && m.items.filter(o => o.owner === s && o.kind === 'mine').length < 5 && !m.items.some(o => o.kind === 'mine' && o.team === 0 && dist2(o.x, o.z, s.x, s.z) < 2.5) && go('claymore')) return; if (has('c4') >= 0 && has('det') < 0 && !b.path && fight && near && b.r.chance(.3) && go('c4')) return;
   if (fight && has('missile') >= 0 && !b.path && near < 3 && (big || foes.length > 4) && go('missile')) return; if (fight && has('strike') >= 0 && (big || foes.length > 5)) { let bq = null, bv = 1; for (const q of foes) { if (m.world.ceiling(q.x, q.y + 1.9, q.z) < 50 || dist2(q.x, q.z, s.x, s.z) < 11) continue; const v = foes.filter(o => dist2(o.x, o.z, q.x, q.z) < 9).length + (q.big ? 3 : 0); if (v > bv) { bv = v; bq = q; } } if (bq && m.useStreak(s, has('strike'), { x: bq.x, z: bq.z }) === true) b.beltT = now + 5; }
 }

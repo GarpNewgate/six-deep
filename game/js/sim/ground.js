@@ -12,14 +12,14 @@ export const GADS = {
 };
 // each army has its own colors, so you can tell who is who without a name over their head. Your own squad keeps what it wears
 const ARMY = [['slate', 'slate', 'ash'], ['rust', 'clay', 'dune']];
-export const SIZES = [64, 32, 16], SQUAD = [10, 20], BOTS = 9; // your own squad: ten seats, or twenty when a lot of friends come along. Bots never take more than nine of them
+export const SIZES = [64, 32, 16], SQUAD = 4; // your own squad: bots fill it up to four. Friends can make it bigger, up to everybody in the room
  const CLS = ['assault', 'medic', 'support', 'recon'], BY = { marksman: 'recon', anchor: 'support', slayer: 'assault', rusher: 'assault', flanker: 'recon', objective: 'medic' };
 const at = (s, f, r = f.r) => Math.abs(s.y - f.y) < 3 && dist2(s.x, s.z, f.x, f.z) < r;
 const army = {
   big: true, noStreaks: true, rescue: 'revive', delay: 6, rules: { regenWait: 2, regen: .5, sprint: true },
   init() { }, onHurt(m, v, a) { if (a?.kit === 'recon' && a.team !== v.team) m.ping(v); }, speed() { return 1; }, pickupAll() { }, objectives() { return []; },
   roster(o) {
-    const N = o.size || 64, r = new Rng((o.seed || 1) * 31 + 7), out = [], taken = new Set(o.squads.flatMap(s => s.members.map(d => d.name))), names = r.shuffle(CALLSIGNS.slice()), name = k => { for (let j = 0; j < names.length; j++) { const n = names[(k + j) % names.length]; if (!taken.has(n)) return n; } return names[0]; }, mine = o.squads[0].members, h = Math.max(0, o.human ?? 0), first = o.people ? mine.slice(0, N) : [mine[h], ...mine.filter((_, i) => i !== h).slice(0, Math.min(BOTS, N - 1))]; o.first = first.length;
+    const N = o.size || 64, r = new Rng((o.seed || 1) * 31 + 7), out = [], taken = new Set(o.squads.flatMap(s => s.members.map(d => d.name))), names = r.shuffle(CALLSIGNS.slice()), name = k => { for (let j = 0; j < names.length; j++) { const n = names[(k + j) % names.length]; if (!taken.has(n)) return n; } return names[0]; }, mine = o.squads[0].members, h = Math.max(0, o.human ?? 0), first = o.people ? mine.slice(0, N) : [mine[h], ...mine.filter((_, i) => i !== h).slice(0, SQUAD - 1)]; o.first = first.length;
     // the dice fall the same way however big our own squad is, so somebody who joins later sees the same army as everyone else
     for (const t of [0, 1]) { let sq = null; for (let i = 0; i < N; i++) { if (i % 4 === 0) sq = randomSquad(r.int(1, 1e9)); const d = sq.members[i % 4 + (r.chance(.3) ? 1 : 0)], camo = r.pick(ARMY[t]), a = t ? i < 4 && o.squads[1].members[i] : first[i]; if (a) out.push(t ? [1, { ...a, look: { ...a.look, camo } }, i] : [0, a, a === mine[h] && !o.people ? o.human : mine.indexOf(a)]); else out.push([t, { ...d, name: name(t * N + i), look: { ...d.look, camo } }, 100 + i]); } } return out;
   },

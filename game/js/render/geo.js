@@ -13,10 +13,10 @@ export function mapQuads(map) {
   const g = { x: 0, z: 0, hx: S.x / 2 + 26, hz: S.z / 2 + 26 };
   // ground: fine tiles inside the play area share the lightmap, the skirt outside does not need it
   const push = (c, n, mat, tint, uv, res = 1) => out.push({ c, n, mat, tint: hex(tint), uv, res, w: 0, h: 0 });
-  push([[-S.x / 2, 0, S.z / 2], [S.x / 2, 0, S.z / 2], [S.x / 2, 0, -S.z / 2], [-S.x / 2, 0, -S.z / 2]], [0, 1, 0], map.ground, map.groundTint || '#ffffff', 1, 1.15);
+  if (!map.deep) push([[-S.x / 2, 0, S.z / 2], [S.x / 2, 0, S.z / 2], [S.x / 2, 0, -S.z / 2], [-S.x / 2, 0, -S.z / 2]], [0, 1, 0], map.ground, map.groundTint || '#ffffff', 1, 1.15);
   for (const q of map.quads) { const c = Math.cos(q.yaw), s = Math.sin(q.yaw), P = (a, b) => [q.x + a * c + b * s, q.y, q.z - a * s + b * c]; push([P(-q.hx, q.hz), P(q.hx, q.hz), P(q.hx, -q.hz), P(-q.hx, -q.hz)], [0, 1, 0], q.mat, q.tint, q.uv || 1, 1.15); }
   for (const b of map.boxes) {
-    const c = Math.cos(b.yaw), s = Math.sin(b.yaw), P = (a, y, d) => [b.x + a * c + d * s, y, b.z - a * s + d * c], N = (a, d) => [a * c + d * s, 0, -a * s + d * c], X = b.hx, Z = b.hz, y0 = b.y0, a = b.y1, e = b.y1b; const thin = Math.min(X * 2, Z * 2, Math.max(a, e) - y0) < .12 ? .7 : 1;
+    const c = Math.cos(b.yaw), s = Math.sin(b.yaw), P = (a, y, d) => [b.x + a * c + d * s, y, b.z - a * s + d * c], N = (a, d) => [a * c + d * s, 0, -a * s + d * c], X = b.hx, Z = b.hz, y0 = b.y0, a = b.y1, e = b.y1b; const thin = Math.min(X * 2, Z * 2, Math.max(a, e) - y0) < .12 ? .7 : b.res || 1;
     const F = (cn, n, u) => push(cn, n, b.mat, b.tint, b.uv || 1, thin);
     F([P(-X, a, Z), P(X, e, Z), P(X, e, -Z), P(-X, a, -Z)], a === e ? [0, 1, 0] : (() => { const k = (e - a) / (2 * X), l = Math.hypot(k, 1), h = N(-k / l, 0); return [h[0], 1 / l, h[2]]; })());
     if (y0 > .3) F([P(-X, y0, -Z), P(X, y0, -Z), P(X, y0, Z), P(-X, y0, Z)], [0, -1, 0]);

@@ -1,6 +1,23 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.7.0';
+export const VERSION = '1.7.1';
 export const NOTES = [
+  { v: '1.7.1', title: 'Next Stop', date: 'December 2026', items: [
+    ['Line Nine is a real metro now', 'Rebuilt from scratch at about four times the size: a wide city park, a station on three levels with service tunnels, and a market street with buildings to fight through.'],
+    ['Survival has its own army', 'The enemies no longer play like another squad. They run from cover to cover, duck, pop up for a burst, shout at each other, wave the next man on and stagger when you hit them. They are not clever, but there are a lot of them. The squads you can buy fight the same way.'],
+    ['Down, but not out', 'In VIP Escort and Survival you go down before you are out. You drag yourself along until somebody picks you up. In Survival you keep a pistol. In VIP Escort only the VIP does.'],
+    ['They come and get you', 'Your soldiers now reach you on ledges, on crates and up stairs, start sooner, and shoot while they run instead of stopping for every fight.'],
+    ['Shot at from far away', 'Bots notice bullets going past them. They get out of sight, tell the others where it came from, and answer if their gun reaches that far. In Ground War they also see further.'],
+    ['Ground War squads of four', 'You and three of your soldiers. Friends can still make the squad bigger, up to twenty.'],
+    ['A longer grind', 'Every level, yours and your guns\', takes half as much XP again, because bots are easier than people. You keep the levels you have. Survival pays half as much XP to you and a fifth as much to your gun.'],
+    ['Bots climb', 'Everything you can get onto, they can too: jump for a ledge, go over a bus to a roof, leap across a gap. In Boogeyman some hide on roofs, and the killer goes up to look. In the other modes they only climb when nobody is likely to be watching.'],
+    ['Boogeyman', 'The killer uses his knife when he is close enough to, feels it when he bumps into you, looks into corners and gives up on somebody he cannot catch, so fewer people see the morning. When you are the killer your eyes are really closed while they hide, you see through your own eyes, the knife is held properly, and the night lasts a minute longer.'],
+    ['The way round', 'On Whiteout, flankers and hotheads run along the south fence to get behind you, for as long as it works for them. The other side learns to watch it.'],
+    ['Map pictures', 'You see the map when you choose it, by day or by night.'],
+    ['Doors and sentry guns', 'Bots let each other through doorways, and put sentry guns where they can see something.'],
+    ['Barrels', 'The long barrel and the sawn-off barrel have a slot of their own now, so a choke or a suppressor fits on top.'],
+    ['Third person', 'Better poses for pistols, launchers, shields, knives and reloading. People lying down crawl with elbows and knees.'],
+    ['Fixed', 'Whiteout: stairs that ran into shelves, railings across the top of stairs, and snow falling inside. Dollhouse: the stairs in both houses led into a wall. A former killer kept the mask on in later rounds. Bullets went straight through people who were down in VIP Escort.'],
+  ] },
   { v: '1.7.0', title: 'Open Mic', date: 'December 2026', items: [
     ['Ground War with friends', 'Open a party, pick Ground War, and everyone goes in as one squad. You bring up to nine of your soldiers, and each friend takes a seat from one of them. A squad has ten seats, or up to twenty if you set it higher. Friends can join while the battle is on.'],
     ['Your whole squad', 'Playing alone, all nine of your other soldiers come with you now, bench included.'],

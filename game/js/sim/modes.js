@@ -1,4 +1,5 @@
 // Game modes. Each one scores, ends, and tells bots what matters right now through objectives(team).
+import { drop, restore, downs } from './downs.js';
 import { dist2 } from './util.js'; import { survival } from './survival.js'; import { conquest } from './ground.js';
 
 const base = {
@@ -30,19 +31,20 @@ const rounds = {
   init(m) { m.tags = []; m.attack = 0; m.round = 1; m.bomb = null; this.reset(m); },
   reset(m) { m.tags.length = 0; m.rs = 'live'; m.roundT = m.time; m.roundEnd = m.time + m.preLen + this.secs; this.setupRound(m); },
   canRespawn() { return false; },
-  alive(m) { const n = [0, 0]; for (const s of m.soldiers) if (s.alive) n[s.team]++; return n; },
+  alive(m) { const n = [0, 0]; for (const s of m.soldiers) if (s.alive && !s.down) n[s.team]++; return n; },
   end(m, t, why) { if (m.rs !== 'live') return; m.rs = 'over'; if (t >= 0) { m.addScore(t, 1); m.say(t, 'roundwin'); m.say(1 - t, 'roundloss'); } m.nextRound = m.time + 4.5 + (this.half(m) ? HALF : 0); m.ev('round', t, why); },
   // the sides are about to trade places: everybody can hear everybody for a moment. Where they trade after every round, it happens once
   half(m) { return !m.over && Math.max(...m.score) < m.limit && (this.swap ? m.round === 3 : (m.round + 1) % 2 === 1); },
   onKill(m, v, a) {
     if (this.rescue) m.tags.push({ by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time, prog: 0, body: this.rescue === 'revive' });
     const b = m.bomb; if (b && b.by === v) { b.state = 'dropped'; b.by = null; b.x = v.x; b.y = m.world.floor(v.x, v.y + .3, v.z); b.z = v.z; m.say(v.team, 'bombdown'); }
-    if (m.rs === 'live') { const n = this.alive(m); for (const t of [0, 1]) if (n[t] === 1 && v.team === t) { const s = m.soldiers.find(q => q.alive && q.team === t); m.say(t, 'lastalive'); m.ev('lastalive', s, n[1 - t]); } }
+    this.lone(m, v);
   },
+  lone(m, v) { if (m.rs !== 'live') return; const n = this.alive(m), t = v.team; if (n[t] === 1) { const s = m.soldiers.find(q => q.alive && !q.down && q.team === t); m.say(t, 'lastalive'); m.ev('lastalive', s, n[1 - t]); } },
   step(m, dt) {
     if (m.rs === 'over') { if (m.halfed !== m.round && m.time > m.nextRound - HALF && this.half(m)) { m.halfed = m.round; m.ev('half', HALF); } if (m.time > m.nextRound && !m.over) { m.round++; if (this.swap || m.round % 2 === 1) m.attack ^= 1; this.reset(m); m.resetRound(); } return; } for (const s of m.soldiers) s.planting = false;
     if (this.rescue === 'tags') tags(m, (s, g) => { if (s.team === g.team) { m.award(s, 100, 'Rescue'); m.ev('tag', s, g, 0); m.revive(g.owner); } else { m.award(s, 50, 'Tags taken'); m.ev('tag', s, g, 1); } s.st.tags++; });
-    else if (this.rescue === 'revive') for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i], s = m.soldiers.find(q => q.alive && q.team === g.team && q.in.use && !q.planting && Math.abs(q.y - g.y) < 1.4 && dist2(q.x, q.z, g.x, g.z) < 1.9); if (!s) { g.prog = Math.max(0, g.prog - dt * .5); continue; } s.planting = true; s.reviving = g; g.prog += dt / 2.2; if (g.prog >= 1) { m.tags.splice(i, 1); m.award(s, 100, 'Revive'); s.st.tags++; m.ev('tag', s, g, 0); m.revive(g.owner, g); } }
+    else if (this.rescue === 'revive') for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i]; if (g.live) continue; const s = m.soldiers.find(q => q.alive && q.team === g.team && q.in.use && !q.planting && Math.abs(q.y - g.y) < 1.4 && dist2(q.x, q.z, g.x, g.z) < 1.9); if (!s) { g.prog = Math.max(0, g.prog - dt * .5); continue; } s.planting = true; s.reviving = g; g.prog += dt / 2.2; if (g.prog >= 1) { m.tags.splice(i, 1); m.award(s, 100, 'Revive'); s.st.tags++; m.ev('tag', s, g, 0); m.revive(g.owner, g); } }
     for (const s of m.soldiers) if (!s.planting) s.reviving = null; this.live(m, dt);
   },
   fallen(m, t) { const o = []; if (m.rs !== 'live' || !this.rescue) return o; for (const g of m.tags) { if (g.team === t) o.push({ kind: g.body ? 'revive' : 'tag', x: g.x, y: g.y, z: g.z, r: .8, w: 1.2, slots: 1, ref: g }); else if (!g.body) o.push({ kind: 'tag', x: g.x, y: g.y, z: g.z, r: .8, w: .6, slots: 1, ref: g }); } return o; },
@@ -181,25 +183,32 @@ export const MODES = {
 
   // One attacker is the VIP and has to walk out alive. Downed people can be picked up, but the VIP bleeds out.
   vip: {
-    ...rounds, id: 'vip', name: 'VIP Escort', short: 'VIP', rescue: 'revive', brief: 'Get your VIP to one of two extraction points, or stop theirs. The VIP only has a pistol. No respawns and no streaks. Pick downed teammates back up before somebody finishes them.', secs: 150, HOLD: 4, BLEED: 25, swap: true, finish: true, noStreaks: true,
+    ...rounds, id: 'vip', name: 'VIP Escort', short: 'VIP', rescue: 'revive', brief: 'Get your VIP to one of two extraction points, or stop theirs. The VIP only has a pistol. No respawns and no streaks. Whoever goes down crawls until a teammate picks them up or somebody finishes them, and the VIP can still shoot.', secs: 150, HOLD: 4, BLEED: 25, LIFT: 2.6, swap: true, finish: true, noStreaks: true,
+    // down but not out. With nobody left standing to help, it is over for all of them
+    fall(m, v, a, kind, o) {
+      if (m.rs !== 'live' || v.down) return false; if (!m.soldiers.some(s => s !== v && s.team === v.team && s.alive && !s.down)) return false; if (a && a.team !== v.team) m.award(a, 50, 'Knocked down');
+      drop(m, v, a, kind, { t: this.BLEED, gun: m.vip.who === v, hp: m.vip.who === v ? 170 : 110, d: { g: o?.g, part: o?.part, dist: o?.dist } }); this.lone(m, v); return true;
+    },
+    gone(m, v) { const D = v.down, a = D.by; m.kill(v, a, a ? D.kind : 'bled', D.d || {}); },
+    onKill(m, v) { restore(m, v); if (m.rs === 'live' && !m.soldiers.some(s => s.team === v.team && s.alive && !s.down)) for (const s of m.soldiers) if (s.team === v.team && s.alive && s.down) this.gone(m, s); this.lone(m, v); },
     setupRound(m) {
-      m.bomb = null; m.sites = m.map.sites.map(s => ({ ...s, tac: m.nav.tacAt(s.x, s.y, s.z) })); m.siteBias = m.rng.next(); const old = m.vip?.who; if (old) { old.locked = false; old.nextLo = old.nextLo || old.ownLo; old.ownLo = null; old.ready.length = 0; }
+      for (const s of m.soldiers) if (s.down) restore(m, s); m.bomb = null; m.sites = m.map.sites.map(s => ({ ...s, tac: m.nav.tacAt(s.x, s.y, s.z) })); m.siteBias = m.rng.next(); const old = m.vip?.who; if (old) { old.locked = false; old.nextLo = old.nextLo || old.ownLo; old.ownLo = null; old.ready.length = 0; }
       const all = m.soldiers.filter(s => s.team === m.attack), ok = all.filter(s => s.bot || !s.def.novip), T = ok.length ? ok : all, n = Math.min(...T.map(s => s.vips || 0)), who = m.rng.pick(T.filter(s => (s.vips || 0) === n)); who.vips = n + 1; who.ownLo = who.nextLo || who.lo; who.nextLo = null; who.setLoadout(VIPKIT()); who.locked = true; m.vip = { who, prog: 0, at: -1, hot: false, bleed: 0, gave: false };
     },
     live(m, dt) {
       const V = m.vip, w = V.who, A = m.attack, D = 1 - A, al = this.alive(m); if (!V.gave) { V.gave = true; w.ready.push('mic', 'satcom'); m.ev('streak', w, 'satcom'); m.ev('vip', w, 'go'); }
-      for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i]; g.bleed ??= this.BLEED; if (!m.soldiers.some(s => s.alive && s.reviving === g) && (g.bleed -= dt) <= 0) { m.tags.splice(i, 1); m.ev('out', g.owner); } }
-      if (!w.alive) { const g = m.tags.find(t => t.owner === w); V.prog = 0; V.at = -1; if (!V.down) { V.down = true; m.say(A, 'vipdown'); m.say(D, 'theirvipdown'); m.ev('vip', w, 'down'); } V.bleed = g?.bleed || 0; if (!al[A] || !g) return this.end(m, D, 'VIP eliminated'); } else V.down = false;
+      downs(m, dt, m.soldiers, { lift: this.LIFT, gone: v => { m.ev('out', v); this.gone(m, v); } }); const on = w.alive && !w.down; if (m.rs !== 'live') return;
+      if (!on) { V.prog = 0; V.at = -1; if (!V.down) { V.down = true; m.say(A, 'vipdown'); m.say(D, 'theirvipdown'); m.ev('vip', w, 'down'); } V.bleed = w.down?.t || 0; if (!al[A] || !w.alive) return this.end(m, D, 'VIP eliminated'); } else V.down = false;
       if (!al[D]) return this.end(m, A, 'Enemy squad wiped out');
-      if (w.alive) { const i = m.sites.findIndex(q => dist2(q.x, q.z, w.x, w.z) < 3 && Math.abs(q.y - w.y) < 2), q = m.sites[i]; if (i < 0) { V.prog = Math.max(0, V.prog - dt / this.HOLD); if (!V.prog) V.at = -1; V.hot = false; } else { if (V.at !== i) { V.at = i; V.prog = 0; if (m.time > (V.saidT || 0)) { V.saidT = m.time + 8; m.say(A, 'vipout'); m.say(D, 'theirvipout'); } } V.hot = m.soldiers.some(s => s.alive && s.team === D && dist2(q.x, q.z, s.x, s.z) < 3 && Math.abs(q.y - s.y) < 2); if (!V.hot) V.prog += dt / this.HOLD; if (V.prog >= 1) { m.award(w, 300, 'Extracted'); w.st.caps++; for (const s of m.soldiers) if (s.alive && s.team === A && s !== w && dist2(s.x, s.z, w.x, w.z) < 14) m.award(s, 100, 'Escort'); return this.end(m, A, 'VIP extracted'); } } }
-      if (m.time > m.roundEnd && !(V.at >= 0 && w.alive && !V.hot)) this.end(m, D, 'Time ran out');
+      if (on) { const i = m.sites.findIndex(q => dist2(q.x, q.z, w.x, w.z) < 3 && Math.abs(q.y - w.y) < 2), q = m.sites[i]; if (i < 0) { V.prog = Math.max(0, V.prog - dt / this.HOLD); if (!V.prog) V.at = -1; V.hot = false; } else { if (V.at !== i) { V.at = i; V.prog = 0; if (m.time > (V.saidT || 0)) { V.saidT = m.time + 8; m.say(A, 'vipout'); m.say(D, 'theirvipout'); } } V.hot = m.soldiers.some(s => s.alive && !s.down && s.team === D && dist2(q.x, q.z, s.x, s.z) < 3 && Math.abs(q.y - s.y) < 2); if (!V.hot) V.prog += dt / this.HOLD; if (V.prog >= 1) { m.award(w, 300, 'Extracted'); w.st.caps++; for (const s of m.soldiers) if (s.alive && s.team === A && s !== w && dist2(s.x, s.z, w.x, w.z) < 14) m.award(s, 100, 'Escort'); return this.end(m, A, 'VIP extracted'); } } }
+      if (m.time > m.roundEnd && !(V.at >= 0 && on && !V.hot)) this.end(m, D, 'Time ran out');
     },
     // where the VIP is headed: whichever way the person is going, else the way that looks quieter
     out(m) { const w = m.vip.who, S = m.sites, d = q => dist2(q.x, q.z, w.x, w.z); if (w.human || w.net || d(S[0]) < 12 || d(S[1]) < 12) return d(S[0]) < d(S[1]) ? S[0] : S[1]; if (m.time > (m.vip.pickT || 0)) { m.vip.pickT = m.time + 9; const D = m.intel[m.attack].danger, v = S.map((q, i) => (D[q.tac] || 0) * 1.4 + d(q) / 40 + (i === (m.siteBias < .5 ? 0 : 1) ? 0 : .35)); m.vip.to = v[0] < v[1] ? 0 : 1; } return S[m.vip.to]; },
     objectives(m, t) {
       const out = this.fallen(m, t), V = m.vip; if (m.rs !== 'live') return out; const w = V.who; for (const o of out) if (o.ref.owner === w) { o.w = 3.5; o.slots = 2; }
-      if (t === m.attack) { if (!w.alive) { const g = m.tags.find(q => q.owner === w); if (g) out.push({ kind: 'escort', x: g.x, y: g.y, z: g.z, r: 8, w: 1.6, slots: 4, ref: g }); return out; } const q = this.out(m); out.push({ kind: 'extract', x: q.x, y: q.y, z: q.z, r: 1.6, w: 1.4, slots: 1, only: w, ref: q }); out.push({ kind: 'escort', x: w.x, y: w.y, z: w.z, r: 7, w: 1.25, slots: 3, ref: w }); out.push({ kind: 'escort', x: q.x, y: q.y, z: q.z, r: 9, w: 1, slots: 2, ref: q }); }
-      else { const g = !w.alive && m.tags.find(q => q.owner === w); if (g) out.push({ kind: 'def', id: 'vip', x: g.x, y: g.y, z: g.z, r: 11, w: 1.4, slots: 4, ref: g }); m.sites.forEach((s, i) => out.push({ kind: V.at === i ? 'escort' : 'def', id: s.id, x: s.x, y: s.y, z: s.z, r: V.at === i ? 2.5 : 11, w: V.at === i ? 2.4 : .9, slots: V.at === i ? 5 : 3, ref: s })); }
+      if (t === m.attack) { if (!w.alive || w.down) { const g = m.tags.find(q => q.owner === w); if (g) out.push({ kind: 'escort', x: g.x, y: g.y, z: g.z, r: 8, w: 1.6, slots: 4, ref: g }); return out; } const q = this.out(m); out.push({ kind: 'extract', x: q.x, y: q.y, z: q.z, r: 1.6, w: 1.4, slots: 1, only: w, ref: q }); out.push({ kind: 'escort', x: w.x, y: w.y, z: w.z, r: 7, w: 1.25, slots: 3, ref: w }); out.push({ kind: 'escort', x: q.x, y: q.y, z: q.z, r: 9, w: 1, slots: 2, ref: q }); }
+      else { const g = w.down && m.tags.find(q => q.owner === w); if (g) out.push({ kind: 'def', id: 'vip', x: g.x, y: g.y, z: g.z, r: 11, w: 1.4, slots: 4, ref: g }); m.sites.forEach((s, i) => out.push({ kind: V.at === i ? 'escort' : 'def', id: s.id, x: s.x, y: s.y, z: s.z, r: V.at === i ? 2.5 : 11, w: V.at === i ? 2.4 : .9, slots: V.at === i ? 5 : 3, ref: s })); }
       return out;
     },
   },
@@ -223,7 +232,7 @@ export const MODES = {
     setup(m) { // called at the start of every round: pick the killer, strip the guns
       m.killer = m.turns[m.round % m.turns.length]; m.round++; m.last = null; m.rs = 'live';
       for (const s of m.soldiers) { s.team = s === m.killer ? 1 : 0; s.setLoadout({ primary: s === m.killer ? 'blade' : 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', wild: [], perks: ['fleet', 'endurance'], pack: 'assault' }); s.ready.length = 0; }
-      m.holdT = m.preT + 20; m.roundEnd = m.holdT + 150; m.tick10 = m.holdT + 10;
+      m.holdT = m.preT + 20; m.roundEnd = m.holdT + (m.killer.bot ? 165 : 210); m.tick10 = m.holdT + 10;
     },
     hold(m, s) { return s === m.killer && m.time < m.holdT; },
     speed(s, m) { return s === m.killer ? (m.last ? 1.0 : 1.1) : s === m.last ? 1.03 : 1; },

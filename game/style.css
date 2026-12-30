@@ -35,6 +35,8 @@ h1,h2,h3,.num{font-family:"Saira Condensed",sans-serif;line-height:1}
 .row{display:flex;align-items:center;gap:.9rem}
 .col{display:flex;flex-direction:column;gap:.35rem}
 .card{background:rgba(26,33,38,.82);border-radius:.3rem;padding:.9rem 1.1rem}
+.mapc{display:grid;grid-template-columns:17rem 1fr;gap:1.1rem;padding:0;overflow:hidden;align-items:center;min-height:9.56rem}.mapc img{width:17rem;object-fit:cover;display:block;height:100%;min-height:9.56rem}.mapc>div{padding:.6rem 1rem .6rem 0}
+
 .emb{width:4.2rem;height:4.2rem;flex:none}.emb.s{width:2.4rem;height:2.4rem}.emb.l{width:9rem;height:9rem}
 .opt{display:flex;align-items:center;min-height:3rem;padding:.35rem 1rem;background:rgba(26,33,38,.82);gap:1rem}
 .opt .n{flex:1;font-size:1.4rem;font-weight:600;white-space:nowrap}

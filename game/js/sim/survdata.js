@@ -12,17 +12,17 @@ export const START = [
 ];
 // hp, pace, how good a shot, how hard it hits, what a kill pays
 export const KIND = {
-  easy: { name: 'Militia', hp: 75, pace: .9, aim: .12, hit: 0.2, pay: 100, gun: 'fp6', temper: 'rusher' },
-  regular: { name: 'Regular', hp: 100, pace: .92, aim: .2, hit: 0.3, pay: 100, gun: 'k7', temper: 'slayer' },
-  hardened: { name: 'Hardened', hp: 135, pace: 1, aim: .3, hit: 0.36, pay: 100, gun: 'ak12', temper: 'slayer' },
-  veteran: { name: 'Veteran', hp: 185, pace: 1.05, aim: .42, hit: 0.42, pay: 100, gun: 'r5', temper: 'flanker' },
-  elite: { name: 'Elite', hp: 250, pace: 1.1, aim: .55, hit: 0.48, pay: 100, gun: 'fad', temper: 'flanker' },
-  bomber: { name: 'Bomber', hp: 120, pace: 1.1, aim: .15, hit: 0.3, pay: 100, gun: 'bulldog', temper: 'rusher', charge: 1, bomb: 1 },
-  miner: { name: 'Mine layer', hp: 120, pace: 1, aim: .25, hit: 0.36, pay: 100, gun: 'vepr', temper: 'anchor', mines: 3 },
-  gas: { name: 'Gas trooper', hp: 120, pace: 1, aim: .25, hit: 0.36, pay: 100, gun: 'bizon', temper: 'slayer', gas: 1 },
-  jug: { name: 'Juggernaut', hp: 1250, pace: .62, aim: .35, hit: 0.4, pay: 500, gun: 'lsat', temper: 'rusher', big: 1, charge: 1 },
-  jugshield: { name: 'Shield Juggernaut', hp: 1250, pace: .62, aim: .3, hit: 0.4, pay: 500, gun: 'mag44', temper: 'rusher', big: 1, charge: 1, shield: 1 },
-  jugarmor: { name: 'Armored Juggernaut', hp: 2000, pace: .55, aim: .4, hit: 0.45, pay: 500, gun: 'ameli', temper: 'rusher', big: 1, charge: 1 },
+  easy: { name: 'Militia', hp: 75, pace: .9, aim: .12, hit: 0.34, pay: 100, gun: 'fp6', temper: 'rusher' },
+  regular: { name: 'Regular', hp: 100, pace: .92, aim: .2, hit: 0.46, pay: 100, gun: 'k7', temper: 'slayer' },
+  hardened: { name: 'Hardened', hp: 135, pace: 1, aim: .3, hit: 0.54, pay: 100, gun: 'ak12', temper: 'slayer' },
+  veteran: { name: 'Veteran', hp: 185, pace: 1.05, aim: .42, hit: 0.62, pay: 100, gun: 'r5', temper: 'flanker' },
+  elite: { name: 'Elite', hp: 250, pace: 1.1, aim: .55, hit: 0.7, pay: 100, gun: 'fad', temper: 'flanker' },
+  bomber: { name: 'Bomber', hp: 120, pace: 1.1, aim: .15, hit: 0.45, pay: 100, gun: 'bulldog', temper: 'rusher', charge: 1, bomb: 1 },
+  miner: { name: 'Mine layer', hp: 120, pace: 1, aim: .25, hit: 0.54, pay: 100, gun: 'vepr', temper: 'anchor', mines: 3 },
+  gas: { name: 'Gas trooper', hp: 120, pace: 1, aim: .25, hit: 0.54, pay: 100, gun: 'bizon', temper: 'slayer', gas: 1 },
+  jug: { name: 'Juggernaut', hp: 1250, pace: .62, aim: .35, hit: 0.55, pay: 500, gun: 'lsat', temper: 'rusher', big: 1, charge: 1 },
+  jugshield: { name: 'Shield Juggernaut', hp: 1250, pace: .62, aim: .3, hit: 0.6, pay: 500, gun: 'mag44', temper: 'rusher', big: 1, charge: 1, shield: 1 },
+  jugarmor: { name: 'Armored Juggernaut', hp: 2000, pace: .55, aim: .4, hit: 0.62, pay: 500, gun: 'ameli', temper: 'rusher', big: 1, charge: 1 },
   delta: { name: 'Fire team', hp: 500, pace: 1, aim: .6, hit: 1, pay: 0, gun: 'sc2010', temper: 'objective' },
   guard: { name: 'Shield team', hp: 500, pace: .95, aim: .5, hit: 1, pay: 0, gun: 'vector', temper: 'objective', shield: 1 },
 };

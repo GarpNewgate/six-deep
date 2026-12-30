@@ -4,7 +4,7 @@ import { STEP, BULLET, MATS } from './world.js';
 import { resolveGun, HEAVY, LETHALS, TACTICALS, SPECIALIST_ORDER } from './data.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
-export const EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
+export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
 export const RUN = 5.0, SPRINT = 7.15;
 const GRAV = 16, JUMP = 5.35;
 
@@ -66,7 +66,7 @@ export class Soldier {
     if (i.slide && this.sprinting && this.grounded && this.slideCool <= 0 && !locked) { this.slideT = .78; this.slideCool = 1.1; const s = Math.hypot(this.vx, this.vz) || 1, v = 8.7 * this.fleet; this.vx *= v / s; this.vz *= v / s; this.stance = 1; i.want = 1; this.sprinting = false; this.sprintOutT = g.sprintOut * .6; m.ev('slide', this); m.noise(this, 12, 'slide'); }
     i.slide = false;
     if (this.slideT <= 0 && i.want !== this.stance) { if (i.want > this.stance || this.y + HEIGHT[i.want] <= w.ceiling(this.x, this.y + HEIGHT[this.stance], this.z, .28)) { this.stance = i.want; m.ev('stance', this); } }
-    const eyeT = this.mount ? this.mount.eye : this.slideT > 0 ? .86 : EYE[this.stance]; this.eye = damp(this.eye, eyeT, this.stance === 2 ? 7 : 11, dt); this.prone = damp(this.prone, this.stance === 2 ? 1 : 0, 9, dt);
+    const eyeT = this.mount ? this.mount.eye : this.slideT > 0 ? .86 : this.down ? ELBOWS : EYE[this.stance]; this.eye = damp(this.eye, eyeT, this.stance === 2 ? 7 : 11, dt); this.prone = damp(this.prone, this.stance === 2 ? 1 : 0, 9, dt);
     const h = HEIGHT[this.stance];
     // --- wish
     let mx = locked ? 0 : i.mx, mz = locked ? 0 : i.mz; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
@@ -75,7 +75,7 @@ export class Soldier {
     if (canSprint && (this.sprinting || this.sprintLeft > .4)) { if (!this.sprinting && this.stance) { i.want = 0; } if (this.stance === 0) this.sprinting = true; } else if (this.sprinting) { this.sprinting = false; this.sprintOutT = g.sprintOut; }
     if (this.sprinting) { if (!this.perks.has('endurance') && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
     let sp = this.sprinting ? SPRINT : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
-    if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= .2;
+    if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2;
     sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0) sp *= .88; if (this.planting) sp = 0;
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), wx = (-sy * mz + cy * mx) * sp, wz = (-cy * mz - sy * mx) * sp;
     if (this.slideT > 0) {
@@ -93,7 +93,7 @@ export class Soldier {
     const ox = this.x, oz = this.z, oy = this.y;
     const n = Math.max(1, Math.ceil(Math.hypot(this.vx, this.vz) * dt / .2));
     for (let k = 0; k < n; k++) { this.x += this.vx * dt / n; this.z += this.vz * dt / n; w.push(this, RADIUS, h, this.grounded ? STEP : .12); } if (m.stores) for (const q of m.stores) { const dx = this.x - q.x, dz = this.z - q.z, d = Math.hypot(dx, dz); if (d < .8 && d > 1e-4 && Math.abs(q.y - this.y) < 1.2) { this.x += dx / d * (.8 - d); this.z += dz / d * (.8 - d); } }
-    for (const o of m.soldiers) if (o !== this && o.alive && Math.abs(o.y - this.y) < 1.2) { const dx = this.x - o.x, dz = this.z - o.z, d = dx * dx + dz * dz; if (d < .36 && d > 1e-6) { const q = Math.sqrt(d), k = (.6 - q) * Math.min(1, dt * 9); this.x += dx / q * k; this.z += dz / q * k; } }
+    for (const o of m.soldiers) if (o !== this && o.alive && Math.abs(o.y - this.y) < 1.2 && !(o.team === this.team && (this.slip > m.time || o.slip > m.time))) { const dx = this.x - o.x, dz = this.z - o.z, d = dx * dx + dz * dz; if (d < .36 && d > 1e-6) { const q = Math.sqrt(d), k = (.6 - q) * Math.min(1, dt * 9); this.x += dx / q * k; this.z += dz / q * k; } }
     this.x = clamp(this.x, w.minX + 3.3, w.maxX - 3.3); this.z = clamp(this.z, w.minZ + 3.3, w.maxZ - 3.3);
     if (dt > 0) { const rx = (this.x - ox) / dt, rz = (this.z - oz) / dt; if (this.grounded && this.slideT <= 0) { if (Math.abs(rx) < Math.abs(this.vx)) this.vx = rx; if (Math.abs(rz) < Math.abs(this.vz)) this.vz = rz; } }
     const f = w.floor(this.x, this.y, this.z, .2, this.grounded ? STEP : .12);
@@ -203,7 +203,7 @@ export class Soldier {
   shoot(G, g) {
     const m = this.match, r = m.rng; G.mag--; if (this.fireT < -g.interval) this.fireT = 0; this.fireT += g.interval; this.lastShotT = m.time; this.st.shots++;
     const sp = this.spread(g), n = (g.pellets || 1) * (g.both && G.mag > 0 ? 2 : 1); if (n > (g.pellets || 1)) G.mag--; m.shotStart(this, g);
-    if (g.launch) m.launch(this, g); else for (let k = 0; k < n; k++) { const a = r.next() * 6.283, q = sp * Math.sqrt(r.next()); m.bullet(this, g, this.aimYaw + Math.cos(a) * q, this.aimPitch + Math.sin(a) * q); }
+    if (!g.launch) m.crack(this, this.aimYaw, this.aimPitch); if (g.launch) m.launch(this, g); else for (let k = 0; k < n; k++) { const a = r.next() * 6.283, q = sp * Math.sqrt(r.next()); m.bullet(this, g, this.aimYaw + Math.cos(a) * q, this.aimPitch + Math.sin(a) * q); }
     this.bloom = Math.min(2.4, this.bloom + (g.pellets ? 0 : .32));
     this.run = m.time - (this.runT ?? -9) < g.interval * 1.6 ? (this.run || 0) + 1 : 1; this.runT = m.time; const stance = (this.stance === 2 ? .65 : this.stance === 1 ? .85 : 1) * (g.soft3 && this.run <= 3 ? g.soft3 : 1) * (this.mount ? .3 : 1), adsK = this.ads > .5 ? 1 : .7;
     this.rp += g.kick[0] * DEG * r.range(.8, 1.2) * stance * adsK; this.ry += (r.range(-1, 1) * g.kick[1] - g.kick[2]) * DEG * stance * adsK;
@@ -237,7 +237,11 @@ export function hitSoldier(s, ox, oy, oz, dx, dy, dz, max) {
   const mx = s.x - ox, my = s.y + .8 - oy, mz = s.z - oz, b = mx * dx + my * dy + mz * dz; if (b < -2 || b > max + 2) return null; const q = mx * mx + my * my + mz * mz - b * b; if (q > 3.2) return null;
   const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw), e = s.eye, y = s.y; let best = max, part = '';
   const tr = (t, p) => { if (t >= 0 && t < best) { best = t; part = p; } };
-  if (s.prone > .6) {
+  if (s.down) { // propped up on the elbows
+    tr(sphere(ox, oy, oz, dx, dy, dz, s.x + fx * .06, y + .5, s.z + fz * .06, .145), 'head');
+    tr(capsule(ox, oy, oz, dx, dy, dz, s.x - fx * .14, y + .32, s.z - fz * .14, s.x - fx * .6, y + .2, s.z - fz * .6, .21), 'chest');
+    tr(capsule(ox, oy, oz, dx, dy, dz, s.x - fx * .75, y + .15, s.z - fz * .75, s.x - fx * 1.4, y + .11, s.z - fz * 1.4, .15), 'legs');
+  } else if (s.prone > .6) {
     tr(sphere(ox, oy, oz, dx, dy, dz, s.x + fx * .05, y + .36, s.z + fz * .05, .14), 'head');
     tr(capsule(ox, oy, oz, dx, dy, dz, s.x - fx * .2, y + .22, s.z - fz * .2, s.x - fx * .75, y + .2, s.z - fz * .75, .21), 'chest');
     tr(capsule(ox, oy, oz, dx, dy, dz, s.x - fx * .9, y + .16, s.z - fz * .9, s.x - fx * 1.6, y + .12, s.z - fz * 1.6, .15), 'legs');

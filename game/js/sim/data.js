@@ -89,7 +89,7 @@ export const ATTACHMENTS = {
   thermal: { name: 'Thermal scope', slot: 'optic', cost: 3, desc: 'Bodies glow. Incog hides from it.', no: ['Shotgun', 'SMG', 'Launcher'] },
   suppressor: { name: 'Suppressor', slot: 'muzzle', cost: 1, desc: 'Firing keeps you off radar. Less range.', no: ['Launcher'] },
   brake: { name: 'Muzzle brake', slot: 'muzzle', cost: 1, desc: 'Cuts climb by a quarter.', no: ['Shotgun', 'Launcher'] },
-  longbarrel: { name: 'Long barrel', slot: 'muzzle', cost: 1, desc: 'A quarter more range.', no: ['Launcher'] },
+  longbarrel: { name: 'Long barrel', slot: 'barrel', cost: 1, desc: 'A quarter more range.', no: ['Launcher'] },
   grip: { name: 'Foregrip', slot: 'under', cost: 1, desc: 'Cuts sideways pull by a third.', no: ['Sniper', 'Sidearm', 'Launcher'] },
   stub: { name: 'Stub grip', slot: 'under', cost: 1, desc: 'Aims 15% faster.', no: ['Sidearm', 'Launcher'] },
   laser: { name: 'Laser', slot: 'under', cost: 1, desc: 'A quarter tighter from the hip.', no: ['Sniper', 'Launcher'] },
@@ -98,7 +98,7 @@ export const ATTACHMENTS = {
   lightstock: { name: 'Light stock', slot: 'stock', cost: 1, desc: 'Strafe faster while aiming.', no: ['Sidearm', 'Launcher'] },
   rapid: { name: 'Rapid fire', slot: 'stock', cost: 2, desc: '15% faster fire, more kick.', no: ['Sniper', 'Shotgun', 'Marksman', 'Sidearm', 'Launcher'] },
   // what people really do to shotguns
-  sawn: { name: 'Sawn-off', slot: 'muzzle', cost: 1, desc: 'Barrels and stock cut down. Very quick to raise, very wide, no reach.', only: ['dbarrel'] },
+  sawn: { name: 'Sawn-off', slot: 'barrel', cost: 1, desc: 'Barrels and stock cut down. Very quick to raise, very wide, no reach.', only: ['dbarrel'] },
   choke: { name: 'Full choke', slot: 'muzzle', cost: 1, desc: 'Squeezes the pattern a third tighter while you aim.', only: ['Shotgun'] },
   slug: { name: 'Slugs', slot: 'mag', cost: 2, desc: 'One heavy lead slug in place of the pellets. Real reach, and you have to aim.', only: ['Shotgun'], notfor: ['bulldog'] },
   magnum: { name: 'Magnum shells', slot: 'mag', cost: 1, desc: 'A tenth more damage and a lot more kick.', only: ['Shotgun'] },
@@ -109,7 +109,9 @@ export const ATTACHMENTS = {
   cutts: { name: 'Cutts and finned barrel', slot: 'muzzle', cost: 1, desc: 'The 1928 barrel. Cuts climb by a quarter.', only: ['thompson'] },
   ejector: { name: 'Ejectors', slot: 'under', cost: 1, desc: 'Empty shells jump out by themselves. Reload a quarter faster.', only: ['dbarrel'] },
 };
-export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', under: 'Underbarrel', mag: 'Magazine', stock: 'Stock' };
+// two attachments that cannot be on the same gun: they sit in the same place, or one cuts off what the other needs
+export const clash = (a, b) => ATTACHMENTS[a].slot === ATTACHMENTS[b].slot || (a === 'sawn' ? b === 'choke' : a === 'choke' && b === 'sawn');
+export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', barrel: 'Barrel', under: 'Underbarrel', mag: 'Magazine', stock: 'Stock' };
 
 // Ten points for everything: each gun, attachment, perk, wildcard, lethal and tactical costs one. One perk per tier unless a wildcard says otherwise.
 // Ironclad: a lot more health, paid for with everything that makes a good shooter good
@@ -249,7 +251,7 @@ export const MARKPP = { viper: 1, ram: 3, scythe: 5, rose: 7, dragon: 9 }; // em
 export const COLORS = ['#d94a3a', '#e08a2c', '#e3c53a', '#7fae45', '#3f9d8a', '#3d86c6', '#5a5fc7', '#9a56b8', '#c9537f', '#d9d9d4', '#8c9299', '#2c3036'];
 
 export const clsOf = id => WEAPONS[id].cls;
-export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPONS[weapon]; if (!a || !w || a.only && !a.only.includes(w.cls) && !a.only.includes(weapon) || a.notfor?.includes(weapon) || w.noatt?.includes(att)) return false; if (w.alt) return true; if (w.noads && a.slot === 'optic') return false; if (w.quiet && att === 'suppressor') return false; if (w.laser && att === 'laser') return false; if (w.burst && att === 'rapid') return false; if (weapon === 'mag44' && a.slot === 'muzzle') return false; return !(a.no || []).includes(w.cls); }
+export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPONS[weapon]; if (!a || !w || a.only && !a.only.includes(w.cls) && !a.only.includes(weapon) || a.notfor?.includes(weapon) || w.noatt?.includes(att)) return false; if (w.alt) return true; if (w.noads && a.slot === 'optic') return false; if (w.quiet && att === 'suppressor') return false; if (w.laser && att === 'laser') return false; if (w.burst && att === 'rapid') return false; if (weapon === 'mag44' && (a.slot === 'muzzle' || a.slot === 'barrel')) return false; return !(a.no || []).includes(w.cls); }
 export const maxAttach = lo => lo.wild.includes('gunfighter') ? 5 : 3, maxAttach2 = lo => lo.wild.includes('sidefighter') ? 3 : 1;
 
 // Make a loadout legal, whatever was saved or generated.
@@ -259,7 +261,7 @@ export function fixLoadout(lo) {
   if (lo.primary === 'longhorn2') { lo.primary = 'longhorn'; lo.a2 = true; } if (!WEAPONS[lo.primary] || WEAPONS[lo.primary].side) lo.primary = 'sc2010';
   if (lo.secondary && (!WEAPONS[lo.secondary] || WEAPONS[lo.secondary].hidden)) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
   if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical]) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
-  const trim = (list, w, n) => { const used = {}, out = []; for (const a of list || []) if (w && fits(a, w) && !used[ATTACHMENTS[a].slot] && out.length < n) { used[ATTACHMENTS[a].slot] = 1; out.push(a); } return out; };
+  const trim = (list, w, n) => { const out = []; for (const a of list || []) if (w && fits(a, w) && !out.some(b => clash(a, b)) && out.length < n) out.push(a); return out; };
   lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black'; lo.gcamo2 = GUNCAMOS[lo.gcamo2] ? lo.gcamo2 : lo.gcamo;
   for (const k of ['wild', 'att2', 'att', 'perks']) while (loadCost(lo) > BUDGET && lo[k].length) lo[k].pop(); if (loadCost(lo) > BUDGET) lo.tactical = 'none'; return fixStreaks(lo);
 }
@@ -292,7 +294,7 @@ export function randomLoadout(rng, temper) {
   const wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
   for (const p of rng.shuffle(TEMPER_PERKS[temper].slice())) if (room[PERKS[p].tier] > 0) { perks.push(p); room[PERKS[p].tier]--; }
   const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'trophy', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) }; { const P = PACKAGES[lo.pack].pool; if (P) lo.streaks = rng.shuffle(Object.keys(P).filter(k => P[k] < 14 || rng.chance(.12))).slice(0, 4); if (P && !lo.streaks.some(k => P[k] < 6)) lo.streaks[0] = rng.pick(Object.keys(P).filter(k => P[k] < 6)); }
-  const slots = {}; for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !slots[ATTACHMENTS[a].slot] && a !== 'thermal' && lo.att.length < maxAttach(lo)) { slots[ATTACHMENTS[a].slot] = 1; lo.att.push(a); }
+  for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !lo.att.some(b => clash(a, b)) && a !== 'thermal' && lo.att.length < maxAttach(lo)) lo.att.push(a);
   if (primary === 'musket') { lo.att = ['loops']; lo.wild = []; lo.perks = ['hands', ...perks.filter(p => PERKS[p].tier !== 2)].filter((p, i, l) => l.findIndex(q => PERKS[q].tier === PERKS[p].tier) === i); if (!lo.secondary) lo.secondary = 'p226'; } return fixLoadout(lo);
 }
 export function randomLook(rng, temper, camo) {

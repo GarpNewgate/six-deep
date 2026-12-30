@@ -1,5 +1,5 @@
 // A room: who is in it, what they are about to play, and the two ends of a match. The host's copy is the real one, everyone else is shown it.
-import { Link, newCode, relay } from './link.js'; import { HostNet } from './host.js'; import { GuestNet } from './guest.js'; import * as gate from './gate.js'; import { isPub, pubMode } from './match.js'; import { MAPS } from '../maps/index.js'; import { VERSION } from '../news.js'; import { MODES } from '../sim/modes.js'; import { DIFFICULTY, CALLSIGNS } from '../sim/data.js'; import { SQUAD, BOTS } from '../sim/ground.js';
+import { Link, newCode, relay } from './link.js'; import { HostNet } from './host.js'; import { GuestNet } from './guest.js'; import * as gate from './gate.js'; import { isPub, pubMode } from './match.js'; import { MAPS } from '../maps/index.js'; import { VERSION } from '../news.js'; import { MODES } from '../sim/modes.js'; import { DIFFICULTY, CALLSIGNS } from '../sim/data.js'; import { SQUAD } from '../sim/ground.js';
 export class Room {
   constructor(app, as, code = newCode(), party = false) {
     this.party = party; this.hunt = null;
@@ -30,9 +30,9 @@ export class Room {
     const m = this.net.m; if (m.big) return this.enlist(p, m); const C = this.c, n = t => C.people.filter(q => q.team === t).length, boo = m.mode.id === 'boogey', S = m.soldiers.filter(s => s.peer == null && s !== m.killer && (!m.mode.coop || s.seat && !s.off) && (boo || s.team === (this.party || n(0) <= n(1) ? 0 : 1) || n(s.team ^ 1) > 5)).sort((a, b) => b.alive - a.alive || b.id - a.id), s = S[0]; if (!s || m.mode.coop && C.people.length >= 4) return; const i = s.id % 6, t = s.id / 6 | 0;
     s.peer = p.id; p.side = t; C.people.push({ team: t, i, peer: p.id }); let name = p.name, k = 2; while (m.soldiers.some(q => q !== s && q.name === name)) name = p.name + ' ' + k++; const who = { ...p.lead, name, own: p.id }; C.squads[t].members[i] = who; this.net.dress(s, who); this.link.send({ m: 'seat', s: s.id, who }); this.link.send({ m: 'start', c: this.wire }, p.id); this.note(`${name} is joining`); this.share();
   }
-  // Ground War: a friend who comes later is the next soldier of the squad, or takes over a bot once every seat is filled
+  // Ground War: a friend who comes later takes over one of the squad's bots, or is one more soldier in it when there are none
   enlist(p, m) {
-    const C = this.c, q = m.soldiers[0].sqo, more = m.o.first < C.squad ? m.soldiers[m.o.first] : null, s = more?.team === 0 ? more : q.men.filter(s => s.peer == null).sort((a, b) => b.alive - a.alive)[0]; if (!s) return; m.mode.enlist(m, s);
+    const C = this.c, q = m.soldiers[0].sqo, more = m.o.first < C.squad ? m.soldiers[m.o.first] : null, s = q.men.filter(s => s.peer == null).sort((a, b) => b.alive - a.alive)[0] || (more?.team === 0 ? more : null); if (!s) return; m.mode.enlist(m, s);
     s.peer = p.id; p.side = 0; let name = p.name, k = 2; while (m.soldiers.some(q => q !== s && q.name === name)) name = p.name + ' ' + k++; const who = { ...p.lead, name, own: p.id }; C.people.push({ team: 0, i: s.id, peer: p.id }); C.squads[0].members[s.id] = who; this.net.dress(s, who); this.link.send({ m: 'seat', s: s.id, who }); this.link.send({ m: 'start', c: this.wire }, p.id); this.note(`${name} is joining`); this.share();
   }
   // they are not coming back, so the place is free for the next one
@@ -70,9 +70,9 @@ export class Room {
   survive() { if (!this.host || !this.party || this.hunt || this.phase !== 'lobby') return false; const v = this.app.save.surv; this.o = gate.options({ mode: 'survival', map: v.map, night: v.night }); return this.start(); }
   ground() { if (!this.host || !this.party || this.hunt || this.phase !== 'lobby') return false; const v = this.app.save.ground; this.o = gate.options({ mode: 'conquest', map: v.map, night: v.night, difficulty: v.difficulty }); return this.start(); }
   battle() {
-    const v = this.app.save.ground, H = this.P.filter(p => p.here).slice(0, gate.MOST), A = H[0], full = this.app.mine(10), n = H.length, squad = n > SQUAD[0] ? SQUAD[1] : v.squad, size = n > 16 ? Math.max(32, v.size) : v.size, seats = Math.min(size, squad, n + BOTS), used = new Set(), M = H.map(p => ({ ...p.lead, own: p.id })), sk = DIFFICULTY[this.o.difficulty].skill;
+    const v = this.app.save.ground, H = this.P.filter(p => p.here).slice(0, gate.MOST), A = H[0], full = this.app.mine(SQUAD), n = H.length, size = n > 16 ? Math.max(32, v.size) : v.size, seats = Math.max(n, SQUAD), used = new Set(), M = H.map(p => ({ ...p.lead, own: p.id })), sk = DIFFICULTY[this.o.difficulty].skill;
     for (const m of full.members) if (m.id !== this.app.save.squad.lead && M.length < seats) M.push({ ...m, own: A.id }); for (const m of M) { let k = 2; const b = m.name; while (used.has(m.name)) m.name = b + ' ' + k++; used.add(m.name); }
-    return { mode: 'conquest', map: this.o.map, night: this.o.night, size, squad: Math.min(size, squad), squads: [gate.squad({ name: A.squad.name, emblem: A.squad.emblem, members: M }, gate.MOST, 1), gate.squad(this.app.foe())], people: H.map((p, i) => ({ team: 0, i, peer: p.id })), skill: [sk, sk], seed: Math.random() * 1e9 | 0, pre: 12 };
+    return { mode: 'conquest', map: this.o.map, night: this.o.night, size, squad: Math.min(size, gate.MOST), squads: [gate.squad({ name: A.squad.name, emblem: A.squad.emblem, members: M }, gate.MOST, 1), gate.squad(this.app.foe())], people: H.map((p, i) => ({ team: 0, i, peer: p.id })), skill: [sk, sk], seed: Math.random() * 1e9 | 0, pre: 12 };
   }
   crew() {
     const H = this.P.filter(p => p.here).slice(0, 4), A = H[0], M = H.map(p => ({ ...p.lead, own: p.id })), seats = Math.min(4, H.length + this.app.save.surv.crew), used = new Set(); for (const [i, m] of A.squad.members.entries()) if (i !== A.squad.lead && M.length < seats) M.push({ ...m, own: A.id }); for (const m of M) { let n = 2; const b = m.name; while (used.has(m.name)) m.name = b + ' ' + n++; used.add(m.name); }

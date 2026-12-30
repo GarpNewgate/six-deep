@@ -320,3 +320,23 @@ pulse: He can hear you now.
 killerdead: The killer is dead.
 nobody: Nobody made it.
 dawn: Dawn. You survived.
+
+@grunt am_eric 1.12 | the soldiers of Survival, shouted across the map, no radio
+contact: Contact! | Contact front! | There they are! | Hostile! Open fire! | I see one! | Target! Over there!
+move: Move up! | Go, go, go! | Push forward! | On me! Move! | Advance!
+reload: Reloading! | Changing mags! | Cover me, I'm empty!
+nade: Grenade out! | Frag out! | Throwing a frag!
+hit: I'm hit! | Agh! I'm hit! | Taking fire!
+mandown: Man down! | We lost one! | He's gone! Keep firing!
+flank: Moving on the left! | I'm going around! | Flank them! | Get in there!
+suppress: Keep them pinned! | Pour it on! | Don't let them breathe! | Keep their heads down!
+
+@grunt2 bm_george 1.14 | the other voice of the same army
+contact: Contact! Dead ahead! | Enemy spotted! | Shoot them! Shoot! | Right there! Light them up! | They're here!
+move: Forward! | Keep moving! | Up, up! Move! | Close the distance! | With me!
+reload: Loading! | I'm out! Covering! | New magazine!
+nade: Grenade! | Smoke them out! | Catch!
+hit: They got me! | I'm hit! Still up! | Argh!
+mandown: Another one down! | We're losing people! | Man down over here!
+flank: Going wide! | Around the side! | Cut them off!
+suppress: Suppressing! | Keep firing! | Hold them there! | Give them everything!

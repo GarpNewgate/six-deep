@@ -1,6 +1,8 @@
 // A small menu system made for a pad: every selectable thing has data-k, the stick moves between them by position.
 import { audio } from '../audio.js'; import { BTN } from '../input.js';
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// the picture of a map next to its description
+export const mapCard = (id, night, text) => `<div class="card mapc" style="margin-top:.5rem"><img src="assets/maps/${id}${night ? 1 : 0}.webp" alt=""><div>${text}</div></div>`;
 export class UI {
   constructor(app, screens) {
     this.app = app; this.el = document.getElementById('ui'); this.S = screens; this.stack = []; this.focus = null; this.mem = {}; this.pop = null; const pickK = e => e.target.closest?.('[data-k]');

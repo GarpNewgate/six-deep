@@ -44,5 +44,5 @@ for n, b in blocks.items():
     for k, L in b['l'].items():
         idx[k] = []
         for t in L:
-            x = say(t, b['v'], b['s']); x = radio(x) if n not in ('announcer', 'boogey') else clean(x, n == 'boogey'); d = mp3(x, '40k' if n not in ('announcer', 'boogey') else '48k'); idx[k].append([len(blob), len(d), round(len(x) / SR, 2), t]); blob += d; sec += len(x) / SR
+            x = say(t, b['v'], b['s']); x = radio(x) if n not in ('announcer', 'boogey', 'grunt', 'grunt2') else clean(x, n == 'boogey'); d = mp3(x, '40k' if n not in ('announcer', 'boogey', 'grunt', 'grunt2') else '48k'); idx[k].append([len(blob), len(d), round(len(x) / SR, 2), t]); blob += d; sec += len(x) / SR
     open(f'{OUT}/{n}.bin.mp3', 'wb').write(blob); json.dump(idx, open(f'{OUT}/{n}.json', 'w'), separators=(',', ':')); print(n, sum(len(v) for v in idx.values()), 'lines', round(sec), 's', len(blob) // 1024, 'KB', flush=True)

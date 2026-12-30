@@ -41,7 +41,7 @@ export class World {
   cz(z) { const i = Math.floor((z - this.minZ) / CELL); return i < 0 ? 0 : i >= this.nz ? this.nz - 1 : i; }
 
   // First thing hit by a ray. Returns the shared hit record or null.
-  ray(ox, oy, oz, dx, dy, dz, max, mask = BULLET, skip = null) {
+  ray(ox, oy, oz, dx, dy, dz, max, mask = BULLET, skip = null, any = false) {
     const st = ++this.stamp, h = this.hit; let best = max, found = false;
     if (dy < -1e-6 && mask !== 0) { const t = -oy / dy; if (t >= 0 && t < best) { best = t; found = true; h.box = null; h.nx = 0; h.ny = 1; h.nz = 0; h.exit = 1e9; } }
     let i = Math.floor((ox - this.minX) / CELL), j = Math.floor((oz - this.minZ) / CELL);
@@ -57,7 +57,7 @@ export class World {
           const b = c[k];
           if (b.stamp === st || !(b.flags & mask) || b === skip) continue;
           b.stamp = st; const ye = oy + dy * best; if (dy > 0 ? b.y0 > ye || b.top < oy : b.y0 > oy || b.top < ye) continue;
-          if (this.rayBox(b, ox, oy, oz, dx, dy, dz, best)) { best = R.t; found = true; h.box = b; h.exit = R.exit; h.nx = R.nx; h.ny = R.ny; h.nz = R.nz; }
+          if (this.rayBox(b, ox, oy, oz, dx, dy, dz, best)) { best = R.t; found = true; h.box = b; h.exit = R.exit; h.nx = R.nx; h.ny = R.ny; h.nz = R.nz; if (any) { h.t = best; return h; } }
         }
       } else if ((i < 0 && si < 0) || (j < 0 && sj < 0) || (i >= this.nx && si > 0) || (j >= this.nz && sj > 0)) break;
       if (tx < tz) { enter = tx; tx += tdx; i += si; } else { enter = tz; tz += tdz; j += sj; }
@@ -98,7 +98,9 @@ export class World {
   clear(ax, ay, az, bx, by, bz, mask = SIGHT) {
     const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < 1e-4) return true;
-    return !this.ray(ax, ay, az, dx / d, dy / d, dz / d, d - 0.02, mask);
+    // what stood in the way last time usually still does
+    const l = this.wasIn; if (l && l.flags & mask && this.rayBox(l, ax, ay, az, dx / d, dy / d, dz / d, d - 0.02)) return false;
+    const h = this.ray(ax, ay, az, dx / d, dy / d, dz / d, d - 0.02, mask, null, true); if (!h) return true; if (h.box) this.wasIn = h.box; return false;
   }
   gather(x, z, r) {
     const st = ++this.stamp, out = this.near; out.length = 0;

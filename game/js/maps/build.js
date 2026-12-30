@@ -5,13 +5,13 @@ import { World, SOLID, BULLET, SIGHT } from '../sim/world.js'; import { fit, FIT
 export const SURF = { plaster: 'plaster', brick: 'brick', concrete: 'concrete', asphalt: 'asphalt', sand: 'sand', wood: 'wood', planks: 'wood', metal: 'metal', corrug: 'sheet', tile: 'tile', snow: 'snow', rust: 'sheet', grass: 'grass', dirt: 'dirt', tar: 'concrete', carpet: 'cloth', glass: 'glass', plate: 'metal', panel: 'plaster', rock: 'rock', water: 'water', emit: 'metal' };
 
 export class Builder {
-  constructor(o) { this.o = o; this.boxes = []; this.quads = []; this.props = []; this.lights = []; this.cols = []; this.T = [{ x: 0, z: 0, yaw: 0, y: 0 }]; this.spawns = [[], []]; this.neutral = []; this.flags = []; this.sites = []; this.signs = []; this.water = []; }
+  constructor(o) { this.o = o; this.boxes = []; this.quads = []; this.props = []; this.lights = []; this.cols = []; this.T = [{ x: 0, z: 0, yaw: 0, y: 0 }]; this.spawns = [[], []]; this.neutral = []; this.flags = []; this.sites = []; this.signs = []; this.water = []; this.lanes = []; }
   at(x, z, yaw, fn, y = 0) { const t = this.p(x, z), c = this.T[this.T.length - 1]; this.T.push({ x: t.x, z: t.z, yaw: c.yaw + yaw * Math.PI / 180, y: c.y + y }); fn(); this.T.pop(); return this; }
   get t() { return this.T[this.T.length - 1]; }
   p(x, z) { const t = this.t, c = Math.cos(t.yaw), s = Math.sin(t.yaw); return { x: t.x + x * c + z * s, z: t.z - x * s + z * c }; }
   // Box centred at x,z sitting on y. o: yaw, mat, tint, col (false = only visible), vis (false = only collision), flags, y1b (sloped top), uv
   box(x, z, w, d, y, h, o = {}) {
-    const p = this.p(x, z), t = this.t, yaw = t.yaw + (o.yaw || 0) * Math.PI / 180, y0 = y + t.y, y1 = y0 + h, b = { x: p.x, z: p.z, hx: w / 2, hz: d / 2, y0, y1, y1b: o.y1b !== undefined ? o.y1b + t.y : y1, yaw, mat: o.mat || 'concrete', tint: o.tint, uv: o.uv, skip: o.skip };
+    const p = this.p(x, z), t = this.t, yaw = t.yaw + (o.yaw || 0) * Math.PI / 180, y0 = y + t.y, y1 = y0 + h, b = { x: p.x, z: p.z, hx: w / 2, hz: d / 2, y0, y1, y1b: o.y1b !== undefined ? o.y1b + t.y : y1, yaw, mat: o.mat || 'concrete', tint: o.tint, uv: o.uv, skip: o.skip, res: o.res };
     if (o.vis !== false) this.boxes.push(b);
     if (o.col !== false) this.cols.push({ ...b, mat: SURF[b.mat] || 'concrete', flags: o.flags ?? 7, tag: o.tag, vis: o.vis, th: o.th });
     return b;
@@ -97,16 +97,18 @@ export class Builder {
   pump(x, z, y = 0) { this.box(x, z, .62, .82, y, 1.66, { vis: false, mat: 'corrug' }); this.prop('pump', x, z, { y }); }
   pole(x, z, h, o = {}) { this.box(x, z, .24, .24, 0, h, { vis: false, mat: 'metal' }); this.prop('pole', x, z, { h, ...o }); }
   machine(x, z, yaw, w, d, h, o = {}) { this.box(x, z, w, d, o.y || 0, h, { yaw, vis: false, mat: 'metal' }); this.prop('machine', x, z, { yaw, w, d, h, ...o }); }
+  // a way round that people sneak along, from one end to the other
+  lane(p) { this.lanes.push(p.map(([x, z]) => ({ x, z }))); }
   bounds(h = 9) { const { x, z } = this.o.size; for (const s of [-1, 1]) { this.solid(0, s * (z / 2 + .5), x + 4, 1, 0, h, 'concrete', { flags: SOLID }); this.solid(s * (x / 2 + .5), 0, 1, z + 4, 0, h, 'concrete', { flags: SOLID }); } }
 
   finish() {
-    this.bounds(); const ex = []; // bullets follow the shape you see; the plain boxes keep doing the walking
+    this.bounds(9 + (this.o.base || 0)); const ex = []; // bullets follow the shape you see; the plain boxes keep doing the walking
     for (const p of this.props) { if (!FITS(p)) continue; const f = fit(p), c = Math.cos(p.yaw), s = Math.sin(p.yaw); let mat = null; for (const q of this.cols) { if (q.vis !== false || !(q.flags & BULLET)) continue; const dx = q.x - p.x, dz = q.z - p.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (lx > f.lo[0] - .15 && lx < f.hi[0] + .15 && lz > f.lo[2] - .15 && lz < f.hi[2] + .15 && q.y0 > p.y + f.lo[1] - .2 && q.y1 < p.y + f.hi[1] + .35) { q.flags &= ~BULLET; mat ||= q.mat; } }
       const own = p.own; for (const b of f.b) ex.push({ x: p.x + b[0] * c + b[2] * s, z: p.z - b[0] * s + b[2] * c, hx: b[3], hz: b[5], y0: p.y + b[1] - b[4], y1: p.y + b[1] + b[4], yaw: p.yaw, mat: mat || 'metal', flags: BULLET, own }); }
     this.cols.push(...ex); const w = new World(this.o.size); w.groundMat = SURF[this.o.ground] || 'dirt'; w.big = !!this.o.big; for (const c of this.cols) w.add(c); w.build();
     // what surface is underfoot, for footsteps
     w.patches = this.quads.map(q => ({ ...q, c: Math.cos(q.yaw), s: Math.sin(q.yaw), mat: SURF[q.mat] || 'dirt' }));
-    return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water };
+    return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water, lanes: this.lanes };
   }
 }
 export function surfaceAt(world, x, y, z) {

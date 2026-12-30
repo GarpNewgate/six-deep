@@ -9,9 +9,10 @@ export const PNAMES = ['', 'Bronze Blade', 'Iron Bolt', 'Silver Star', 'Jade Spa
 export const titleOf = r => r.p > PRES ? 'Prestige Master' : r.p ? `Prestige ${r.p}, ${RANKS[rankIx(r.l)][1]}` : RANKS[rankIx(r.l)][1];
 
 // ---- you ----
-// What each level costs, shaped like the first Black Ops: 300 for the first, 25,300 in all at level 11, 38,700 for the 37th, and 1,262,500 for the whole way up
-export const COST = [300, 600, 1000, 1500, 2000, 2600, 3200, 3900, 4700, 5500, 6400, 7300, 8200, 9200, 10200, 11200, 12300, 13400, 14500, 15700, 16900, 18000, 19300, 20500, 21800, 23100, 24400, 25700, 27100, 28500, 29900, 31300, 32800, 34200, 35700, 37300, 38700, 41000, 43300, 45700, 48200, 50700, 53400, 56100, 58900, 61700, 64700, 67700, 72200];
-export const needP = (l, p) => p > PRES ? 25000 : COST[l - 1]; // from level l to l + 1
+// What each level costs, shaped like the first Black Ops (300 for the first, 1,262,500 for the whole way up), times HARD because bots are easier than people. Change HARD only together with the save step in repairProf
+export const HARD = 1.5, SURV = { you: .5, gun: .2 }; // Survival has far more to shoot at, so each kill pays less
+export const COST = [300, 600, 1000, 1500, 2000, 2600, 3200, 3900, 4700, 5500, 6400, 7300, 8200, 9200, 10200, 11200, 12300, 13400, 14500, 15700, 16900, 18000, 19300, 20500, 21800, 23100, 24400, 25700, 27100, 28500, 29900, 31300, 32800, 34200, 35700, 37300, 38700, 41000, 43300, 45700, 48200, 50700, 53400, 56100, 58900, 61700, 64700, 67700, 72200].map(v => v * HARD);
+export const needP = (l, p) => p > PRES ? 25000 * HARD : COST[l - 1]; // from level l to l + 1
 export const capP = p => p > PRES ? MASTER : TOP;
 export function rankOf(f) { let l = 1, x = f.xp; const c = capP(f.p); while (l < c && x >= needP(l, f.p)) { x -= needP(l, f.p); l++; } return { l, p: f.p, into: l >= c ? 0 : x, need: l >= c ? 0 : needP(l, f.p), max: l >= c }; }
 export const xpFor = (l, p) => { let t = 0; for (let i = 1; i < l; i++) t += needP(i, p); return t; };
@@ -24,7 +25,7 @@ export const GUNS = [...PRIMARIES, ...SIDEARMS];
 export const newGun = () => ({ xp: 0, p: 0, k: 0, h: 0, l: 0, d: 0, s: 0 });
 export const gunOf = (f, id) => f.guns[gunKey(id)] || newGun();
 export const gunAt = (f, id) => f.guns[gunKey(id)] ||= newGun();
-export const needG = (l, p) => p > GPRES ? 1800 : 350 + l * 42;
+export const needG = (l, p) => (p > GPRES ? 1800 : 350 + l * 42) * HARD;
 export const capG = p => p > GPRES ? GMASTER : GTOP;
 export function gunRank(g) { let l = 1, x = g.xp; const c = capG(g.p); while (l < c && x >= needG(l, g.p)) { x -= needG(l, g.p); l++; } return { l, p: g.p, into: l >= c ? 0 : x, need: l >= c ? 0 : needG(l, g.p), max: l >= c }; }
 export const gunCan = g => g.p <= GPRES && gunRank(g).max;
@@ -63,22 +64,24 @@ export function daily(f, day = today()) { if (f.day?.d !== day) { const r = new 
 const num = (v, a, b) => typeof v === 'number' && isFinite(v) ? clamp(Math.floor(v), a, b) : a;
 export function repairProf(f, stats) {
   const fresh = !f || typeof f !== 'object'; if (fresh) { const s = stats || {}; f = { xp: Math.min(xpFor(40, 0), (s.kills || 0) * 160 + (s.w || 0) * 900 + (s.l || 0) * 450), p: 0 }; } // matches from before 1.1.0 count
+  const old = !fresh && !f.cg, was2 = f.cv === 2; f.cg = 1; if (old && was2 && typeof f.xp === 'number') f.xp *= HARD; // before 1.7.1 every level was cheaper. Everybody keeps theirs
   if (f.cv !== 2) { // before 1.3.0: 55 cheaper levels and 10 prestiges. Everybody keeps their level, and how far they were into it
     if (typeof f.xp === 'number' && !fresh) { const M = num(f.p, 0, 11) > 10, c = l => M ? 5000 : 1000 + l * 110, top = M ? MASTER : 55; let l = 1, x = num(f.xp, 0, 1e9); while (l < top && x >= c(l)) { x -= c(l); l++; } if (M) f.p = PRES + 1; const e = M ? MASTER : TOP; f.xp = l >= e ? xpFor(e, f.p) : xpFor(l, f.p) + Math.floor(needP(l, f.p) * Math.min(.99, x / c(l))); } f.cv = 2; }
-  f.p = num(f.p, 0, PRES + 1); f.xp = num(f.xp, 0, 1e9); f.tokens = num(f.tokens, 0, 99); f.guns = f.guns && typeof f.guns === 'object' ? f.guns : {}; for (const k of Object.keys(f.guns)) { if (!GUNS.includes(k)) { delete f.guns[k]; continue; } const g = f.guns[k] = { ...newGun(), ...f.guns[k] }; for (const q of ['xp', 'k', 'h', 'l', 'd', 's']) g[q] = num(g[q], 0, 1e9); g.p = num(g.p, 0, GPRES + 1); }
+  f.p = num(f.p, 0, PRES + 1); f.xp = num(f.xp, 0, 1e9); f.tokens = num(f.tokens, 0, 99); f.guns = f.guns && typeof f.guns === 'object' ? f.guns : {}; for (const k of Object.keys(f.guns)) { if (!GUNS.includes(k)) { delete f.guns[k]; continue; } const g = f.guns[k] = { ...newGun(), ...f.guns[k] }; if (old && typeof g.xp === 'number') g.xp *= HARD; for (const q of ['xp', 'k', 'h', 'l', 'd', 's']) g[q] = num(g[q], 0, 1e9); g.p = num(g.p, 0, GPRES + 1); }
   if (f.day && (typeof f.day.d !== 'number' || !Array.isArray(f.day.q) || !f.day.q.every(q => POOL.some(p => p[0] === q.id)))) f.day = null; f.total = num(f.total, 0, 1e12); repairKeep(f); f.fav = GUNS.includes(f.fav) ? f.fav : null; return f;
 }
 
 // ---- in a match ----
 // Feed it everything that happens. It pays you and your gun as you go, and says what is worth telling you.
 export class Tracker {
-  constructor(f, human, mode) { this.f = f; this.h = human; this.one = !!mode?.norespawn && mode.id !== 'boogey'; this.half = mode?.id === 'dom' || !!mode?.coop || !!mode?.big; this.xp = 0; this.g = {}; this.run = 0; this.runG = null; this.start = { ...rankOf(f) }; this.news = []; this.camos = []; this.opens = []; this.orders = daily(f).filter(o => o.done).map(o => o.q.id); this.lastK = -9; this.held = null; }
+  constructor(f, human, mode) { this.f = f; this.h = human; this.surv = mode?.id === 'survival'; this.one = !!mode?.norespawn && mode.id !== 'boogey'; this.half = mode?.id === 'dom' || !!mode?.coop || !!mode?.big; this.xp = 0; this.g = {}; this.run = 0; this.runG = null; this.start = { ...rankOf(f) }; this.news = []; this.camos = []; this.opens = []; this.orders = daily(f).filter(o => o.done).map(o => o.q.id); this.lastK = -9; this.held = null; }
   say(kind, t, sub) { this.news.push({ kind, t, sub }); }
   // what a score is worth in experience: 100 a kill, 500 when nobody comes back, 50 where the flags matter more
-  worth(n, t) { if (t === 'Kill') return this.one ? 500 : this.half ? 50 : n; return this.one && (t === 'Bomb planted' || t === 'Bomb defused') ? 500 : n; }
+  worth(n, t) { return Math.round(this.pay(n, t) * (this.surv ? SURV.you : 1)); }
+  pay(n, t) { if (t === 'Kill') return this.one ? 500 : this.half ? 50 : n; return this.one && (t === 'Bomb planted' || t === 'Bomb defused') ? 500 : n; }
   gain(n) { const f = this.f, a = rankOf(f).l; f.xp += n; f.total += n; this.xp += n; const r = rankOf(f); if (r.l > a) { const o = RANKS[rankIx(a)][1], q = RANKS[rankIx(r.l)][1]; this.say('level', f.p > PRES ? `Master level ${r.l}` : `Level ${r.l}`, r.max && f.p <= PRES ? 'Prestige is ready' : this.opened(a, r.l) || (f.p <= PRES && o !== q ? q : '')); } }
   opened(a, b) { if (this.f.p > PRES) return ''; const L = between(a, b).filter(k => !this.f.keep.includes(k)).map(k => thing(k).name); this.opens.push(...L); return L.length ? 'Unlocked: ' + L.join(', ') : ''; }
-  gun(id, n, kills = 0) { if (!id || !WEAPONS[gunKey(id)] || !GUNS.includes(gunKey(id))) return; const k = gunKey(id), g = gunAt(this.f, k), a = gunRank(g).l; g.xp += n; const r = gunRank(g), o = this.g[k] ||= { id: k, xp: 0, k: 0, from: a }; o.xp += n; o.k += kills; if (r.l > a) this.say('gun', `${WEAPONS[k].name} level ${r.l}`, r.max && g.p <= GPRES ? 'Weapon Prestige is ready' : this.fitted(k, a, r.l, g)); }
+  gun(id, n, kills = 0) { if (!id || !WEAPONS[gunKey(id)] || !GUNS.includes(gunKey(id))) return; const k = gunKey(id), g = gunAt(this.f, k), a = gunRank(g).l; if (this.surv) n = Math.round(n * SURV.gun); g.xp += n; const r = gunRank(g), o = this.g[k] ||= { id: k, xp: 0, k: 0, from: a }; o.xp += n; o.k += kills; if (r.l > a) this.say('gun', `${WEAPONS[k].name} level ${r.l}`, r.max && g.p <= GPRES ? 'Weapon Prestige is ready' : this.fitted(k, a, r.l, g)); }
   fitted(id, a, b, g) { if (g.p) return ''; const A = attsOf(id), L = Object.keys(A).filter(k => A[k] > a && A[k] <= b).map(k => ATTACHMENTS[k].name); this.opens.push(...L.map(n => `${n}, ${WEAPONS[id].name}`)); return L.length ? 'Unlocked: ' + L.join(', ') : ''; }
   count(id, n = 1) { const q = daily(this.f).find(o => o.q.id === id); if (!q || q.done) return; q.q.n += n; if (q.q.n >= q.of) { this.say('order', 'Order done', q.text); this.gain(q.xp); } }
   event(e) {

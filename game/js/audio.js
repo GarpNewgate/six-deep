@@ -24,6 +24,8 @@ class Audio {
   async cast(names) { await Promise.all(names.map(voiceOf).map(async n => { if (!this.voices[n]) try { const [i, b] = await Promise.all([get(`${this.base}voice/${n}.json`, 'json'), get(`${this.base}voice/${n}.bin.mp3`, 'arrayBuffer')]); this.voices[n] = { i, b, last: {} }; } catch { } })); }
   line(n, key) { n = voiceOf(n); const v = this.voices[n], L = v?.i[key]; if (!L) return null; let k = Math.floor(Math.random() * L.length); if (L.length > 1 && k === v.last[key]) k = (k + 1) % L.length; v.last[key] = k; return { e: L[k], text: L[k][3], dur: L[k][2], b: v.b }; }
   async speak(l, vol = 1, o = {}) { if (!this.cx || !l) return; try { const b = await this.cx.decodeAudioData(this.slice(l.b, l.e)), s = this.cx.createBufferSource(), g = this.cx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = vol; s.connect(g); let n = g; if (o.pan) { n = this.cx.createStereoPanner(); n.pan.value = o.pan; g.connect(n); } n.connect(this.voice); s.start(); return s; } catch { } }
+  // somebody shouting somewhere out there
+  yell(l, x, y, z, r, rate) { const dx = x - this.lx, dz = z - this.lz, d = Math.hypot(dx, y - this.ly, dz); if (d > r || !l) return; const q = 1 - d / r; this.speak(l, .95 * q * Math.sqrt(q) * (this.block && this.block(x, y, z) ? .6 : 1), { rate, pan: Math.sin(Math.atan2(dx, -dz) + this.yaw) * Math.min(1, d / 3) * .85 }); }
   muffle(k) { if (this.cx) this.muf.frequency.setTargetAtTime(20000 * Math.pow(.028, clamp(k, 0, 1)), this.cx.currentTime, .06); }
 }
 const voiceOf = n => n === 'steel' ? 'beanie' : n; // the plain helmet shares the calm voice

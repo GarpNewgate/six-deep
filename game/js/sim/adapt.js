@@ -10,12 +10,17 @@ const ANSWER = {
   good: [{ t: 'marksman', cls: LONG }, { t: 'flanker', cls: ['SMG', 'Assault'], tac: 'flash' }],
 };
 export class Adapt {
-  constructor(m, team) { this.m = m; this.team = team; this.log = []; this.plan = null; this.swaps = 0; }
+  constructor(m, team) { this.m = m; this.team = team; this.log = []; this.plan = null; this.swaps = 0; this.trust = (m.map.lanes || []).map(() => 1); this.burn = this.trust.map(() => -999); this.runs = 0; }
   // a squad with people in it keeps the classes its people gave it
   get own() { return !this.m.soldiers.some(s => s.team === this.team && (s.human || s.net)); }
   onKill(v, a, kind, o) {
     const m = this.m, now = m.time; if (!a || a === v || a.team === v.team || m.mode.coop || m.mode.bonus || m.big) return; const keep = m.mode.rounds ? 260 : 110; this.log.push({ a, v, t: now, x: a.x, y: a.y, z: a.z, d: kind === 'gun' ? o?.dist ?? dist2(a.x, a.z, v.x, v.z) : null, cls: o?.g?.cls, gun: kind === 'gun' }); while (this.log.length && now - this.log[0].t > keep) this.log.shift();
-    this.read(a); this.change(v);
+    this.lanes(v, a); this.read(a); this.change(v);
+  }
+  // the way round: it is worth more to those it works for, and less to those who die on it. Whoever got shot in the back from there remembers
+  lanes(v, a) {
+    const L = this.m.map.lanes, now = this.m.time; if (!L?.length) return; const g = v.bot?.goal; if (g?.kind === 'sneak') this.trust[g.lane] = Math.max(.08, this.trust[g.lane] * .6); const q = a.bot?.ran, A = this.m.adapt[a.team];
+    L.forEach((p, i) => { if (q?.i === i && now - q.t < 16 || (a.human || a.net) && off(p, a.x, a.z) < 3) { this.burn[i] = now; if (q?.i === i) A.trust[i] = Math.min(1.7, A.trust[i] * 1.3); } });
   }
   // what is this one doing to us?
   read(a) {
@@ -36,6 +41,30 @@ export class Adapt {
   }
   // back in the match: everybody remembers where he was
   spawned(s) { const P = this.live(), m = this.m; if (!s.bot || !P || !P.who.alive || P.how === 'rush' || !m.rng.chance(.3 + s.bot.k.sense * .6)) return; if (m.time - P.t < 25) m.intel[this.team].heard(P.x, P.y, P.z, .55); }
+}
+const off = (p, x, z) => { let b = 99; for (let i = 1; i < p.length; i++) { const u = p[i - 1], w = p[i], X = w.x - u.x, Z = w.z - u.z, t = clamp(((x - u.x) * X + (z - u.z) * Z) / (X * X + Z * Z), 0, 1); b = Math.min(b, dist2(x, z, u.x + X * t, u.z + Z * t)); } return b; };
+// stay on the way round: everywhere else costs more
+const sly = (b, p) => { const n = b.nav, it = b.m.intel[b.s.team], D = new Float32Array(n.m); for (let t = 0; t < n.m; t++) D[t] = off(p, n.tx[t], n.tz[t]) < 2.5 ? Math.min(2, it.danger[t]) * .5 : 1.6 + Math.min(4, it.danger[t]); return D; };
+// A bot deciding what to do next: run the long way round and come out behind them. Flankers live for it, hotheads like it, and everybody stops once it gets them killed
+export function sneak(b, was) {
+  const m = b.m, s = b.s, L = m.map.lanes, A = m.adapt?.[s.team], now = m.time, r = b.r, T = b.T, n = b.nav; if (!L?.length || !A || m.mode.coop || m.mode.bonus || m.big || s.red > 0 || s.down) return false; const it = m.intel[s.team];
+  if (was?.kind === 'sneak' && dist2(s.x, s.z, was.end.x, was.end.z) < 6) { // through. Now for their backs
+    b.ran = { i: was.lane, t: now }; b.laneT = now + 25; A.trust[was.lane] = Math.min(1.7, A.trust[was.lane] * 1.1); let at = -1, bv = -1e9; for (let k = 0; k < 40; k++) { const t = r.int(0, n.m - 1), d = dist2(n.tx[t], n.tz[t], s.x, s.z); if (d < 7 || d > 26) continue; let v = 0; for (const j of n.visList[t]) v += it.occ[j]; v = v * 1.4 - n.expo[t] * .5 - d / 60 + r.next() * .25; if (v > bv) { bv = v; at = t; } }
+    if (at >= 0 && b.go(n.t[at], 1.2)) { b.goal = { kind: 'flank', until: now + 16 }; return true; } return false;
+  }
+  if (was?.kind === 'sneak' && now < was.stop && s.alive && !b.exposed()) { const p = L[was.lane], e = n.nodeAt(was.end.x, s.y, was.end.z), a = n.nodeFrom(s.x, s.y, s.z), q = a >= 0 && e >= 0 && n.path(a, e, sly(b, p), b.seed, .2); if (q && b.go(e, 1)) { b.walk(q); b.goal = { ...was, until: now + 25 }; return true; } }
+  const od = m.orders?.[s.team]; if (now < (b.laneT || 0) || od && now < od.until || b.urgent() || b.last()) return false; b.laneT = now + r.range(9, 16); let cx = 0, cz = 0, w = 0; for (let t = 0; t < n.m; t++) { const o = it.occ[t]; cx += n.tx[t] * o; cz += n.tz[t] * o; w += o; } if (w < .01) return false; cx /= w; cz /= w;
+  for (let i = 0; i < L.length; i++) {
+    const p = L[i], e0 = p[0], e1 = p[p.length - 1], back = dist2(s.x, s.z, e1.x, e1.z) < dist2(s.x, s.z, e0.x, e0.z), S = back ? e1 : e0, E = back ? e0 : e1, mates = m.soldiers.filter(q => q !== s && q.alive && q.team === s.team && q.bot?.goal);
+    if (now - A.burn[i] < (m.mode.rounds ? 200 : 60) && (T.camp > .35 || T.flank > .7) && !mates.some(q => q.bot.goal.watch === i) && r.chance(.25)) { // they have been coming that way: somebody keeps an eye on it
+      const W = p[back ? p.length - 2 : 1], tac = n.tacAt(W.x, s.y, W.z); let at = -1, bv = -1e9; for (const t of n.visList[tac]) { const d = dist2(n.tx[t], n.tz[t], W.x, W.z); if (d < 7 || d > 38) continue; const v = -n.expo[t] * 1.5 - dist2(n.tx[t], n.tz[t], s.x, s.z) / 18 + r.next() * .4; if (v > bv) { bv = v; at = t; } }
+      if (at >= 0 && dist2(n.tx[at], n.tz[at], s.x, s.z) < 30 && b.go(n.t[at], 1)) { b.goal = { kind: 'post', until: now + r.range(12, 22), post: true, look: { x: W.x, y: n.ty_[tac], z: W.z }, watch: i, st: r.chance(.5) ? 1 : 0 }; b.laneT = now + 30; return true; }
+    }
+    const want = (T.flank > .7 ? .5 : T.aggr > .75 ? .3 : .06) * A.trust[i]; if (dist2(s.x, s.z, S.x, S.z) > 30 || dist2(cx, cz, E.x, E.z) > dist2(cx, cz, S.x, S.z) - 8 || mates.filter(q => q.bot.goal.lane === i).length > 1 || !r.chance(want)) continue;
+    const a = n.nodeFrom(s.x, s.y, s.z), e = n.nodeAt(E.x, s.y, E.z); if (a < 0 || e < 0) continue; const M = p[p.length >> 1], q = n.path(a, e, sly(b, p), b.seed, .2); if (!q || !q.some(k => dist2(n.x[k], n.z[k], M.x, M.z) < 1.6)) continue;
+    if (!b.go(e, 1)) continue; b.walk(q); A.runs++; b.goal = { kind: 'sneak', lane: i, end: E, until: now + 30, stop: now + 45 }; return true;
+  }
+  return false;
 }
 // A bot deciding what to do next: go and dig him out
 export function hunt(b) {
