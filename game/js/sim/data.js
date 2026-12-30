@@ -23,6 +23,7 @@ export const WEAPONS = {
   msbs: G('MSBS', 'Assault', 2, [39, 30], [32, 54], 833, [.42, .16, .02], 'Three round burst. One clean burst ends the fight.', { burst: 3, burstGap: .2, settle: 8, ideal: 26, zoom: 50 }),
   badger: G('Honey Badger', 'Assault', 3, [38, 21], [15, 28], 800, [.46, .3, -.05], 'Suppressor built in. Close quarters killer that stays off radar.', { ads: .24, move: .97, adsMove: .55, hip: [2.3, 4], zoom: 54, ideal: 13, quiet: true }),
   arx: G('ARX-160', 'Assault', 2, [34, 22], [20, 36], 857, [.5, .34, -.06], 'Laser built in, so it shoots straight from the hip.', { hip: [1.9, 3.3], ideal: 14, laser: true }),
+  blaster: G('LR-20 Lasgun', 'Assault', 3, [33, 25], [28, 52], 800, [0, 0, 0], 'Full auto laser. Very fast, and it does not kick at all. The red bolts show everybody where you are.', { beam: true, optic: 'scope3', mag: 40, spare: 160, reload: [2.1, 2.5], ads: .28, zoom: 40, pen: .3, ideal: 22, noatt: ['suppressor', 'brake', 'grip', 'stub', 'rapid'] }),
   longhorn: G('Longhorn', 'Assault', 3, [50, 25], [21, 50], 652, [.74, .3, .06], 'Long barrelled brawler. Hits hardest up close, and the first three shots stay flat. Flips into the A2, a semi auto sniper, whenever you like.', { ads: .3, hip: [3.5, 6], ideal: 22, zoom: 50, pen: .7, soft3: .72, reload: [2.2, 2.7], alt: 'longhorn2' }),
 
   bizon: G('Bizon', 'SMG', 1, [30, 18], [12, 24], 895, [.38, .3, .04], 'Sixty four in the tube. Keep the trigger down.', { mag: 64, spare: 192, reload: [2.2, 2.7], ads: .2 }),
@@ -31,6 +32,10 @@ export const WEAPONS = {
   vepr: G('Vepr', 'SMG', 1, [34, 22], [14, 29], 780, [.48, .28, -.05], 'Longer legs than the other small guns.', { ads: .21, ideal: 12 }),
   k7: G('K7', 'SMG', 3, [32, 17], [10, 21], 895, [.42, .36, .06], 'Suppressor built in. Made for getting behind people.', { quiet: true, ideal: 8 }),
   mtar: G('MTAR-X', 'SMG', 2, [40, 23], [12, 27], 682, [.5, .24, -.04], 'Bullpup. Heavier hits, slower beat.', { mag: 30, ideal: 12, ads: .2 }),
+
+  p90: G('P90', 'SMG', 2, [28, 18], [12, 25], 900, [.32, .26, .02], 'Fifty rounds lying along the top. Little bullets, a lot of them.', { mag: 50, spare: 150, reload: [2.35, 2.8], ads: .21, pen: .45, ideal: 10, noatt: ['grip', 'stub', 'extmag'] }),
+  pdw57: G('PDW-57', 'SMG', 2, [33, 21], [15, 31], 750, [.44, .26, .05], 'Reaches further than a small gun should. The magazine goes up through the grip.', { mag: 36, spare: 144, ideal: 13, pen: .4, noatt: ['stub'] }),
+  thompson: G('Thompson', 'SMG', 1, [38, 24], [12, 24], 720, [.45, .28, .07], 'Heavy old forty five. Hits hard and takes its time. Fit the drum, the grip and the compensator, and you are in the pictures.', { mag: 30, spare: 150, reload: [2.1, 2.7], ads: .23, move: .97, hip: [1.8, 2.8], noatt: ['extmag', 'brake', 'grip', 'stub'], first: ['tdrum', 'tgrip', 'cutts'] }),
 
   ameli: G('Ameli', 'LMG', 2, [33, 27], [34, 56], 909, [.42, .36, -.06], 'Mean fire rate for a belt gun. Chews through its own aim.', { ideal: 21 }),
   m27: G('M27-IAR', 'LMG', 1, [36, 29], [34, 58], 735, [.42, .22, .04], 'Closer to a rifle than a machine gun. Quick to bring up.', { mag: 60, spare: 180, reload: [2.8, 3.4], ads: .31, move: .9 }),
@@ -42,6 +47,9 @@ export const WEAPONS = {
   ia2: G('IA-2', 'Marksman', 2, [55, 49], [44, 70], 353, [.85, .2, -.04], 'The steady one. Rewards a patient trigger.', { settle: 8.5 }),
   svu: G('SVU', 'Marksman', 3, [74, 60], [46, 76], 214, [1.7, .4, .1], 'Two to the body, one to the head.', { mag: 10, spare: 60, reload: [2.4, 2.9], headMul: 1.5, ads: .3, settle: 6, ideal: 38, zoom: 34, pen: .9 }),
 
+  lever: G('Model 1894', 'Marksman', 1, [82, 62], [34, 62], 112, [1.6, .4, .06], 'Lever action repeater. Two anywhere, one to the head, and you load it one round at a time.', { lever: true, optic: null, mag: 8, spare: 48, reload: [3.4, 3.8], ads: .25, move: .97, zoom: 46, hip: [3, 4.6], headMul: 1.75, ideal: 24, pen: .7, noatt: ['grip', 'stub', 'extmag', 'fastmag', 'brake'], first: ['loops'] }),
+
+  musket: G('Musket', 'Sniper', 1, [150, 125], [34, 80], 60, [4.2, .8, .1], 'One ball, one kill, at any range. Then a cloud of smoke and a very long reload.', { smoky: true, optic: null, mag: 1, spare: 24, reload: [4.6, 4.6], ads: .33, move: .96, zoom: 44, hip: [4.4, 6], chestMul: 1, ideal: 24, pen: .3, noatt: ['suppressor', 'brake', 'extmag', 'fastmag', 'scope3', 'thermal'], first: ['loops'] }),
   usr: G('USR', 'Sniper', 1, [98, 94], null, 52, [3.2, .5, .1], 'Light bolt action, first to the shoulder.', { bolt: true, mag: 5, spare: 30, chestMul: 1.12, ads: .32, move: .95, zoom: 19 }),
   l115: G('L115', 'Sniper', 3, [110, 104], null, 42, [3.6, .5, .1], 'Bolt action. Anything from the waist up and it is over.', { bolt: true, mag: 5, spare: 30, chestMul: 1.1, ads: .4, move: .9, zoom: 16 }),
   lynx: G('Lynx', 'Sniper', 3, [92, 88], null, 120, [3.0, .8, .1], 'Semi automatic fifty. The second shot is already on the way.', { mag: 5, spare: 30, chestMul: 1.1, ads: .42, move: .87 }),
@@ -51,12 +59,14 @@ export const WEAPONS = {
   bulldog: G('Bulldog', 'Shotgun', 3, [16, 4], [5, 13], 250, [1.5, .7, .1], 'Automatic shotgun. Two or three pulls, quickly.', { semi: false, mag: 6, spare: 42, reload: [2.3, 2.8], ads: .26, move: .94, hip: [3.9, 4.4], adsCone: 3.1 }),
   fp6: G('FP6', 'Shotgun', 1, [27, 5], [5.5, 15], 68, [2.6, .6, 0], 'Pump action. One pull inside a room.', { pump: true, mag: 7, spare: 35 }),
   mts: G('MTS-255', 'Shotgun', 2, [22, 5], [6, 15], 150, [2.2, .6, .1], 'A revolver that fires shotgun shells. Five, then a wait.', { mag: 5, spare: 35, reload: [3, 3.2] }),
+  dbarrel: G('Double Barrel', 'Shotgun', 2, [29, 5], [5.5, 13.5], 320, [3.4, .8, 0], 'Two shells, two triggers. Break it open, load both, and make them count.', { mag: 2, spare: 36, reload: [2.15, 2.15], ads: .24, move: .98, hip: [3.7, 4.2], adsCone: 2.7, noatt: ['suppressor', 'grip', 'stub', 'extmag', 'fastmag'], first: ['sawn', 'linked', 'slug', 'magnum', 'choke', 'ejector'] }),
   tac12: G('TAC 12', 'Shotgun', 2, [20, 5], [6, 16], 200, [1.8, .6, -.1], 'Semi auto with a tight pattern.', { mag: 8, spare: 40, adsCone: 2, hip: [3, 3.4], reload: [3, 3.5] }),
 
   m9: G('M9A1', 'Sidearm', 0, [34, 20], [10, 21], 480, [.7, .25, 0], 'Quick to draw, quick to shoot.', { mag: 15, spare: 45 }),
   p226: G('P226', 'Sidearm', 1, [40, 24], [11, 23], 400, [.95, .28, .04], 'Hits harder than it looks.', { mag: 12, spare: 48 }),
   grach: G('MP-443 Grach', 'Sidearm', 1, [32, 19], [10, 21], 555, [.6, .3, -.05], 'Fast trigger, deep magazine.', { mag: 17, spare: 51 }),
   mag44: G('.44 Magnum', 'Sidearm', 2, [60, 36], [12, 24], 190, [2.4, .5, .1], 'Two hits, or one to the head.', { mag: 6, spare: 24, reload: [2.3, 2.6], ads: .2, move: 1, settle: 6, hip: [2.6, 3.8], pen: .5, headMul: 1.7 }),
+  saa: G('Single Action Army', 'Sidearm', 1, [66, 38], [12, 25], 250, [2, .6, .1], 'Six in the silver. Fan the hammer from the hip, then load them back in one by one.', { mag: 6, spare: 36, reload: [3, 3], ads: .19, settle: 7, hip: [2.2, 3.3], pen: .45, headMul: 1.7, noatt: ['suppressor', 'extmag', 'fastmag', 'brake'], first: ['loops'] }),
   pdw: G('PDW', 'Sidearm', 2, [27, 14], [8, 17], 940, [.55, .45, .08], 'A last ditch bullet hose.', { semi: false, mag: 30, spare: 60, reload: [1.6, 2], ads: .17, hip: [2.3, 3.2], ideal: 6 }),
 
   kastet: G('Kastet', 'Launcher', 2, null, null, 60, null, 'Pocket grenade launcher. Goes off on contact.', { mag: 1, spare: 2, launch: 'nade40', ads: .22, move: .98, reload: [2.2, 2.2] }),
@@ -86,6 +96,17 @@ export const ATTACHMENTS = {
   fastmag: { name: 'Taped mags', slot: 'mag', cost: 1, desc: 'Reload a third faster.', no: ['Launcher'] },
   lightstock: { name: 'Light stock', slot: 'stock', cost: 1, desc: 'Strafe faster while aiming.', no: ['Sidearm', 'Launcher'] },
   rapid: { name: 'Rapid fire', slot: 'stock', cost: 2, desc: '15% faster fire, more kick.', no: ['Sniper', 'Shotgun', 'Marksman', 'Sidearm', 'Launcher'] },
+  // what people really do to shotguns
+  sawn: { name: 'Sawn-off', slot: 'muzzle', cost: 1, desc: 'Barrels and stock cut down. Very quick to raise, very wide, no reach.', only: ['dbarrel'] },
+  choke: { name: 'Full choke', slot: 'muzzle', cost: 1, desc: 'Squeezes the pattern a third tighter while you aim.', only: ['Shotgun'] },
+  slug: { name: 'Slugs', slot: 'mag', cost: 2, desc: 'One heavy lead slug in place of the pellets. Real reach, and you have to aim.', only: ['Shotgun'], notfor: ['bulldog'] },
+  magnum: { name: 'Magnum shells', slot: 'mag', cost: 1, desc: 'A tenth more damage and a lot more kick.', only: ['Shotgun'] },
+  linked: { name: 'Linked triggers', slot: 'stock', cost: 2, desc: 'One pull fires both barrels at once. Then you are empty.', only: ['dbarrel'] },
+  loops: { name: 'Loose rounds', slot: 'mag', cost: 1, desc: 'Rounds in loops where your hand already is. Reload a quarter faster.', only: ['lever', 'saa', 'musket'] },
+  tdrum: { name: 'Drum magazine', slot: 'mag', cost: 1, desc: 'Fifty rounds. Heavier to raise and slower to change.', only: ['thompson'] },
+  tgrip: { name: 'Front pistol grip', slot: 'under', cost: 1, desc: 'The gangster grip. Cuts sideways pull by a third, and steadier from the hip.', only: ['thompson'] },
+  cutts: { name: 'Cutts and finned barrel', slot: 'muzzle', cost: 1, desc: 'The 1928 barrel. Cuts climb by a quarter.', only: ['thompson'] },
+  ejector: { name: 'Ejectors', slot: 'under', cost: 1, desc: 'Empty shells jump out by themselves. Reload a quarter faster.', only: ['dbarrel'] },
 };
 export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', under: 'Underbarrel', mag: 'Magazine', stock: 'Stock' };
 
@@ -205,7 +226,7 @@ export const MARKPP = { viper: 1, ram: 3, scythe: 5, rose: 7, dragon: 9 }; // em
 export const COLORS = ['#d94a3a', '#e08a2c', '#e3c53a', '#7fae45', '#3f9d8a', '#3d86c6', '#5a5fc7', '#9a56b8', '#c9537f', '#d9d9d4', '#8c9299', '#2c3036'];
 
 export const clsOf = id => WEAPONS[id].cls;
-export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPONS[weapon]; if (!a || !w) return false; if (w.alt) return true; if (w.noads && a.slot === 'optic') return false; if (w.quiet && att === 'suppressor') return false; if (w.laser && att === 'laser') return false; if (w.burst && att === 'rapid') return false; if (weapon === 'mag44' && a.slot === 'muzzle') return false; return !(a.no || []).includes(w.cls); }
+export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPONS[weapon]; if (!a || !w || a.only && !a.only.includes(w.cls) && !a.only.includes(weapon) || a.notfor?.includes(weapon) || w.noatt?.includes(att)) return false; if (w.alt) return true; if (w.noads && a.slot === 'optic') return false; if (w.quiet && att === 'suppressor') return false; if (w.laser && att === 'laser') return false; if (w.burst && att === 'rapid') return false; if (weapon === 'mag44' && a.slot === 'muzzle') return false; return !(a.no || []).includes(w.cls); }
 export const maxAttach = lo => lo.wild.includes('gunfighter') ? 5 : 3, maxAttach2 = lo => lo.wild.includes('sidefighter') ? 3 : 1;
 
 // Make a loadout legal, whatever was saved or generated.
@@ -232,18 +253,22 @@ export function resolveGun(id, att, perks) {
   if (has('extmag')) { g.mag = Math.ceil(g.mag * 1.5); g.spare = Math.ceil(g.spare * 1.2); g.ads *= 1.04; } if (has('fastmag')) { g.reload[0] *= .68; g.reload[1] *= .68; }
   if (has('lightstock')) g.adsMove = Math.min(1, g.adsMove * 1.35); if (has('rapid')) { g.rpm *= 1.15; g.kick[0] *= 1.12; g.kick[1] *= 1.12; }
   if (p('hands')) { g.reload[0] *= .67; g.reload[1] *= .67; g.swap *= .6; } if (p('ready')) g.sprintOut *= .5; if (p('quickdraw')) g.ads *= .7; if (p('steady')) { g.hip[0] *= .67; g.hip[1] *= .67; } if (p('stalk')) g.adsMove = Math.min(1, g.adsMove * 1.5);
+  if (has('sawn')) { g.ads *= .68; g.sprintOut *= .75; g.swap *= .75; g.move *= 1.03; g.adsCone *= 1.5; g.hip[0] *= 1.22; g.hip[1] *= 1.22; g.range[0] *= .74; g.range[1] *= .74; g.kick[0] *= 1.25; } if (has('choke')) { g.adsCone *= .66; g.range[0] *= 1.12; g.range[1] *= 1.12; } if (has('magnum')) { g.dmg = g.dmg.map(v => v * 1.1); g.kick[0] *= 1.45; g.kick[1] *= 1.3; } if (has('tdrum')) { g.mag = 50; g.spare = 150; g.ads *= 1.1; g.reload[0] *= 1.2; g.reload[1] *= 1.2; } if (has('tgrip')) { g.kick[1] *= .66; g.hip[0] *= .85; g.hip[1] *= .85; } if (has('cutts')) g.kick[0] *= .75; if (has('ejector') || has('loops')) { g.reload[0] *= .75; g.reload[1] *= .75; }
+  if (has('slug')) { g.slug = true; g.pellets = 0; g.dmg = [146, 76]; g.range = [has('longbarrel') ? 17 : has('sawn') ? 9 : 13, has('longbarrel') ? 42 : has('sawn') ? 24 : 34]; g.adsCone = has('sawn') ? .7 : has('choke') ? .12 : .22; g.hip[0] *= 1.25; g.hip[1] *= 1.25; g.headMul = 1.3; g.pen = .6; g.kick[0] *= 1.15; } if (has('linked')) { g.both = true; if (g.slug) g.dmg = g.dmg.map(v => v * .8); else g.dmg = g.dmg.map(v => v * .85); g.kick[0] *= 1.6; g.adsCone *= 1.1; }
   g.interval = 60 / g.rpm; return g;
 }
 
 // ---------- Random squads ----------
 const PLAIN = Object.keys(GUNCAMOS).filter(k => !GUNCAMOS[k].pat), BOTCAMO = [...PLAIN, ...PLAIN, ...PLAIN, ...Object.keys(GUNCAMOS).filter(k => GUNCAMOS[k].by && (GUNCAMOS[k].by.lv || GUNCAMOS[k].by.ch)), 'bullion', 'molten'], PLAINSUIT = Object.keys(CAMOS).filter(k => !CAMOS[k].pp);
-const TEMPER_GUNS = { slayer: ['sc2010', 'ak12', 'r5', 'msbs', 'longhorn', 'fad', 'sa805', 'arx'], rusher: ['vector', 'bizon', 'cbj', 'mtar', 'fp6', 'bulldog', 'fad', 'tac12'], flanker: ['badger', 'k7', 'vepr', 'mtar', 'arx', 'mts', 'cbj'], anchor: ['lsat', 'ameli', 'm27', 'r5', 'ak12', 'chainsaw', 'bulldog'], marksman: ['usr', 'l115', 'lynx', 'vks', 'longhorn2', 'mr28', 'mk14', 'ia2', 'svu'], objective: ['sa805', 'sc2010', 'vector', 'msbs', 'm27', 'vepr', 'fp6'] };
+const TEMPER_GUNS = { slayer: ['sc2010', 'ak12', 'r5', 'msbs', 'longhorn', 'fad', 'sa805', 'arx'], rusher: ['p90', 'thompson', 'vector', 'bizon', 'cbj', 'mtar', 'fp6', 'bulldog', 'fad', 'tac12', 'dbarrel'], flanker: ['pdw57', 'badger', 'k7', 'vepr', 'mtar', 'arx', 'mts', 'cbj'], anchor: ['lsat', 'ameli', 'm27', 'r5', 'ak12', 'chainsaw', 'bulldog'], marksman: ['lever', 'musket', 'usr', 'l115', 'lynx', 'vks', 'longhorn2', 'mr28', 'mk14', 'ia2', 'svu'], objective: ['sa805', 'sc2010', 'vector', 'msbs', 'm27', 'vepr', 'fp6'] };
 const TEMPER_PERKS = { slayer: ['medic', 'hardline', 'hands', 'quickdraw', 'stalk', 'nerve', 'ready', 'soft'], rusher: ['fleet', 'flak', 'steady', 'hands', 'endurance', 'ready', 'soft'], flanker: ['low', 'cold', 'steady', 'stalk', 'soft', 'endurance'], anchor: ['flak', 'medic', 'nerve', 'scav', 'ear', 'engineer', 'tacmask'], marksman: ['cold', 'low', 'quickdraw', 'nerve', 'ear', 'soft'], objective: ['flak', 'medic', 'hands', 'nerve', 'tacmask', 'endurance'] };
 export function randomLoadout(rng, temper) {
-  const primary = rng.pick(TEMPER_GUNS[temper]), wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
+  let primary = rng.pick(TEMPER_GUNS[temper]); if (primary === 'musket' && !rng.chance(.15)) primary = 'lever'; // hardly anybody is brave enough for the musket
+  const wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
   for (const p of rng.shuffle(TEMPER_PERKS[temper].slice())) if (room[PERKS[p].tier] > 0) { perks.push(p); room[PERKS[p].tier]--; }
   const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) };
-  const slots = {}; for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !slots[ATTACHMENTS[a].slot] && a !== 'thermal' && lo.att.length < maxAttach(lo)) { slots[ATTACHMENTS[a].slot] = 1; lo.att.push(a); } return fixLoadout(lo);
+  const slots = {}; for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !slots[ATTACHMENTS[a].slot] && a !== 'thermal' && lo.att.length < maxAttach(lo)) { slots[ATTACHMENTS[a].slot] = 1; lo.att.push(a); }
+  if (primary === 'musket') { lo.att = ['loops']; lo.wild = []; lo.perks = ['hands', ...perks.filter(p => PERKS[p].tier !== 2)].filter((p, i, l) => l.findIndex(q => PERKS[q].tier === PERKS[p].tier) === i); if (!lo.secondary) lo.secondary = 'p226'; } return fixLoadout(lo);
 }
 export function randomLook(rng, temper, camo) {
   const head = temper === 'marksman' ? rng.pick(['boonie', 'hood', 'beanie']) : temper === 'anchor' ? rng.pick(['helmet', 'nvg', 'helmet']) : rng.pick(Object.keys(HEADGEAR));

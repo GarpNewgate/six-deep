@@ -4,7 +4,7 @@ import { WEAPONS, ATTACHMENTS, PERKS, WILDS, LETHALS, TACTICALS, PACKAGES, fits,
 import { PRES, GUNS, gunKey, gunOf, gunRank, newGun, rankOf, camoState } from './progress.js';
 // w gun, p perk, c wildcard, l lethal, t tactical, s streaks. Anything not in here is yours from the start
 export const AT = {
-  'w:bizon': 2, 'l:sticky': 3, 't:smoke': 3, 'w:sa805': 4, 'p:quickdraw': 5, 's:support': 5, 'p:fleet': 6, 'w:tac12': 6, 'p:low': 7, 'c:greed2': 7, 'w:mk14': 8, 'w:p226': 9, 'p:nerve': 9, 'w:longhorn': 10, 'l:knife': 11, 'w:vepr': 12, 'c:gunfighter': 12, 'p:soft': 13, 'w:ak12': 14, 's:specialist': 15, 'w:lsat': 16, 'p:steady': 17, 'w:l115': 18, 'w:grach': 19, 't:sensor': 19,
+  'w:bizon': 2, 'l:sticky': 3, 't:smoke': 3, 'w:sa805': 4, 'p:quickdraw': 5, 's:support': 5, 'p:fleet': 6, 'w:tac12': 6, 'w:dbarrel': 5, 'w:saa': 4, 'w:thompson': 6, 'w:lever': 8, 'w:musket': 9, 'w:p90': 11, 'w:pdw57': 15, 'w:blaster': 18, 'p:low': 7, 'c:greed2': 7, 'w:mk14': 8, 'w:p226': 9, 'p:nerve': 9, 'w:longhorn': 10, 'l:knife': 11, 'w:vepr': 12, 'c:gunfighter': 12, 'p:soft': 13, 'w:ak12': 14, 's:specialist': 15, 'w:lsat': 16, 'p:steady': 17, 'w:l115': 18, 'w:grach': 19, 't:sensor': 19,
   'w:cbj': 20, 'c:overkill': 20, 'p:cold': 21, 'w:arx': 22, 'l:mine': 23, 'w:mts': 24, 'p:stalk': 25, 'w:kastet': 25, 'w:ia2': 26, 'p:tacmask': 27, 'w:r5': 28, 'c:greed1': 28, 'w:mag44': 29, 'w:ameli': 30, 'p:hardline': 31, 'w:mtar': 32, 'c:danger': 32, 'w:vks': 33, 'p:ear': 34, 'w:fad': 35, 'w:panzer': 36, 'c:greed3': 36, 'w:chainsaw': 37, 'p:engineer': 38, 'w:svu': 39,
   'w:pdw': 40, 'c:sidefighter': 40, 'w:msbs': 41, 'c:tactician': 42, 'w:bulldog': 43, 'w:lynx': 46, 'w:k7': 49, 'w:mk32': 51, 'w:badger': 54,
 };
@@ -15,8 +15,8 @@ export const between = (a, b) => LIST.filter(k => AT[k] > a && AT[k] <= b);
 export function spend(f, k) { if (!f.tokens || !AT[k] || kept(f, k) || f.p > PRES) return false; f.tokens--; (f.keep ||= []).push(k); return true; }
 
 // ---- attachments: the same order for every gun, skipping what does not fit it ----
-const ORDER = ['reddot', 'grip', 'suppressor', 'laser', 'holo', 'fastmag', 'brake', 'stub', 'extmag', 'scope3', 'lightstock', 'longbarrel', 'rapid', 'thermal'], STEP = [2, 3, 5, 7, 9, 11, 14, 17, 20, 23, 26, 29, 32, 36], memo = {};
-export const attsOf = id => memo[gunKey(id)] ||= Object.fromEntries(ORDER.filter(a => fits(a, gunKey(id))).map((a, i) => [a, STEP[i]]));
+const ORDER = ['reddot', 'grip', 'suppressor', 'laser', 'holo', 'fastmag', 'brake', 'stub', 'extmag', 'scope3', 'lightstock', 'longbarrel', 'rapid', 'thermal', 'choke', 'slug', 'magnum'], STEP = [2, 3, 5, 7, 9, 11, 14, 17, 20, 23, 26, 29, 32, 36], memo = {};
+export const attsOf = id => memo[gunKey(id)] ||= Object.fromEntries([...new Set([...(WEAPONS[gunKey(id)].first || []), ...ORDER])].filter(a => fits(a, gunKey(id))).map((a, i) => [a, STEP[i]]));
 export const attLevel = (id, a) => attsOf(id)[a] || 1;
 // a squadmate's own work with a gun counts for them, and so does yours. A gun that has been prestiged keeps its attachments
 export const gunLevel = (f, id, m) => { const g = gunOf(f, id); return g.p ? 999 : Math.max(gunRank(g).l, m?.gx?.[gunKey(id)] ? gunRank({ ...newGun(), xp: m.gx[gunKey(id)] }).l : 1); };

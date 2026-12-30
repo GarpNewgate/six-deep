@@ -1,6 +1,16 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.8';
+export const VERSION = '1.2.9';
 export const NOTES = [
+  { v: '1.2.9', title: 'Eight new guns', date: 'December 2026', items: [
+    ['Double Barrel', 'Two shells and two triggers. Saw it off, fire both at once, or load slugs, magnum shells, a choke or ejectors.'],
+    ['Thompson', 'The plain wartime one, until you fit the drum, the front grip and the finned barrel. Then it is the gangster Tommy.'],
+    ['P90 and PDW-57', 'Fifty rounds lying along the top, or thirty six that reach further than they should.'],
+    ['Model 1894', 'A lever action repeater. Two shots anywhere, one to the head.'],
+    ['Single Action Army', 'Six in the silver, loaded back one by one.'],
+    ['Musket', 'One ball, one kill. Then a cloud of smoke and a very long reload. Hardly any bot is brave enough to bring one.'],
+    ['LR-20 Lasgun', 'Full auto red laser. Very fast, average damage, no recoil at all. Bots leave it alone unless you hand it to one of your squad.'],
+    ['New version message', 'When an update is ready, the main menu now tells you and restarts with one press.'],
+  ] },
   { v: '1.2.8', title: 'Matchmaking', date: 'December 2026', items: [
     ['Find Match, online', 'Online now has its own menu. Tick the modes you like and search for real players. If a match is already running, you take over from one of its bots. If nobody is around, your own match opens and the next player drops into it.'],
     ['Boogeyman, online', 'It has its own search. Everybody gets a turn with the knife.'],

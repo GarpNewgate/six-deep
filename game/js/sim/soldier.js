@@ -168,7 +168,7 @@ export class Soldier {
   }
   shoot(G, g) {
     const m = this.match, r = m.rng; G.mag--; if (this.fireT < -g.interval) this.fireT = 0; this.fireT += g.interval; this.lastShotT = m.time; this.st.shots++;
-    const sp = this.spread(g), n = g.pellets || 1; m.shotStart(this, g);
+    const sp = this.spread(g), n = (g.pellets || 1) * (g.both && G.mag > 0 ? 2 : 1); if (n > (g.pellets || 1)) G.mag--; m.shotStart(this, g);
     if (g.launch) m.launch(this, g); else for (let k = 0; k < n; k++) { const a = r.next() * 6.283, q = sp * Math.sqrt(r.next()); m.bullet(this, g, this.aimYaw + Math.cos(a) * q, this.aimPitch + Math.sin(a) * q); }
     this.bloom = Math.min(2.4, this.bloom + (g.pellets ? 0 : .32));
     this.run = m.time - (this.runT ?? -9) < g.interval * 1.6 ? (this.run || 0) + 1 : 1; this.runT = m.time; const stance = (this.stance === 2 ? .65 : this.stance === 1 ? .85 : 1) * (g.soft3 && this.run <= 3 ? g.soft3 : 1), adsK = this.ads > .5 ? 1 : .7;

@@ -36,6 +36,8 @@ for c in C: seed('q' + c); p = np.array(C[c], float); x = mix((0, bp(nz(.18), 35
 for n, tl, hi in (('far_s', .9, 1100), ('far_l', 1.6, 800)):
     seed(n); d = tl * 1.4; x = mix((0, bp(nz(.1), 120, hi) * ex(.1, .03)), (0, sweep(.3, 130, 48, .09) * .9), (.05, bp(nz(d), 90, hi * .8) * ex(d, tl * .34) * .5), (.16, bp(nz(d * .8), 90, hi * .6) * ex(d * .8, tl * .3) * .35)); sfx(n, x, .85)
 for n, k in (('nade40', 1), ('stick40', 1.1), ('rocket', .7)): seed(n); sfx('g_' + n, mix((0, sweep(.3, 320 * k, 70, .07) * 1), (0, bp(nz(.3), 120, 1500) * ex(.3, .06)), (.02, bp(nz(1.1), 300, 2500) * ex(1.1, .3) * (.7 if n == 'rocket' else .08))), .9)
+seed('blaster'); sfx('g_blaster', room(np.tanh(mix((0, sweep(.32, 2600, 260, .07, .05) * 1.1), (0, sweep(.3, 1500, 170, .09, .06) * .8), (0, bp(nz(.09), 900, 5200) * ex(.09, .014) * .9), (.0, sweep(.2, 190, 60, .05, .03) * .8), (.05, bp(nz(.4), 300, 1800) * ex(.4, .1) * .12)) * 1.5), .5, .12, 300, 4200, .22), .85, 96)
+for g, c in dict(p90='SMG', pdw57='SMG', thompson='LMG', lever='Marksman', musket='Sniper', saa='Marksman', dbarrel='Shotgun').items(): seed(g); p = np.array(C[c], float); j = R.uniform(.86, 1.16, len(p)); p *= j; p[4] = max(80, p[4]); sfx('g_' + g, gun(*p), .92, 96)
 # --- handling
 seed('hand'); cloth = lambda d, k=1: bp(nz(d), 500, 4200, 1) * np.sin(np.pi * np.clip(T(d) / d, 0, 1)) ** 2 * k
 sfx('magout', mix((0, click(1500, .009, .08)), (.03, cloth(.12, .12)), (.05, click(900, .012, .08) * .6)), .6); sfx('magin', mix((0, cloth(.06, .1)), (.05, click(1100, .012, .1) * .8), (.085, click(1900, .01, .1) * 1.3), (.085, sweep(.1, 260, 120, .03) * .8)), .7)
