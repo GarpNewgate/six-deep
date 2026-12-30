@@ -76,7 +76,7 @@ export const WEAPONS = {
 };
 // Boogeyman only: a knife for the killer (and the last one standing), empty hands for everyone else.
 const M = { cls: 'Melee', cost: 0, dmg: [0, 0], range: [1, 2], rpm: 60, semi: true, mag: 0, spare: 0, reload: [1, 1], ads: .2, move: 1, adsMove: .9, kick: [0, 0, 0], settle: 8, hip: [2, 2], zoom: 62, pen: 0, ideal: 2, side: true, hidden: true, quiet: true, desc: '' };
-WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true };
+WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true }; WEAPONS.shield = { ...M, name: 'Riot shield', blade: true, shield: true, move: .9, desc: 'Stops what comes at you from the front.' };
 export const CLASSES = ['Assault', 'SMG', 'LMG', 'Marksman', 'Sniper', 'Shotgun'];
 export const BOTSIDE = () => Object.keys(WEAPONS).filter(k => WEAPONS[k].side && !WEAPONS[k].hidden && !WEAPONS[k].nobot);
 export const PRIMARIES = Object.keys(WEAPONS).filter(k => !WEAPONS[k].side && !WEAPONS[k].hidden);
@@ -184,6 +184,8 @@ export const STREAKS = {
   jammer: { name: 'Jammer', desc: 'Kills the enemy radar for 30 seconds.' },
   mic: { name: 'Field mic', desc: 'Listens around itself and shows on your radar who is near.' }, vests: { name: 'Plate drop', desc: 'Everyone alive in your squad gets extra armor.' },
   sweep: { name: 'Overwatch', desc: 'Live enemy positions and facing for 20 seconds.' },
+  // bought in Survival, never earned
+  claymore: { name: 'Claymore', desc: '' }, c4: { name: 'C4', desc: '' }, det: { name: 'Set off the C4', desc: '' }, rpg: { name: 'RPG', desc: '' }, nadegun: { name: 'Sentry grenade launcher', desc: '' }, delta: { name: 'Fire team', desc: '' }, guard: { name: 'Shield team', desc: '' },
   perk: { name: 'Bonus perk', desc: '' }, allperks: { name: 'All perks', desc: '' },
 };
 // four streaks per class, picked from the pool of its package

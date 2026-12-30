@@ -24,6 +24,7 @@ export default function () {
   b.box(-15.2, 3.4, 11.6, 6.4, 0, .02, { mat: 'asphalt', tint: '#8f8f86', y1b: 3.55 }); b.box(11, 3.8, 11.2, 6, 0, 3.55, { mat: 'asphalt', tint: '#8f8f86', y1b: .02 });
   b.car(-4.2, 2.4, 20, '#7d8c86', { wreck: true }); // under the deck
   b.at(0, 0, 0, () => { b.jersey(-15, 5.2, 0); }); b.box(1.8, 4.6, 4.2, 1.8, 3.55, 1.1, { vis: false, mat: 'metal' }); b.prop('car', 1.8, 4.6, { kind: 'sedan', tint: br, wreck: true, y: 3.55, yaw: 0 }); b.crate(-6.6, 2, 1.1, { y: 3.55 });
+  b.box(2, -24.35, 24.6, .7, 0, 9, { vis: false, flags: 1 }); // nobody drops in behind the library
   // road lane
   b.bus(-14.6, -5.2, -10, '#7f9a8c'); b.car(17.6, -4.6, 30, '#6d7f8c', { kind: 'suv', wreck: true }); b.car(24.8, -2.4, 100, br, { kind: 'pickup', wreck: true }); b.jersey(1.8, -6.6, 4); b.jersey(7.2, -4, 90); b.container(-25.6, -5.4, 72, tealp); b.rock(11.6, -6.8, 2.6, 2.0, 1.5, 20); b.sandbags(-4.6, -4, 84, 2.4); b.at(-9.4, -8.2, 6, () => b.box(0, 0, 4.2, .4, 0, 2.6, { mat: 'brick', tint: br }));
   // ---- market arcade ----
@@ -32,7 +33,7 @@ export default function () {
     b.wall(-4.6, -4.4, -4.6, 4.4, 3.4, { mat: 'panel', tint: '#a99a7c', open: [{ at: 6.4, w: 1.6 }, { at: 2, w: 1.2, y0: 1, y1: 2.2 }] }); b.wall(5, -4.4, 5, 4.4, 3.4, { mat: 'panel', tint: '#a99a7c', open: [{ at: 2.4, w: 1.6 }, { at: 6.8, w: 1.4, y0: 1, y1: 2.2 }] });
     b.counter(-9, .6, 0, 4, { tint: tealp }); b.shelf(-11.4, 3.6, 0, 2, 1.9, { goods: 1 }); b.counter(0, 1.4, 90, 3, { tint: br }); b.crate(2.8, -2.6, 1.1); b.shelf(8.8, 0, 90, 3, 1.9, { goods: 1 }); b.crate(11, 3, 1.2); b.crate(-2.6, 3.2, 1.2, { yaw: 20 }); for (const x of [-9, 0, 9]) b.light(x, 0, 3.2, '#ffe2a8', 9, { fix: 'dome' });
   });
-  b.crate(-20, 9.8, 1.2, { yaw: 14 }); b.crate(-8.4, 9.6, 1.1); b.dumpster(-28, 10, 84); b.jersey(-14.4, 9.2, 3); b.barrel(-24.2, 9, { tint: tealp });
+  b.crate(-20, 9.8, 1.2, { yaw: 14 }); b.crate(-8.4, 9.6, 1.1); b.dumpster(-32.3, 8.4, 84); b.jersey(-14.4, 9.2, 3); b.barrel(-24.2, 9, { tint: tealp });
   // ---- park and fallen greenhouse ----
   b.at(21, 17, 0, () => { b.box(0, 0, 9, 7, 0, .35, { mat: 'concrete', tint: '#a5a594' }); for (const x of [-4.2, 0, 4.2]) for (const z of [-3.2, 3.2]) b.box(x, z, .3, .3, .35, 3, { mat: 'metal', tint: '#d7dccb' }); b.box(0, 0, 9.4, 7.4, 3.35, .14, { mat: 'metal', tint: '#d7dccb' }); b.box(-4.2, 0, .16, 6.4, .35, 1.0, { mat: 'brick', tint: br }); b.box(0, 3.2, 8.4, .16, .35, 2.4, { mat: 'brick', tint: br }); b.box(4.2, 1.6, .16, 3.2, .35, 2.4, { mat: 'brick', tint: br }); b.prop('fountain', 0, 0, { y: .35 }); b.solid(0, 0, 2, 2, .35, 1.2, 'rock'); });
   b.tree(12.6, 13.6, { h: 6.4 }); b.tree(29.8, 11.2, { h: 7 }); b.tree(12, 21.4, { h: 6 }); b.tree(30.6, 21, { h: 6.6 }); b.tree(-28, -19.4, { h: 6.8 }); b.tree(-19, -13.4, { h: 6 }); b.tree(-31.6, -12.8, { h: 7 }); b.bush(15.6, 10.6, 1.3); b.bush(27.4, 13, 1.4); b.bush(27.6, 19.6, 1.2); b.bush(-22.6, -17.6, 1.4); b.bush(-15.4, -19.4, 1.3); b.bush(-25, -12.6, 1.3); b.bush(14.4, 18.4, 1.2);
@@ -40,7 +41,7 @@ export default function () {
   // ---- east pharmacy ----
   b.at(28.4, -17, 0, () => { b.shell(0, 0, 10, 9, 3.2, { mat: 'plaster', tint: tealp, trimTint: '#d9d8c8', floor: 'tile', s: [{ at: 2.4, w: 1.6 }, { at: 6.6, w: 3, y0: 1, y1: 2.4 }], w: [{ at: 6.6, w: 1.6 }], e: [{ at: 3, w: 1.5 }], n: [{ at: 7, w: 1.4 }], parapet: .5, capTint: '#d9d8c8' }); b.shelf(-1.4, .6, 0, 3, 1.5, { goods: 1 }); b.shelf(2, -1.6, 0, 3, 1.5, { goods: 1 }); b.counter(-3.4, -2.6, 0, 2.6, { tint: '#d3d6c9' }); b.light(0, 0, 3.1, '#e4f4ff', 9, { fix: 'tube' }); });
   b.at(-29, .6, 0, () => { b.shell(0, 6.4, 5, 5, 2.8, { mat: 'concrete', tint: lime, e: [{ at: 2.5, w: 1.5 }], n: [{ at: 2.4, w: 1.5 }], w: [{ at: 2.4, w: 1.6, y0: 1, y1: 2.1 }] }); b.light(0, 6.4, 2.7, '#ffe2a8', 5, { fix: 'dome' }); });
-  b.container(29.4, 4.4, 80, br); b.car(-31, 16, 80, '#7d8c86', { kind: 'van', wreck: true }); b.crate(33.4, 13.6, 1.3); b.crate(21.8, -9.6, 1.2); b.crate(20.6, -9.8, 1); b.crate(-33.6, -5, 1.3); b.jersey(32, -8.6, 10); b.crate(-20.4, 22.4, 1.2); b.crate(4.4, 21, 1.3, { yaw: 14 }); b.container(3.6, 14.4, 96, '#8f7f4e', { len: 4.6 });
+  b.container(29.4, 4.4, 80, br); b.car(-31, 16, 80, '#7d8c86', { kind: 'van', wreck: true }); b.crate(33.4, 13.6, 1.3); b.crate(22.7, -10.6, 1.2); b.crate(21.4, -11.2, 1); b.crate(-33.6, -5, 1.3); b.jersey(32, -8.6, 10); b.crate(-20.4, 22.4, 1.2); b.crate(4.4, 21, 1.3, { yaw: 14 }); b.container(3.6, 14.4, 96, '#8f7f4e', { len: 4.6 });
   for (const [x0, z0, x1, z1] of [[-36.8, -24.8, 36.8, -24.8], [-36.8, 24.8, 36.8, 24.8], [-36.8, -24.8, -36.8, 24.8], [36.8, -24.8, 36.8, 24.8]]) b.wall(x0, z0, x1, z1, 3.2, { mat: 'concrete', tint: '#8f9483', t: .4 });
   for (const [x, z, s] of [[-12, -10, .7], [15, -10, .6], [-34, -15, .8], [34, 18, .8], [-5, 8, .5], [20, 7, .6], [8, 8.4, .5], [-33, 21, .7], [33, -10, .6], [10, -9, .5]]) b.prop('fern', x, z, { s }); for (const [x, z, y, w, r] of [[-6, -10.75, 6.6, 5, 0], [8, -10.75, 7, 4, 0], [-22, 11.75, 3.8, 4, 0], [-10, 11.75, 3.8, 5, 0], [-2, .02, 4.2, 9, 0]]) b.prop('vines', x, z, { y, w, yaw: r });
   b.prop('backdrop', 0, 0, { kind: 'ruins' });

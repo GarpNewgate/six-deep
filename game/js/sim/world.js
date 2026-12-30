@@ -23,7 +23,7 @@ export class World {
   add(b) {
     const o = {
       x: b.x, z: b.z, y0: b.y0, y1: b.y1, y1b: b.y1b ?? b.y1, hx: b.hx, hz: b.hz, yaw: b.yaw || 0,
-      c: Math.cos(b.yaw || 0), s: Math.sin(b.yaw || 0), mat: b.mat || 'concrete', flags: b.flags ?? 7, stamp: 0, id: this.boxes.length, tag: b.tag,
+      c: Math.cos(b.yaw || 0), s: Math.sin(b.yaw || 0), mat: b.mat || 'concrete', flags: b.flags ?? 7, stamp: 0, id: this.boxes.length, tag: b.tag, th: b.th || 0,
     };
     o.top = Math.max(o.y1, o.y1b); o.sloped = o.y1 !== o.y1b;
     this.boxes.push(o); return o;
@@ -83,6 +83,9 @@ export class World {
       const f0 = oy - k * lx - m, fd = dy - k * ldx;
       if (Math.abs(fd) < 1e-9) { if (f0 > 0) return false; }
       else { const t = -f0 / fd; if (fd < 0) { if (t > t0) { t0 = t; slopeHit = true; } } else if (t < t1) t1 = t; if (t0 > t1) return false; }
+      if (b.th) { // a slab with a sloped underside, so there is room below: y - k*lx - m + th >= 0
+        const g0 = f0 + b.th; if (Math.abs(fd) < 1e-9) { if (g0 < 0) return false; } else { const t = -g0 / fd; if (fd > 0) { if (t > t0) { t0 = t; slopeHit = true; } } else if (t < t1) t1 = t; if (t0 > t1) return false; }
+      }
     }
     if (t0 >= max || (ax < 0 && !slopeHit)) return false; // starting inside does not count
     R.t = t0; R.exit = t1;
@@ -111,6 +114,8 @@ export class World {
     let lx = (x - b.x) * b.c - (z - b.z) * b.s; lx = lx < -b.hx ? -b.hx : lx > b.hx ? b.hx : lx;
     return b.y1 + (lx + b.hx) / (2 * b.hx) * (b.y1b - b.y1);
   }
+  // underside at a spot; r leaves room for something wide
+  botAt(b, x, z, r = 0) { return b.th ? Math.max(b.y0, this.topAt(b, x, z) - b.th - r * Math.abs(b.y1b - b.y1) / (2 * b.hx)) : b.y0; }
   over(b, x, z, r) { // does a circle touch the footprint?
     const px = x - b.x, pz = z - b.z, lx = Math.abs(px * b.c - pz * b.s) - b.hx, lz = Math.abs(px * b.s + pz * b.c) - b.hz;
     if (lx <= 0 && lz <= 0) return true;
@@ -123,13 +128,13 @@ export class World {
   }
   ceiling(x, y, z, r = 0.25) {
     let c = 1e9; const n = this.gather(x, z, r);
-    for (let i = 0; i < n.length; i++) { const b = n[i]; if (b.y0 >= y && b.y0 < c && this.over(b, x, z, r)) c = b.y0; }
+    for (let i = 0; i < n.length; i++) { const b = n[i]; const u = b.th ? this.botAt(b, x, z, r) : b.y0; if (u >= y && u < c && this.over(b, x, z, r)) c = u; }
     return c;
   }
   // Is a standing cylinder free here?
   free(x, y, z, r, h) {
     const n = this.gather(x, z, r);
-    for (let i = 0; i < n.length; i++) { const b = n[i]; if (b.y0 < y + h && this.topAt(b, x, z) > y + 0.02 && this.over(b, x, z, r)) return false; }
+    for (let i = 0; i < n.length; i++) { const b = n[i]; if (this.botAt(b, x, z, r) < y + h && this.topAt(b, x, z) > y + 0.02 && this.over(b, x, z, r)) return false; }
     return true;
   }
   // Push a cylinder out of walls. p has x, y, z. Returns true when something was touched.
@@ -144,6 +149,7 @@ export class World {
         let ex = lx - qx, ez = lz - qz; const d2 = ex * ex + ez * ez;
         if (d2 >= r * r) continue;
         if (b.sloped && this.topAt(b, p.x, p.z) <= p.y + step) continue;
+        if (b.th) { const under = this.botAt(b, p.x, p.z), k = (b.y1b - b.y1) / (2 * b.hx); if (under >= p.y + h) continue; if (d2 <= 1e-8 && under > p.y + .5) { const mv = (p.y + h - under) / Math.abs(k) * Math.sign(k); p.x += mv * b.c; p.z += -mv * b.s; moved = touched = true; continue; } } // under the stairs: back to where there is head room
         if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; ex *= k; ez *= k; }
         else { const dx = b.hx - Math.abs(lx), dz = b.hz - Math.abs(lz); if (dx < dz) { ex = (dx + r) * (lx < 0 ? -1 : 1); ez = 0; } else { ez = (dz + r) * (lz < 0 ? -1 : 1); ex = 0; } }
         p.x += ex * b.c + ez * b.s; p.z += -ex * b.s + ez * b.c; moved = touched = true;

@@ -100,3 +100,8 @@ input{background:#0c1012;border:.15rem solid var(--gold);color:var(--ink);font:7
 .it.shut b,.it.shut .d{color:var(--dim)}.it.shut img{opacity:.38;filter:grayscale(1)}.f.on.it.shut b,.f.on.it.shut .d{color:#15181a}.lk2{height:1.05em;width:1.05em;vertical-align:-.14em;margin-right:.35rem;fill:currentColor}
 
 .prog i.seek{width:30%;animation:seek 1.3s ease-in-out infinite alternate}@keyframes seek{from{margin-left:0}to{margin-left:70%}}
+
+.shop{background:linear-gradient(90deg,rgba(10,14,16,.95) 0,rgba(10,14,16,.86) 62%,rgba(10,14,16,.45) 100%)}.shop .purse{margin-left:auto;font-size:3.4rem;font-weight:800;color:var(--gold);line-height:.9}
+.tabs{display:flex;align-items:center;gap:.35rem;margin-bottom:.8rem;font:700 1.35rem/1 "Saira Condensed"}.tabs>span:not(.key){padding:.5rem .8rem;color:var(--dim)}.tabs>span.cur{background:#29434f;color:var(--ink);border-radius:.2rem}
+.it .t.buy{color:var(--gold);font-size:1.4rem}.it .t.poor{color:var(--foe);font-size:1.4rem}.f.on .t.buy,.f.on .t.poor{color:#15181a}
+.arms{display:flex;gap:.5rem;margin:.3rem 0;font:700 1.4rem/1 "Saira Condensed"}.arms span{padding:.35rem .7rem;background:#232c31;border-radius:.2rem;color:var(--dim)}.arms .cur{background:#29434f;color:var(--ink)}

@@ -1,6 +1,19 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 export const NOTES = [
+  { v: '1.5.0', title: 'Survival', date: 'December 2026', items: [
+    ['Survival', 'New mode, for up to four. Wave after wave with a pistol to start, and money for every kill. Your own soldiers fill the empty seats, and they earn, shop, upgrade and revive like you do. Find it on the main menu, or play it with your party.'],
+    ['Three stores', 'Weapons after wave 1, equipment after wave 2, air support after wave 3. Guns and attachments, armor, self revive, claymores, C4, sentries, an air strike, a guided missile, perks, and squads that rope in to help.'],
+    ['What comes for you', 'Dogs, dogs with bombs, suicide bombers, gas, mine layers, attack helicopters and juggernauts. What you start with and how hard it gets depends on the map.'],
+    ['One level', 'Survival uses and feeds the level, guns and unlocks you already have.'],
+    ['Mounting', 'Aim next to a window, a crate or a corner and press melee to rest your gun on it. Hardly any recoil, and you lean out just enough to shoot. Move off or press melee again to let go. Bots do it too.'],
+    ['Hands and guns', 'The front hand holds every gun properly now. The Bulldog, FP6, TAC 12 and MTS-255 are built again from nothing, and bullpups have a new reload.'],
+    ['They adapt', 'Keep killing them the same way and some of the enemy squad come back with another class: snipers against campers, smoke and flanks against snipers, shotguns and mines against rushers.'],
+    ['Objectives', 'Bots go for tags, flags, hills and downed friends much better, and they stop running into corners and each other.'],
+    ['No more head glitching', 'Bullets leave from the gun, not from your eyes. If something is in front of the barrel you see a red mark.'],
+    ['Walls', 'Bullets lose far more going through things, and thick walls stop them. Windows are low enough to crouch and shoot out of. Hundreds of props that stood in each other or had a wrong invisible edge are fixed.'],
+    ['Online', 'Everyone in a party needs this version.'],
+  ] },
   { v: '1.4.0', title: 'Pick your streaks', date: 'December 2026', items: [
     ['Your own streaks', 'Every class picks its own four streaks now, for Assault and for Support. They are in the row under the package on the class screen, and new ones open as you level up.'],
     ['New for Assault', 'RC car, care package, guided missile, sentry gun, napalm, dog pack, chopper gunner, EMP and, at 25 kills, the tactical nuke. You drive the car, steer the missile and fire the gunner\'s gun yourself.'],

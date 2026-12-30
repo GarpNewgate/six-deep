@@ -1,5 +1,5 @@
 // Game modes. Each one scores, ends, and tells bots what matters right now through objectives(team).
-import { dist2 } from './util.js';
+import { dist2 } from './util.js'; import { survival } from './survival.js';
 
 const base = {
   init() { }, step() { }, onKill() { }, objectives() { return []; }, canRespawn() { return true; }, speed() { return 1; }, pickupAll() { },
@@ -32,7 +32,7 @@ const rounds = {
   alive(m) { const n = [0, 0]; for (const s of m.soldiers) if (s.alive) n[s.team]++; return n; },
   end(m, t, why) { if (m.rs !== 'live') return; m.rs = 'over'; if (t >= 0) { m.addScore(t, 1); m.say(t, 'roundwin'); m.say(1 - t, 'roundloss'); } m.nextRound = m.time + 4.5; m.ev('round', t, why); },
   onKill(m, v, a) {
-    if (this.rescue) m.tags.push({ x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time, prog: 0, body: this.rescue === 'revive' });
+    if (this.rescue) m.tags.push({ by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time, prog: 0, body: this.rescue === 'revive' });
     const b = m.bomb; if (b && b.by === v) { b.state = 'dropped'; b.by = null; b.x = v.x; b.y = m.world.floor(v.x, v.y + .3, v.z); b.z = v.z; m.say(v.team, 'bombdown'); }
     if (m.rs === 'live') { const n = this.alive(m); for (const t of [0, 1]) if (n[t] === 1 && v.team === t) { const s = m.soldiers.find(q => q.alive && q.team === t); m.say(t, 'lastalive'); m.ev('lastalive', s, n[1 - t]); } }
   },
@@ -64,6 +64,7 @@ const bombs = {
 };
 export const VIPKIT = () => ({ primary: 'm1911', att: ['reddot', 'suppressor', 'laser', 'fastmag'], secondary: null, att2: [], lethal: 'frag', tactical: 'smoke', wild: ['danger', 'tactician'], perks: [], pack: 'support', gcamo: 'black', gcamo2: 'black' });
 export const MODES = {
+  survival: { ...base, ...survival },
   tdm: { ...base, id: 'tdm', name: 'Team Deathmatch', short: 'TDM', limit: 100, time: 600, delay: 2.6, brief: 'First squad to the kill limit wins.', onKill(m, v, a) { if (a && a.team !== v.team) m.addScore(a.team, 1); else if (!a) { /* own goal costs nothing */ } } },
 
   dom: {
@@ -83,7 +84,7 @@ export const MODES = {
     onKill(m, v, a) { if (!a || a.team === v.team) return; for (const f of m.flags) { if (dist2(v.x, v.z, f.x, f.z) < 7 && f.owner === a.team) return m.award(a, 50, 'Defended ' + f.id); if (dist2(a.x, a.z, f.x, f.z) < 7 && f.owner !== a.team || dist2(v.x, v.z, f.x, f.z) < 7) return m.award(a, 50, 'Attacked ' + f.id); } },
     objectives(m, t) {
       const mine = m.flags.filter(f => f.owner === t).length, out = [];
-      for (const f of m.flags) { const home = this.home(m, f, t); if (f.owner !== t) out.push({ kind: 'cap', id: f.id, x: f.x, y: f.y, z: f.z, r: 2.4, w: (mine >= 2 ? .45 : 1.15) * (f.id === 'B' ? 1.15 : home ? 1.3 : .75), slots: f.id === 'B' ? 3 : 2, ref: f }); else out.push({ kind: 'def', id: f.id, x: f.x, y: f.y, z: f.z, r: 10, w: (f.by === 1 - t ? 1.5 : .42) * (f.id === 'B' ? 1.2 : home ? .55 : .9), slots: f.by === 1 - t ? 3 : f.id === 'B' ? 2 : 1, ref: f }); }
+      for (const f of m.flags) { const home = this.home(m, f, t); if (f.owner !== t) out.push({ kind: 'cap', id: f.id, x: f.x, y: f.y, z: f.z, r: 2.4, w: (mine >= 2 ? .6 : 1.45) * (f.id === 'B' ? 1.15 : home ? 1.3 : .75), slots: f.id === 'B' || mine < 1 ? 3 : 2, ref: f }); else out.push({ kind: 'def', id: f.id, x: f.x, y: f.y, z: f.z, r: 10, w: (f.by === 1 - t ? 1.5 : .42) * (f.id === 'B' ? 1.2 : home ? .55 : .9), slots: f.by === 1 - t ? 3 : f.id === 'B' ? 2 : 1, ref: f }); }
       return out;
     },
     home(m, f, t) { return f.id === (t === 0 ? 'A' : 'C'); },
@@ -92,7 +93,7 @@ export const MODES = {
   kc: {
     ...base, id: 'kc', name: 'Kill Confirmed', short: 'KC', limit: 65, time: 600, delay: 2.6, brief: 'A kill only counts once someone picks up the tags.',
     init(m) { m.tags = []; },
-    onKill(m, v) { m.tags.push({ x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time }); if (m.tags.length > 40) m.tags.shift(); },
+    onKill(m, v, a) { m.tags.push({ by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time }); if (m.tags.length > 40) m.tags.shift(); },
     step(m) { tags(m, (s, g) => { if (s.team === g.team) { m.award(s, 50, 'Kill denied'); m.ev('tag', s, g, 0); } else { m.addScore(s.team, 1); m.award(s, 50, 'Kill confirmed'); m.ev('tag', s, g, 1); } s.st.tags++; }); },
     objectives(m) { return m.tags.map(g => ({ kind: 'tag', x: g.x, y: g.y, z: g.z, r: .8, w: .95, slots: 1, ref: g })); },
   },

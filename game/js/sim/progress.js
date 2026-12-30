@@ -72,7 +72,7 @@ export function repairProf(f, stats) {
 // ---- in a match ----
 // Feed it everything that happens. It pays you and your gun as you go, and says what is worth telling you.
 export class Tracker {
-  constructor(f, human, mode) { this.f = f; this.h = human; this.one = !!mode?.norespawn && mode.id !== 'boogey'; this.half = mode?.id === 'dom'; this.xp = 0; this.g = {}; this.run = 0; this.runG = null; this.start = { ...rankOf(f) }; this.news = []; this.camos = []; this.opens = []; this.orders = daily(f).filter(o => o.done).map(o => o.q.id); this.lastK = -9; this.held = null; }
+  constructor(f, human, mode) { this.f = f; this.h = human; this.one = !!mode?.norespawn && mode.id !== 'boogey'; this.half = mode?.id === 'dom' || !!mode?.coop; this.xp = 0; this.g = {}; this.run = 0; this.runG = null; this.start = { ...rankOf(f) }; this.news = []; this.camos = []; this.opens = []; this.orders = daily(f).filter(o => o.done).map(o => o.q.id); this.lastK = -9; this.held = null; }
   say(kind, t, sub) { this.news.push({ kind, t, sub }); }
   // what a score is worth in experience: 100 a kill, 500 when nobody comes back, 50 where the flags matter more
   worth(n, t) { if (t === 'Kill') return this.one ? 500 : this.half ? 50 : n; return this.one && (t === 'Bomb planted' || t === 'Bomb defused') ? 500 : n; }
@@ -92,7 +92,7 @@ export class Tracker {
     for (const c of [...BASEC, 'bullion', 'facet', 'tide']) if (!had.includes(c) && camoState(this.f, k, c).ok) { this.camos.push([k, c]); this.say('camo', `${GUNCAMOS[c].name} unlocked`, w.name); }
   }
   // the match ran to its end
-  end(win, boo) { const bonus = boo ? 400 : win > 0 ? 900 : win < 0 ? 400 : 600; this.bonus = bonus; this.gain(bonus); this.count('play'); if (win > 0) this.count('win'); }
+  end(win, boo, waves) { const bonus = waves !== undefined ? Math.min(3000, waves * 100) : boo ? 400 : win > 0 ? 900 : win < 0 ? 400 : 600; this.bonus = bonus; this.gain(bonus); this.count('play'); if (win > 0) this.count('win'); }
   sum() { return { xp: this.xp, bonus: this.bonus || 0, from: this.start, to: rankOf(this.f), guns: Object.values(this.g).map(o => ({ ...o, to: gunRank(gunOf(this.f, o.id)) })).sort((a, b) => b.xp - a.xp), camos: this.camos, opens: this.opens, orders: daily(this.f).filter(o => o.done && !this.orders.includes(o.q.id)) }; }
 }
 // Strangers have careers too.

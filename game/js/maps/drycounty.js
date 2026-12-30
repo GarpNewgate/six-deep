@@ -24,7 +24,6 @@ export default function () {
     for (const x of [-10.5, 0, 10.5]) b.light(x, .2, 5.8, '#ffcf8a', 5, { fix: 'dome' });
     b.crate(-1.6, -1.8, 1.1, { y: 3.2 }); b.crate(1.9, .8, 1.0, { y: 3.2, yaw: 20 }); b.prop('bed', -11.6, -1.9, { y: 3.2, tint: '#4f6f78' }); b.solid(-11.6, -1.9, 1.7, 2.1, 3.2, .44, 'carpet'); b.prop('bed', 11.6, -1.9, { y: 3.2, tint: '#4f6f78' }); b.solid(11.6, -1.9, 1.7, 2.1, 3.2, .44, 'carpet');
     b.stairs(-17.1, 4.05, 0, 5.6, 1.7, 3.2, { mat: 'metal', tint: teal, open: true }); b.stairs(17.1, 4.05, 180, 5.6, 1.7, 3.2, { mat: 'metal', tint: teal, open: true });
-    b.solid(-15.2, 4.05, 1.7, 1.5, 0, 1.6, 'concrete'); b.solid(15.2, 4.05, 1.7, 1.5, 0, 1.6, 'concrete');
   });
   b.prop('sign', -21.5, -14.5, { kind: 'motel', yaw: 90, h: 7 }); b.solid(-21.5, -14.5, .5, .5, 0, 7, 'metal');
   // parking lot
@@ -39,13 +38,13 @@ export default function () {
   });
   b.prop('sign', 5.9, 6.0, { kind: 'gas', yaw: 0, h: 6.2 }); b.solid(5.9, 6.0, .45, .45, 0, 6.2, 'metal');
   // canopy
-  b.at(13, 0, 0, () => { b.box(0, 0, 10, 8.4, 4.5, .55, { mat: 'panel', tint: '#d9d4c4' }); b.trim(0, 0, 10.2, 8.6, 4.68, .24, 'panel', red); for (const [x, z] of [[-3.4, -2.4], [-3.4, 2.4], [3.4, -2.4], [3.4, 2.4]]) b.box(x, z, .34, .34, 0, 4.5, { mat: 'metal', tint: '#c9c4b4' }); for (const z of [-2.4, 2.4]) { b.box(0, z, 5, 1, 0, .16, { mat: 'concrete' }); b.pump(-1.3, z); b.pump(1.4, z); } b.car(.4, 0, 4, '#88a0a5', { kind: 'sedan', wreck: true }); b.light(0, -2.4, 4.45, '#fff0cc', 5, { fix: 'tube' }); b.light(0, 2.4, 4.45, '#fff0cc', 5, { fix: 'tube' }); });
-  b.crate(19.8, -2.2, 1.2); b.crate(20, -.9, 1.0, { yaw: 12 }); b.crate(19.8, -2.1, .9, { y: 1.2, yaw: 30 }); b.sandbags(19.6, 4.2, 78, 2.6);
+  b.at(13, 0, 0, () => { b.box(0, 0, 10, 8.4, 4.5, .55, { mat: 'panel', tint: '#d9d4c4' }); b.trim(0, 0, 10.2, 8.6, 4.68, .24, 'panel', red); for (const [x, z] of [[-3.4, -2.4], [-3.4, 2.4], [3.4, -2.4], [3.4, 2.4]]) b.box(x, z, .34, .34, 0, 4.5, { mat: 'metal', tint: '#c9c4b4' }); for (const z of [-2.4, 2.4]) { b.box(0, z, 5, 1, 0, .16, { mat: 'concrete' }); b.pump(-1.3, z, .16); b.pump(1.4, z, .16); } b.car(.4, 0, 4, '#88a0a5', { kind: 'sedan', wreck: true }); b.light(0, -2.4, 4.45, '#fff0cc', 5, { fix: 'tube' }); b.light(0, 2.4, 4.45, '#fff0cc', 5, { fix: 'tube' }); });
+  b.crate(19.8, -2.2, 1.2); b.crate(20, -.9, 1.0, { yaw: 12 }); b.crate(19.8, -2.1, .9, { y: 1.2, yaw: 30 }); b.sandbags(20.2, 2.2, 78, 2.6);
   // car wash tunnel
   b.at(-14.6, .2, 0, () => { b.wall(-4, -2.7, 4, -2.7, 3.2, { mat: 'tile', tint: '#9fc0bd', open: [{ at: 4.6, w: 1.7, y0: 1, y1: 2.3 }] }); b.wall(-4, 2.7, 4, 2.7, 3.2, { mat: 'tile', tint: '#9fc0bd', open: [{ at: 3.2, w: 1.5 }] }); b.box(0, 0, 8.4, 5.9, 3.2, .3, { mat: 'tar' }); b.trim(4.12, 0, .2, 6, 2.7, .8, 'panel', teal); b.trim(-4.12, 0, .2, 6, 2.7, .8, 'panel', teal); b.patch(0, 0, 8, 5.2, 'concrete', { tint: '#93a09c', y: .015 }); b.prop('brush', -1.4, 1.95, {}); b.solid(-1.4, 1.95, .8, .8, 0, 2.3, 'carpet'); b.prop('brush', 1.3, -1.95, {}); b.solid(1.3, -1.95, .8, .8, 0, 2.3, 'carpet'); b.light(0, 0, 3.1, '#bfe8ff', 7, { fix: 'tube' }); });
   b.tank(-8.3, -4.2, 0, 2.8, .62, '#d8d6cc'); b.crate(-20.6, 3.6, 1.2); b.barrel(-21.6, 3.0, { tint: '#8d4a34' }); b.jersey(-22.6, -2.4, 84); b.rock(-22.5, -6.6, 1.8, 1.4, 1.2, 20);
   // ---- road ----
-  b.bus(-3.2, 10.6, 13, '#c9a33a'); b.car(8.6, 9, -24, '#4c6c86', { wreck: true }); b.car(-14.4, 9.4, 168, '#a9a49a', { kind: 'van' }); b.jersey(17.4, 11.8, 70); b.car(23.4, 10.8, 32, red, { kind: 'suv', wreck: true }); b.barrel(3.6, 12.6, { tint: '#8d4a34' }); b.barrel(3.0, 13.2, { tint: '#8d4a34' }); b.jersey(-21.4, 11.4, 80); b.sandbags(-9.2, 12.6, 6, 2.6);
+  b.bus(-3.2, 10.6, 13, '#c9a33a'); b.car(8.6, 9, -24, '#4c6c86', { wreck: true }); b.car(-14.4, 9.4, 168, '#a9a49a', { kind: 'van' }); b.jersey(17.4, 11.8, 70); b.car(23.4, 10.8, 32, red, { kind: 'suv', wreck: true }); b.barrel(3.6, 12.6, { tint: '#8d4a34' }); b.barrel(3.0, 13.2, { tint: '#8d4a34' }); b.jersey(-21.4, 11.4, 80); b.sandbags(-10.2, 13.3, 6, 2.6);
   // ---- diner ----
   b.at(-14.2, 17.7, 0, () => {
     b.shell(0, 0, 13, 6.8, 3.1, { mat: 'panel', tint: '#b9d0cc', trimTint: '#d9d9d2', trimMat: 'metal', floor: 'tile', floorTint: '#d9cfc0', n: [{ at: 2, w: 2.6, y0: 1, y1: 2.35 }, { at: 5.6, w: 1.5 }, { at: 9.4, w: 3.4, y0: 1, y1: 2.35 }], e: [{ at: 4.8, w: 1.5 }], w: [{ at: 1.9, w: 1.4 }], s: [{ at: 10.2, w: 1.3 }], parapet: .5, capTint: red });

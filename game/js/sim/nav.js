@@ -10,7 +10,7 @@ export class Nav {
   build(seeds) {
     const w = this.w; this.ox = w.minX + 3; this.oz = w.minZ + 3; this.nx = Math.round((w.maxX - 3 - this.ox) / CELLN); this.nz = Math.round((w.maxZ - 3 - this.oz) / CELLN);
     const X = [], Y = [], Z = [], cell = Array.from({ length: this.nx * this.nz }, () => []);
-    const blocked = (x, y, z, r, h) => { const n = w.gather(x, z, r); for (const b of n) if (b.y0 < y + h && w.topAt(b, x, z) > y + STEP && w.over(b, x, z, r)) return true; return false; };
+    const blocked = (x, y, z, r, h) => { const n = w.gather(x, z, r); for (const b of n) if (w.botAt(b, x, z, r) < y + h && w.topAt(b, x, z) > y + STEP && w.over(b, x, z, r)) return true; return false; };
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) {
       const x = this.ox + (i + .5) * CELLN, z = this.oz + (j + .5) * CELLN; if (x < this.ox + .3 || z < this.oz + .3) continue;
       const tops = [0]; for (const b of w.gather(x, z, .2)) if (w.over(b, x, z, .2)) tops.push(w.topAt(b, x, z));
@@ -58,6 +58,11 @@ export class Nav {
     for (let r = 0; r < 7; r++) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (const n of this.cell[v * this.nx + u]) { const dy = Math.abs(this.y[n] - y), d = Math.hypot(this.x[n] - x, this.z[n] - z) + dy * (dy > .9 ? 3 : 1); if (d < bd) { bd = d; best = n; } } } if (best >= 0 && bd < (r + 1) * CELLN + .4) break; }
     return best;
   }
+  // the nearest place on the grid that can really be walked to from here, not one behind a wall
+  nodeFrom(x, y, z) {
+    const i = clamp(Math.floor((x - this.ox) / CELLN), 0, this.nx - 1), j = clamp(Math.floor((z - this.oz) / CELLN), 0, this.nz - 1), c = []; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (const n of this.cell[v * this.nx + u]) if (this.y[n] < y + STEP + .1 && this.y[n] > y - 3) c.push([Math.hypot(this.x[n] - x, this.z[n] - z) + Math.abs(this.y[n] - y) * .8, n]); }
+    c.sort((a, b) => a[0] - b[0]); for (const [, n] of c) if (this.w.clear(x, y + .55, z, this.x[n], y + .55, this.z[n], SOLID)) return n; return this.nodeAt(x, y, z);
+  }
   // A* with optional per-tac-node danger and a personal seed that makes each bot favour different routes.
   path(from, to, danger = null, seed = 0, noise = 0, limit = 26000) {
     if (from < 0 || to < 0) return null; const { G, F, E, S, x, y, z, heap, hk, lo, to: T, co, ty, clr, tac, block } = this; const st = ++this.stamp; let hn = 0;
@@ -80,7 +85,7 @@ export class Nav {
   // Can someone walk straight from here to there without leaving the grid?
   straight(ax, ay, az, bx, by, bz) {
     const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .22); let y = ay;
-    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (const m of this.cell[j * this.nx + i]) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0) return false; y = this.y[ok]; }
+    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (const m of this.cell[j * this.nx + i]) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0) return false; y = this.y[ok]; if (this.clr[ok] === 0 && k < n && Math.abs(x - this.x[ok]) + Math.abs(z - this.z[ok]) > .12 && !this.w.free(x, y + STEP + .03, z, .3, 1.2)) return false; }
     return Math.abs(y - by) < .6;
   }
 
