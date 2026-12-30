@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.5';
+export const VERSION = '1.2.6';
 export const NOTES = [
+  { v: '1.2.6', title: 'Helping hand', date: 'December 2026', items: [
+    ['Generous aim assist', 'A new choice in Settings, under Aim, made for small sticks. It catches enemies from further off, keeps your sights on them as they move, and settles onto them while you aim. Auto aim snaps from wider too.'],
+    ['Comms', 'Nobody complains about what their kit cost any more. Nobody paid for it.'],
+  ] },
   { v: '1.2.5', title: 'He sees you', date: 'December 2026', items: [
     ['Boogeyman classes', 'Everyone, the killer included, now runs the same set class: Fleet and Marathon. Faster, and nobody runs out of breath.'],
     ['Nobody looks away', 'Bots notice the killer when he is close or coming at them, and run. The killer spots people sooner, goes for whoever is easiest to catch, and gives up on a chase that is going nowhere.'],

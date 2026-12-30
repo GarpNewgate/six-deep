@@ -31,7 +31,7 @@ start: Comms check. Sectors are assigned. Do not be a hero. | Listen up. Noise d
 contact: Contact, front, one times rifleman. | Eyes on. Two mikes out. Actually he's right there. | Hostile, two o'clock, danger close. | Movement. Hold. Hold. I said hold!
 kill: Good effect on target. | Tango down. Moving. | Hostile is KIA. Two to the chest, one to the ego. | Dropped him. Muscle memory.
 multi: Multiple EKIA. Clean room. | That's a stack. That's a whole #7 stack. | Two down. Textbook. I wrote the textbook.
-down: I'm down. Continue mission. | Negative. That was a lucky shot. | #4! My kit cost four grand! | They had thermals. They must have had thermals.
+down: I'm down. Continue mission. | Negative. That was a lucky shot. | They had thermals. They must have had thermals.
 mandown: We have a casualty. Do not stop moving. | Man down. He was out of his sector. | That's why we slice the pie, people.
 hurt: I'm hit. Tourniquet. Tourniquet! | Taking effective fire! | Plates caught it. Plates did not catch it.
 reload: Mag change! | Tactical reload. Retaining the mag. | Black on ammo, reloading.
