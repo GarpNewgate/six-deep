@@ -63,6 +63,7 @@ export const WEAPONS = {
   tac12: G('TAC 12', 'Shotgun', 2, [20, 5], [6, 16], 200, [1.8, .6, -.1], 'Semi auto with a tight pattern.', { mag: 8, spare: 40, adsCone: 2, hip: [3, 3.4], reload: [3, 3.5] }),
 
   m9: G('M9A1', 'Sidearm', 0, [34, 20], [10, 21], 480, [.7, .25, 0], 'Quick to draw, quick to shoot.', { mag: 15, spare: 45 }),
+  m1911: G('M1911', 'Sidearm', 0, [46, 28], [12, 26], 420, [1, .25, .04], 'The VIP\'s own pistol.', { mag: 8, spare: 48, hidden: true, snd: 'p226' }),
   p226: G('P226', 'Sidearm', 1, [40, 24], [11, 23], 400, [.95, .28, .04], 'Hits harder than it looks.', { mag: 12, spare: 48 }),
   grach: G('MP-443 Grach', 'Sidearm', 1, [32, 19], [10, 21], 555, [.6, .3, -.05], 'Fast trigger, deep magazine.', { mag: 17, spare: 51 }),
   mag44: G('.44 Magnum', 'Sidearm', 2, [60, 36], [12, 24], 190, [2.4, .5, .1], 'Two hits, or one to the head.', { mag: 6, spare: 24, reload: [2.3, 2.6], ads: .2, move: 1, settle: 6, hip: [2.6, 3.8], pen: .5, headMul: 1.7 }),
@@ -170,7 +171,7 @@ export const STREAKS = {
   strike: { name: 'Strike run', desc: 'Pick a spot. Two jets do the rest.' },
   helo: { name: 'Gunship', desc: 'An attack helicopter circles for 40 seconds.' },
   jammer: { name: 'Jammer', desc: 'Kills the enemy radar for 30 seconds.' },
-  vests: { name: 'Plate drop', desc: 'Everyone alive in your squad gets extra armor.' },
+  mic: { name: 'Field mic', desc: 'Listens around itself and shows on your radar who is near.' }, vests: { name: 'Plate drop', desc: 'Everyone alive in your squad gets extra armor.' },
   sweep: { name: 'Overwatch', desc: 'Live enemy positions and facing for 20 seconds.' },
   perk: { name: 'Bonus perk', desc: '' }, allperks: { name: 'All perks', desc: '' },
 };
@@ -239,7 +240,7 @@ export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);
   if (lo.primary === 'longhorn2') { lo.primary = 'longhorn'; lo.a2 = true; } if (!WEAPONS[lo.primary] || WEAPONS[lo.primary].side) lo.primary = 'sc2010';
-  if (lo.secondary && (!WEAPONS[lo.secondary] || lo.secondary === 'blade' || lo.secondary === 'hands')) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
+  if (lo.secondary && (!WEAPONS[lo.secondary] || WEAPONS[lo.secondary].hidden)) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
   if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical]) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
   const trim = (list, w, n) => { const used = {}, out = []; for (const a of list || []) if (w && fits(a, w) && !used[ATTACHMENTS[a].slot] && out.length < n) { used[ATTACHMENTS[a].slot] = 1; out.push(a); } return out; };
   lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black'; lo.gcamo2 = GUNCAMOS[lo.gcamo2] ? lo.gcamo2 : lo.gcamo;

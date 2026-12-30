@@ -46,7 +46,7 @@ const S = {
   saa: { rec: [-.05, .06, .034, -.03], pistol: null, sh: .05, own: 'saa', side: 1 },
   dbarrel: { rec: [-.06, .07, .022, -.034], hg: null, bar: [.6, .0125], st: 'wood', mag: null, sh: .031, wood: 1, dbl: 1 },
   tac12: { rec: [-.13, .19, .04, -.036], hg: [.19, .4, .026, -.05, .05], bar: [.56, .015], tube: .5, st: 'm4b', mag: null, sh: .072, vent: 1 },
-  m9: { pistol: [.13, .032, .1], sh: .036 }, p226: { pistol: [.115, .034, .098], sh: .038, tan: 0 }, grach: { pistol: [.12, .033, .1], sh: .037, poly: 1 }, mag44: { revolver: 1, sh: .05 }, pdw: { pistol: [.12, .036, .1], sh: .044, long: 1 },
+  m9: { pistol: [.13, .032, .1], sh: .036 }, m1911: { pistol: [.128, .03, .1], sh: .038, tan: 0 }, p226: { pistol: [.115, .034, .098], sh: .038, tan: 0 }, grach: { pistol: [.12, .033, .1], sh: .037, poly: 1 }, mag44: { revolver: 1, sh: .05 }, pdw: { pistol: [.12, .036, .1], sh: .044, long: 1 },
   kastet: { launcher: 1, sh: .06 }, mk32: { launcher: 2, sh: .1 }, panzer: { launcher: 3, sh: .11 },
 };
 const col = (o, s, gc) => { const c = { body: '#4a4e53', dark: '#36393d', metal: '#64696e', steel: '#a4a9ad', wood: '#a06c40', rub: '#26282a' }; if (s.tan) { c.body = '#8c7a5b'; c.dark = '#6e6049'; } if (s.olive) { c.body = '#5a6246'; c.dark = '#464c37'; } if (gc && gc.c) { c.body = gc.c[0]; c.dark = gc.c[1]; if (gc.lvl > 1) c.wood = gc.c[1]; } return c; };

@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.3.3';
+export const VERSION = '1.3.4';
 export const NOTES = [
+  { v: '1.3.4', title: 'VIP Escort', date: 'December 2026', items: [
+    ['VIP Escort', 'New mode. One attacker is the VIP. Get them to A or B and stay there, or wipe the other squad out. Defenders have to stop them. Sides swap every round, first to four.'],
+    ['The VIP', 'Everyone picked as the VIP gets the same class: a silenced M1911 with a red dot, laser and fast mags, two frags, two smokes, a field mic and a satcom.'],
+    ['Down, not out', 'Anyone can be picked back up for 25 seconds, unless the enemy shoots or blows up the body first. No killstreaks in this mode.'],
+    ['Not your job?', 'Turn off "Willing to be the VIP" in Settings, Game, or in the pause menu, and somebody else gets picked. It works online too.'],
+    ['Playlist', 'Players with an older save have to tick VIP Escort in the mode checklist to get it in Find Match.'],
+  ] },
   { v: '1.3.3', title: 'Aim and reload', date: 'December 2026', items: [
     ['Auto aim', 'It no longer locks onto people behind cars, walls or anything else in the way of the bullet, or onto a sliver of someone around a corner. The same goes for aim assist.'],
     ['Single Action Army', 'It has a real reload now: dump the empties, then feed six rounds in one by one. The cylinder turns with every shot.'],

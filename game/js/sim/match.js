@@ -83,7 +83,8 @@ export class Match {
       let dog = null; for (const o of this.dogs) if (o.team !== s.team && o.hp > 0) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .5, o.z, .42); if (t >= 0 && t < vt) { dog = o; v = null; vt = t; } }
       let it = null; for (const o of this.items) if ((o.kind === 'mine' || o.kind === 'sensor') && o.team !== s.team && o.stuck) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .08, o.z, .2); if (t >= 0 && t < vt) { it = o; v = null; dog = null; vt = t; } }
       for (const o of this.helos) if (o.team !== s.team && o.hp > 0) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y, o.z, 2.2); if (t >= 0 && t < vt) { this.hitHelo(o, s, g.dmg[0] * (g.pellets ? .4 : 1)); this.ev('trace', s, vt + gone, yaw, pitch); return; } }
-      const D = gone + vt;
+      let tg = null; if (this.mode.finish) for (const o of this.tags) if (o.body && o.team !== s.team && this.time - o.t > .8) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .25, o.z, .42); if (t >= 0 && t < vt) { tg = o; v = dog = it = null; vt = t; } }
+      const D = gone + vt; if (tg) { this.hitBody(tg, s, lerp(g.dmg[0], g.dmg[1], .3) * (g.cls === 'Sniper' || g.pellets ? 1 : SOFT)); this.ev('trace', s, D, yaw, pitch); return; }
       if (v) { const k = clamp((D - g.range[0]) / (g.range[1] - g.range[0]), 0, 1); let d = lerp(g.dmg[0], g.dmg[1], k) * mul * (g.cls === 'Sniper' || g.pellets ? 1 : SOFT) * (part === 'head' ? (g.pellets ? 1 : g.headMul || 1.4) : part === 'chest' ? (g.chestMul || 1) : g.cls === 'Sniper' ? .85 : .95); s.st.hits++; this.damage(v, s, d, 'gun', { part, dist: D, wall: mul < 1, g, dx, dz, x: ox + dx * vt, y: oy + dy * vt, z: oz + dz * vt }); this.ev('trace', s, D, yaw, pitch); return; }
       if (dog) { this.hitDog(dog, s, lerp(g.dmg[0], g.dmg[1], .3)); this.ev('trace', s, D, yaw, pitch); return; }
       if (it) { this.hitItem(it, s); this.ev('trace', s, D, yaw, pitch); return; }
@@ -97,6 +98,8 @@ export class Match {
 
   hitHelo(o, s, d) { o.hp -= d; this.ev('hit', s, o, 'helo'); if (o.hp <= 0) { this.award(s, 300, 'Gunship down'); this.ev('helodown', o, s); this.say(s.team, 'helodown'); } }
   hitDog(o, s, d, quiet) { o.hp -= d; o.hurtBy = s; if (!quiet) this.ev('hit', s, o, 'dog'); if (o.hp <= 0) { this.award(s, 100, 'Dog down'); this.ev('dogdown', o); } }
+  // somebody who is down can be finished off, so nobody picks them up
+  hitBody(g, s, d) { if (!this.tags.includes(g)) return; g.hp = (g.hp ?? 100) - d; this.ev('hit', s, g, 'body'); if (g.hp <= 0) { this.tags.splice(this.tags.indexOf(g), 1); this.award(s, 50, 'Finished'); this.ev('tag', s, g, 1); } }
   hitItem(o, s) { if (o.dead) return; o.dead = true; if (o.kind === 'mine') this.explode('mine', o.x, o.y + .2, o.z, s); this.award(s, 25, 'Equipment destroyed'); }
 
   // ---------- damage ----------
@@ -185,6 +188,7 @@ export class Match {
       if (!s.alive) continue; const cy = s.y + s.eye * .6, d = Math.hypot(s.x - x, cy - y, s.z - z); if (d > R) continue; if (owner && s.team === owner.team && s !== owner) continue; if (kind === 'redline' && s === owner) continue;
       const a = this.world.clear(x, y + .15, z, s.x, cy, s.z, BULLET), b = this.world.clear(x, y + .15, z, s.x, s.eyeY, s.z, BULLET); if (!a && !b) continue; let k = d < 1.6 ? 1 : 1 - (d - 1.6) / (R - 1.6) * .82; if (!a || !b) k *= .6; const l = Math.max(.3, d); this.damage(s, owner, dmg * k * (s === owner ? .8 : 1), kind, { dx: (s.x - x) / l, dz: (s.z - z) / l, x: s.x, y: cy, z: s.z });
     }
+    if (this.mode.finish && owner) for (const g of this.tags.slice()) if (g.body && g.team !== owner.team && this.time - g.t > .8 && Math.hypot(g.x - x, g.y - y, g.z - z) < R * .7) this.hitBody(g, owner, dmg);
     for (const d of this.dogs) if (Math.hypot(d.x - x, d.y - y, d.z - z) < R * .7 && (!owner || d.team !== owner.team)) d.hp = 0; for (const o of this.items) if ((o.kind === 'mine' || o.kind === 'sensor') && o.stuck && !o.dead && Math.hypot(o.x - x, o.y - y, o.z - z) < R * .6 && (!owner || o.team !== owner.team)) o.dead = true;
   }
   blind(kind, o) {
@@ -194,7 +198,7 @@ export class Match {
   }
 
   // ---------- streaks ----------
-  streakTick(s, kill) { if (this.mode.bonus) return;
+  streakTick(s, kill) { if (this.mode.bonus || this.mode.noStreaks) return;
     const P = PACKAGES[s.lo.pack]; const hl = s.perks.has('hardline') ? 1 : 0; let n;
     if (s.lo.pack === 'support') { n = ++s.supportCount; } else { if (!kill) return; n = s.life; }
     for (const [k, c] of P.streaks) if (n === Math.max(1, c - hl)) { if (k === 'perk') { const p = s.streakPerk(); if (p) this.ev('perk', s, p); } else if (k === 'allperks') { while (s.streakPerk()); this.ev('perk', s, 'all'); this.say(s.team, 'allperks'); } else { s.ready.push(k); this.ev('streak', s, k); } }
@@ -204,6 +208,7 @@ export class Match {
     const k = s.ready[idx]; if (!k || !s.alive || this.frozen) return false; const now = this.time, t = s.team, r = this.radar[t];
     if (k === 'strike' && !at) return 'aim'; if (k === 'helo' && this.helos.length) return false; if (k === 'dog' && this.dogs.some(d => d.owner === s)) return false; s.ready.splice(idx, 1);
     if (k === 'satcom') { r.satcom = Math.max(now, r.satcom) + 25; r.next = now; } if (k === 'sweep') r.sweep = now + 20; if (k === 'jammer') this.radar[1 - t].jam = now + 30; if (k === 'vests') for (const q of this.soldiers) if (q.team === t && q.alive) { q.armor = 75; this.ev('armor', q); }
+    if (k === 'mic') { const o = this.mkItem(s, 'sensor', s.x - Math.sin(s.yaw) * .5, s.y + .06, s.z - Math.cos(s.yaw) * .5, 0, 0, 0, 80); Object.assign(o, { stuck: true, landed: true, nx: 0, ny: 1, nz: 0 }); this.items.push(o); this.ev('stick', o, null); }
     if (k === 'dog') this.dogs.push(new Dog(this, s)); if (k === 'helo') this.helos.push({ team: t, owner: s, t: 0, a: this.rng.next() * 6.28, hp: 950, x: 0, y: 40, z: 0, yaw: 0, fire: 0, tgt: null, look: 0 }); if (k === 'strike') { const yaw = this.rng.next() * 6.28; this.strikes.push({ team: t, owner: s, x: at.x, z: at.z, yaw, t: 0, n: 0 }); this.ev('jet', at.x, at.z, yaw); }
     this.award(s, 50, STREAKS[k].name); this.ev('called', s, k); this.say(t, 'our_' + k); this.say(1 - t, 'their_' + k); return true;
   }

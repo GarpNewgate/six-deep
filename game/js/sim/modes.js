@@ -19,7 +19,7 @@ const rounds = {
     if (m.rs === 'live') { const n = this.alive(m); for (const t of [0, 1]) if (n[t] === 1 && v.team === t) { const s = m.soldiers.find(q => q.alive && q.team === t); m.say(t, 'lastalive'); m.ev('lastalive', s, n[1 - t]); } }
   },
   step(m, dt) {
-    if (m.rs === 'over') { if (m.time > m.nextRound && !m.over) { m.round++; if (m.round % 2 === 1) m.attack ^= 1; this.reset(m); m.resetRound(); } return; } for (const s of m.soldiers) s.planting = false;
+    if (m.rs === 'over') { if (m.time > m.nextRound && !m.over) { m.round++; if (this.swap || m.round % 2 === 1) m.attack ^= 1; this.reset(m); m.resetRound(); } return; } for (const s of m.soldiers) s.planting = false;
     if (this.rescue === 'tags') tags(m, (s, g) => { if (s.team === g.team) { m.award(s, 100, 'Rescue'); m.ev('tag', s, g, 0); m.revive(g.owner); } else { m.award(s, 50, 'Tags taken'); m.ev('tag', s, g, 1); } s.st.tags++; });
     else if (this.rescue === 'revive') for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i], s = m.soldiers.find(q => q.alive && q.team === g.team && q.in.use && !q.planting && Math.abs(q.y - g.y) < 1.4 && dist2(q.x, q.z, g.x, g.z) < 1.9); if (!s) { g.prog = Math.max(0, g.prog - dt * .5); continue; } s.planting = true; s.reviving = g; g.prog += dt / 2.2; if (g.prog >= 1) { m.tags.splice(i, 1); m.award(s, 100, 'Revive'); s.st.tags++; m.ev('tag', s, g, 0); m.revive(g.owner, g); } }
     for (const s of m.soldiers) if (!s.planting) s.reviving = null; this.live(m, dt);
@@ -44,6 +44,7 @@ const bombs = {
     else for (const s of m.sites) out.push({ kind: 'def', id: s.id, x: s.x, y: s.y, z: s.z, r: 10, w: .85, slots: 3, ref: s }); return out;
   },
 };
+export const VIPKIT = () => ({ primary: 'm1911', att: ['reddot', 'suppressor', 'laser', 'fastmag'], secondary: null, att2: [], lethal: 'frag', tactical: 'smoke', wild: ['danger', 'tactician'], perks: [], pack: 'support', gcamo: 'black', gcamo2: 'black' });
 export const MODES = {
   tdm: { ...base, id: 'tdm', name: 'Team Deathmatch', short: 'TDM', limit: 100, time: 600, delay: 2.6, brief: 'First squad to the kill limit wins.', onKill(m, v, a) { if (a && a.team !== v.team) m.addScore(a.team, 1); else if (!a) { /* own goal costs nothing */ } } },
 
@@ -108,6 +109,31 @@ export const MODES = {
     },
   },
 
+  // One attacker is the VIP and has to walk out alive. Downed people can be picked up, but the VIP bleeds out.
+  vip: {
+    ...rounds, id: 'vip', name: 'VIP Escort', short: 'VIP', rescue: 'revive', brief: 'Get your VIP to one of two extraction points, or stop theirs. The VIP only has a pistol. No respawns and no streaks. Pick downed teammates back up before somebody finishes them.', secs: 150, HOLD: 4, BLEED: 25, swap: true, finish: true, noStreaks: true,
+    setupRound(m) {
+      m.bomb = null; m.sites = m.map.sites.map(s => ({ ...s, tac: m.nav.tacAt(s.x, s.y, s.z) })); m.siteBias = m.rng.next(); const old = m.vip?.who; if (old) { old.locked = false; old.nextLo = old.nextLo || old.ownLo; old.ownLo = null; old.ready.length = 0; }
+      const all = m.soldiers.filter(s => s.team === m.attack), ok = all.filter(s => s.bot || !s.def.novip), T = ok.length ? ok : all, n = Math.min(...T.map(s => s.vips || 0)), who = m.rng.pick(T.filter(s => (s.vips || 0) === n)); who.vips = n + 1; who.ownLo = who.nextLo || who.lo; who.nextLo = null; who.setLoadout(VIPKIT()); who.locked = true; m.vip = { who, prog: 0, at: -1, hot: false, bleed: 0, gave: false };
+    },
+    live(m, dt) {
+      const V = m.vip, w = V.who, A = m.attack, D = 1 - A, al = this.alive(m); if (!V.gave) { V.gave = true; w.ready.push('mic', 'satcom'); m.ev('streak', w, 'satcom'); m.ev('vip', w, 'go'); }
+      for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i]; g.bleed ??= this.BLEED; if (!m.soldiers.some(s => s.alive && s.reviving === g) && (g.bleed -= dt) <= 0) { m.tags.splice(i, 1); m.ev('out', g.owner); } }
+      if (!w.alive) { const g = m.tags.find(t => t.owner === w); V.prog = 0; V.at = -1; if (!V.down) { V.down = true; m.say(A, 'vipdown'); m.say(D, 'theirvipdown'); m.ev('vip', w, 'down'); } V.bleed = g?.bleed || 0; if (!al[A] || !g) return this.end(m, D, 'VIP eliminated'); } else V.down = false;
+      if (!al[D]) return this.end(m, A, 'Enemy squad wiped out');
+      if (w.alive) { const i = m.sites.findIndex(q => dist2(q.x, q.z, w.x, w.z) < 3 && Math.abs(q.y - w.y) < 2), q = m.sites[i]; if (i < 0) { V.prog = Math.max(0, V.prog - dt / this.HOLD); if (!V.prog) V.at = -1; V.hot = false; } else { if (V.at !== i) { V.at = i; V.prog = 0; if (m.time > (V.saidT || 0)) { V.saidT = m.time + 8; m.say(A, 'vipout'); m.say(D, 'theirvipout'); } } V.hot = m.soldiers.some(s => s.alive && s.team === D && dist2(q.x, q.z, s.x, s.z) < 3 && Math.abs(q.y - s.y) < 2); if (!V.hot) V.prog += dt / this.HOLD; if (V.prog >= 1) { m.award(w, 300, 'Extracted'); w.st.caps++; for (const s of m.soldiers) if (s.alive && s.team === A && s !== w && dist2(s.x, s.z, w.x, w.z) < 14) m.award(s, 100, 'Escort'); return this.end(m, A, 'VIP extracted'); } } }
+      if (m.time > m.roundEnd && !(V.at >= 0 && w.alive && !V.hot)) this.end(m, D, 'Time ran out');
+    },
+    // where the VIP is headed: whichever way the person is going, else the way that looks quieter
+    out(m) { const w = m.vip.who, S = m.sites, d = q => dist2(q.x, q.z, w.x, w.z); if (w.human || w.net || d(S[0]) < 12 || d(S[1]) < 12) return d(S[0]) < d(S[1]) ? S[0] : S[1]; if (m.time > (m.vip.pickT || 0)) { m.vip.pickT = m.time + 9; const D = m.intel[m.attack].danger, v = S.map((q, i) => (D[q.tac] || 0) * 1.4 + d(q) / 40 + (i === (m.siteBias < .5 ? 0 : 1) ? 0 : .35)); m.vip.to = v[0] < v[1] ? 0 : 1; } return S[m.vip.to]; },
+    objectives(m, t) {
+      const out = this.fallen(m, t), V = m.vip; if (m.rs !== 'live') return out; const w = V.who; for (const o of out) if (o.ref.owner === w) { o.w = 3.5; o.slots = 2; }
+      if (t === m.attack) { if (!w.alive) { const g = m.tags.find(q => q.owner === w); if (g) out.push({ kind: 'escort', x: g.x, y: g.y, z: g.z, r: 8, w: 1.6, slots: 4, ref: g }); return out; } const q = this.out(m); out.push({ kind: 'extract', x: q.x, y: q.y, z: q.z, r: 1.6, w: 1.4, slots: 1, only: w, ref: q }); out.push({ kind: 'escort', x: w.x, y: w.y, z: w.z, r: 7, w: 1.25, slots: 3, ref: w }); out.push({ kind: 'escort', x: q.x, y: q.y, z: q.z, r: 9, w: 1, slots: 2, ref: q }); }
+      else { const g = !w.alive && m.tags.find(q => q.owner === w); if (g) out.push({ kind: 'def', id: 'vip', x: g.x, y: g.y, z: g.z, r: 11, w: 1.4, slots: 4, ref: g }); m.sites.forEach((s, i) => out.push({ kind: V.at === i ? 'escort' : 'def', id: s.id, x: s.x, y: s.y, z: s.z, r: V.at === i ? 2.5 : 11, w: V.at === i ? 2.4 : .9, slots: V.at === i ? 5 : 3, ref: s })); }
+      return out;
+    },
+  },
+
   // Straight elimination. If both squads sit still, a flag opens in the middle.
   lts: {
     ...rounds, id: 'lts', name: 'Last Squad', short: 'LST', brief: 'One life, no objective. Wipe them out. A flag opens mid map if the clock runs low.', secs: 75,
@@ -147,5 +173,5 @@ function tags(m, take) {
   for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i]; if (m.time - g.t > (m.mode.rounds ? 999 : 45)) { m.tags.splice(i, 1); continue; } if (m.time - g.t < .4) continue; for (const s of m.soldiers) if (s.alive && Math.abs(s.y - g.y) < 1.5 && dist2(s.x, s.z, g.x, g.z) < 1.15) { m.tags.splice(i, 1); take(s, g); break; } }
 }
 // Checklist order for matchmaking: one life modes first, and ticked by default.
-export const PLAYLIST = ['sd', 'sr', 'cyber', 'lts', 'tdm', 'dom', 'kc', 'redline'];
-export const DEFAULT_MODES = ['sd', 'sr', 'cyber', 'lts'];
+export const PLAYLIST = ['sd', 'sr', 'cyber', 'vip', 'lts', 'tdm', 'dom', 'kc', 'redline'];
+export const DEFAULT_MODES = ['sd', 'sr', 'cyber', 'vip', 'lts'];

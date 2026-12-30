@@ -233,6 +233,33 @@ sd: Search and Destroy.
 sr: Search and Rescue.
 cyber: Cyber Attack.
 lts: Last Squad.
+vip: V I P Escort.
+vipyou: You are the V I P. Get to extraction. | You're the V I P. Stay behind your squad.
+vipdown: Our V I P is down. Get them up. | V I P down. Move.
+theirvipdown: Their V I P is down. Hold that body. | Enemy V I P down. Finish it.
+vipout: V I P at extraction. Hold them off.
+theirvipout: Their V I P is at extraction. Stop them.
+our_crate: Care package inbound.
+their_crate: Enemy care package inbound.
+our_car: R C car on the move.
+their_car: Enemy R C car. Watch your feet.
+our_missile: Friendly missile inbound.
+their_missile: Enemy missile. Get inside.
+our_sentry: Sentry gun online.
+their_sentry: Enemy sentry gun online.
+our_sam: Air defense online.
+their_sam: Enemy air defense online.
+our_napalm: Napalm inbound. Burn it.
+their_napalm: Enemy napalm. Get clear.
+our_dogs: Dogs released.
+their_dogs: Enemy dogs. Watch your back.
+our_gunner: Friendly chopper gunner on station.
+their_gunner: Enemy chopper gunner. Take cover.
+our_emp: E M P away. They're blind.
+their_emp: Enemy E M P. Electronics are down.
+our_nuke: Tactical nuke inbound. It's over.
+their_nuke: Enemy tactical nuke. It's over.
+sentrydown: Sentry destroyed.
 tdm: Team Deathmatch.
 dom: Domination.
 kc: Kill Confirmed.

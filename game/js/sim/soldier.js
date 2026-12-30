@@ -19,6 +19,7 @@ export class Soldier {
     this.setLoadout(def.loadout);
   }
   setLoadout(lo) {
+    if (this.locked) { this.ownLo = lo; return; } // the VIP keeps the VIP's kit, a new class waits for the next round
     this.lo = lo; this.basePerks = new Set(lo.perks); this.resetGuns();
   }
   resetGuns() {

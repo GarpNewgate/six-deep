@@ -1,6 +1,6 @@
 // A friend's side of a match. Our own soldier runs right here, so it feels like solo. Everyone else is drawn from what the host sends, a moment behind.
 import { HZ, packS, dec, PART, Track, Clock } from './wire.js'; import { Match } from '../sim/match.js'; import { loadout, kit, scrub, int, num, words, own } from './gate.js'; import { STREAKS, WEAPONS, PERKS } from '../sim/data.js'; import { damp, wrap, dist2 } from '../sim/util.js'; import { OWN, impactAt } from './host.js';
-const KNOWN = new Set(['shot', 'trace', 'step', 'jump', 'land', 'slide', 'mantle', 'stance', 'reload', 'swap', 'alt', 'melee', 'windup', 'throw', 'stab', 'scrape', 'contact', 'chat', 'called', 'say', 'boom', 'bounce', 'stick', 'trip', 'sensor', 'smoke', 'jet', 'heloshot', 'helodown', 'helogone', 'bark', 'growl', 'bite', 'round', 'newround', 'over', 'lastalive', 'overtime', 'last', 'pulse', 'medal', 'bomb', 'red', 'flag', 'tag', 'who']);
+const KNOWN = new Set(['shot', 'trace', 'step', 'jump', 'land', 'slide', 'mantle', 'stance', 'reload', 'swap', 'alt', 'melee', 'windup', 'throw', 'stab', 'scrape', 'contact', 'chat', 'called', 'say', 'boom', 'bounce', 'stick', 'trip', 'sensor', 'smoke', 'jet', 'heloshot', 'helodown', 'helogone', 'bark', 'growl', 'bite', 'round', 'newround', 'over', 'lastalive', 'overtime', 'last', 'pulse', 'medal', 'bomb', 'red', 'flag', 'tag', 'who', 'vip', 'out']);
 const MINE = new Set(['spawn', 'kill', 'hit', 'score', 'medal', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'lo', 'revive']);
 
 export class GuestMatch extends Match {
@@ -13,13 +13,13 @@ export class GuestMatch extends Match {
     this.events.push({ type: 'hit', a: h, b: v, c: o.part || kind, d: { d, x: o.x, y: o.y, z: o.z, dead, wall: o.wall }, t: this.time }); this.out.push(['hit', v.id, r(d), { part: o.part, kind, dist: r(o.dist), wall: o.wall ? 1 : undefined, gun: o.g?.id, dx: r(o.dx), dz: r(o.dz), x: r(o.x), y: r(o.y), z: r(o.z) }]);
   }
   hitHelo(o, s, d) { if (s !== this.human) return; this.events.push({ type: 'hit', a: s, b: o, c: 'helo', t: this.time }); this.out.push(['thing', o.nid, 'helo', Math.round(d)]); }
-  hitDog(o, s, d) { if (s !== this.human) return; this.events.push({ type: 'hit', a: s, b: o, c: 'dog', t: this.time }); this.out.push(['thing', o.nid, 'dog', Math.round(d)]); } hitItem(o, s) { if (s === this.human) this.out.push(['thing', o.nid, 'item']); }
+  hitDog(o, s, d) { if (s !== this.human) return; this.events.push({ type: 'hit', a: s, b: o, c: 'dog', t: this.time }); this.out.push(['thing', o.nid, 'dog', Math.round(d)]); } hitBody(g, s, d) { if (s !== this.human) return; this.events.push({ type: 'hit', a: s, b: g, c: 'body', t: this.time }); this.out.push(['body', g.owner.id, Math.round(d)]); } duty(no) { this.out.push(['duty', no ? 1 : 0]); } hitItem(o, s) { if (s === this.human) this.out.push(['thing', o.nid, 'item']); }
   mkItem(s, kind, ...v) { return { kind, v }; }
   throwItem(s, kind, held, cook) { this.lob(() => super.throwItem(s, kind, held, cook)); } launch(s, g) { this.lob(() => super.launch(s, g)); }
   lob(f) { const I = this.items; this.items = []; f(); const r = v => Math.round(v * 1000) / 1000; for (const o of this.items) this.out.push(['throw', o.kind, o.v.map(r)]); this.items = I; }
   order(s, o) { this.orders[s.team] = { ...o, by: s }; this.out.push(['order', o]); }
   useStreak(s, i = s.ready.length - 1, at) { const k = s.ready[i]; if (!k || !s.alive || this.frozen) return false; if (k === 'strike' && !at) return 'aim'; if (k === 'helo' && this.helos.length || k === 'dog' && this.dogs.some(d => d.owner === s)) return false; s.ready.splice(i, 1); this.out.push(['streak', k, at && { x: at.x, z: at.z }]); return true; }
-  newClass(lo) { lo = loadout(lo); this.human.nextLo = null; if (this.frozen && this.human.alive) this.human.setLoadout(lo); this.out.push(['class', lo]); }
+  newClass(lo) { lo = loadout(lo); this.human.nextLo = null; if (this.frozen && this.human.alive && this.vip?.who !== this.human) this.human.setLoadout(lo); this.out.push(['class', lo]); }
 
   // ---- from the host ----
   sync(o) { // the whole state: at the start, and again after a dropped connection
@@ -46,7 +46,7 @@ export class GuestMatch extends Match {
       case 'pickup': if (b === 'knife') a.nLethal++; else if (b === 'ammo') for (const G of a.guns) G.spare = Math.min(G.g.spare, G.spare + G.g.mag); break;
       case 'reload': a.reloadEmpty = !!a.g && a.gun.mag === 0; a.reloadLen = a.reloadT = a.g.reload[0]; break; case 'swap': a.raiseT = a.g.swap; a.reloadT = 0; break; case 'alt': a.raiseT = .85; break; case 'melee': a.meleeT = .68; a.reloadT = 0; break; case 'windup': a.throwing = { kind: b, t: 0, cook: 0 }; break; case 'throw': a.throwing = null; break;
       case 'shot': a.lastShotT = now; break; case 'trace': { const cp = Math.cos(e.d), i = impactAt(this, a.x, a.eyeY, a.z, -Math.sin(e.c) * cp, Math.sin(e.d), -Math.cos(e.c) * cp, b); if (i) this.events.push({ type: 'impact', a: i, b: a, t: now }); break; }
-      case 'spawnall': break;
+      case 'spawnall': break; case 'vip': if (b !== 'go' && b !== 'down') return; break;
     } this.events.push(e);
   }
   step(dt) {
