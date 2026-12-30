@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.3.1';
+export const VERSION = '1.3.2';
 export const NOTES = [
+  { v: '1.3.2', title: 'Party up', date: 'December 2026', items: [
+    ['Party', 'Online, Party gives you a lobby and a code. Your friends join, you press Find Match, and the whole party searches and goes in together on the same side, against a squad of bots.'],
+    ['Stay together', 'After a match everyone comes back to the party. Friends who join late drop into the running match.'],
+    ['Invite link', 'On the website, copy a link that takes your friends straight into the party.'],
+    ['Private Match', 'Still there for picking the map, the mode and the sides yourself. Public matches with strangers are gone.'],
+    ['Old versions', 'If someone cannot join because of their version, the game now says who has to update.'],
+  ] },
   { v: '1.3.1', title: 'Your squad, your way', date: 'December 2026', items: [
     ['Five classes each', 'Every soldier in your squad now has five classes of their own. Switch with LB and RB on the class screen. In a match, Change Class shows only the five that belong to the soldier you play as.'],
     ['Third person', 'Hold right on the D-pad in a match, or press T. The crosshair always sits exactly where the bullet will land. Real scopes still go to first person. Settings, Game has more.'],
