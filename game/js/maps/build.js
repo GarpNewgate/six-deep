@@ -103,7 +103,7 @@ export class Builder {
     this.bounds(); const ex = []; // bullets follow the shape you see; the plain boxes keep doing the walking
     for (const p of this.props) { if (!FITS(p)) continue; const f = fit(p), c = Math.cos(p.yaw), s = Math.sin(p.yaw); let mat = null; for (const q of this.cols) { if (q.vis !== false || !(q.flags & BULLET)) continue; const dx = q.x - p.x, dz = q.z - p.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (lx > f.lo[0] - .15 && lx < f.hi[0] + .15 && lz > f.lo[2] - .15 && lz < f.hi[2] + .15 && q.y0 > p.y + f.lo[1] - .2 && q.y1 < p.y + f.hi[1] + .35) { q.flags &= ~BULLET; mat ||= q.mat; } }
       const own = p.own; for (const b of f.b) ex.push({ x: p.x + b[0] * c + b[2] * s, z: p.z - b[0] * s + b[2] * c, hx: b[3], hz: b[5], y0: p.y + b[1] - b[4], y1: p.y + b[1] + b[4], yaw: p.yaw, mat: mat || 'metal', flags: BULLET, own }); }
-    this.cols.push(...ex); const w = new World(this.o.size); w.groundMat = SURF[this.o.ground] || 'dirt'; for (const c of this.cols) w.add(c); w.build();
+    this.cols.push(...ex); const w = new World(this.o.size); w.groundMat = SURF[this.o.ground] || 'dirt'; w.big = !!this.o.big; for (const c of this.cols) w.add(c); w.build();
     // what surface is underfoot, for footsteps
     w.patches = this.quads.map(q => ({ ...q, c: Math.cos(q.yaw), s: Math.sin(q.yaw), mat: SURF[q.mat] || 'dirt' }));
     return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water };

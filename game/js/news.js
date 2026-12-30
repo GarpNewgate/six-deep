@@ -1,6 +1,15 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.5.1';
+export const VERSION = '1.6.0';
 export const NOTES = [
+  { v: '1.6.0', title: 'Ground War', date: 'December 2026', items: [
+    ['64 against 64', 'Two armies fight over five flags. Three soldiers from your squad come with you, and everyone else is a bot. You can also play it 32 or 16 a side. For now it is solo only. Playing it with friends comes in a later update.'],
+    ['Four classes', 'Pick Assault, Medic, Support or Recon each time you go in. The class decides your two gadgets, and any class can carry any of your loadouts. The gadgets sit on the two buttons that call streaks in other modes.'],
+    ['Medics', 'A medic revives anyone in about a second, at full health, and carries a crate that heals everyone around it. Squadmates can pick each other up too, just slower. When you are down you see how far away the nearest help is.'],
+    ['Choose where to go in', 'Come back at your base, a flag you hold, a squadmate, or a Recon beacon. The deploy screen shows the whole fight while you choose.'],
+    ['New map: Line Nine', 'A city park, a metro station and a market street in one long strip, made for Ground War.'],
+    ['Armies move in squads', 'Bots follow their squad leader\'s route and stop to fight whatever they meet. Each army leans on one flag at a time while a few squads go around the back.'],
+    ['Revolving shotgun', 'Rebuilt. It has a proper cylinder that turns with every shot, swings out to reload and takes its shells one by one.'],
+  ] },
   { v: '1.5.1', title: 'No more spawn camping', date: 'December 2026', items: [
     ['Spawns flip', 'Sit on the other squad\'s spawn, or keep killing people fresh out of it, and the two squads trade ends of the map. In Capture the Flag the bases stay put, so they come back in from the sides instead.'],
     ['Safer respawns', 'You almost never come back where an enemy can see you. If every normal spot is watched, you come in somewhere quiet.'],

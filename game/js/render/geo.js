@@ -29,18 +29,18 @@ export function mapQuads(map) {
   const inside = (x, y, z) => { for (const b of W.gather(x, z, .01)) if ((b.flags & 2) && b.tag !== 'thin' && y > b.y0 + .004 && y < W.topAt(b, x, z) - .004 && W.over(b, x, z, 0)) return true; return false; };
   const keep = out.filter(q => { if (q.w < .01 || q.h < .01) return false; for (const u of [.04, .5, .96]) for (const v of [.04, .5, .96]) { const p = lerpQ(q, u, v); if (!inside(p[0] + q.n[0] * .012, p[1] + q.n[1] * .012, p[2] + q.n[2] * .012)) return true; } return false; });
   // pack into the atlas, shrinking resolution until it fits
-  for (let d = 9; d > 1; d *= .94) if (pack(keep, d)) { keep.density = d; break; }
+  const N = map.lm || LM; for (const q of keep) q.lm = N; for (let d = 9; d > 1; d *= .94) if (pack(keep, d, N)) { keep.density = d; break; }
   return keep;
 }
 export function lerpQ(q, u, v) { const [a, b, c, d] = q.c, o = [0, 0, 0]; for (let i = 0; i < 3; i++) o[i] = (a[i] * (1 - u) + b[i] * u) * (1 - v) + (d[i] * (1 - u) + c[i] * u) * v; return o; }
-function pack(qs, d) {
+function pack(qs, d, LM) {
   for (const q of qs) { q.tw = Math.max(2, Math.min(LM - 4, Math.ceil(q.w * d * q.res))); q.th = Math.max(2, Math.min(LM - 4, Math.ceil(q.h * d * q.res))); q.flip = q.th > q.tw; }
   const l = qs.slice().sort((a, b) => Math.min(b.tw, b.th) - Math.min(a.tw, a.th)); let x = 1, y = 1, row = 0;
   for (const q of l) { const w = (q.flip ? q.th : q.tw) + 2, h = (q.flip ? q.tw : q.th) + 2; if (x + w > LM) { x = 1; y += row; row = 0; } if (y + h > LM) return false; q.lx = x; q.ly = y; x += w; row = Math.max(row, h); }
   return true;
 }
 // lightmap position (0..1) for a point u,v on a quad
-export function lmUV(q, u, v) { const s = u * (q.tw - 1) + .5, t = v * (q.th - 1) + .5; return q.flip ? [(q.lx + t) / LM, (q.ly + s) / LM] : [(q.lx + s) / LM, (q.ly + t) / LM]; }
+export function lmUV(q, u, v) { const LM = q.lm, s = u * (q.tw - 1) + .5, t = v * (q.th - 1) + .5; return q.flip ? [(q.lx + t) / LM, (q.ly + s) / LM] : [(q.lx + s) / LM, (q.ly + t) / LM]; }
 
 // ---------- mesh builder ----------
 // Vertices carry: position, normal, uv (metres / tile), colour, texture layer, lightmap uv (or -1) and a bone index for characters.
@@ -63,12 +63,14 @@ export class Mesh {
   }
   // box centred on x,z with base at y; bevel cuts the edges so light catches them. t shrinks the top.
   box(x, y, z, w, h, d, bv = 0, t = 1) {
+    if (Mesh.low) bv = 0;
     const X = w / 2, Z = d / 2; if (bv <= 0) { const T = t, f = (a, b, c, e) => this.flat([a, b, c, e]); const p = (i, j, k) => [x + i * X * (j ? T : 1), y + j * h, z + k * Z * (j ? T : 1)]; f(p(-1, 0, 1), p(1, 0, 1), p(1, 1, 1), p(-1, 1, 1)); f(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1)); f(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1)); f(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1)); f(p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), p(-1, 1, -1)); f(p(-1, 0, -1), p(1, 0, -1), p(1, 0, 1), p(-1, 0, 1)); return this; }
     bv = Math.min(bv, X * .98, Z * .98, h * .49); const ring = (yy, k, ins) => { const a = (X * k) - ins, b = (Z * k) - ins, c = Math.max(0, bv - ins * .6); return [[-a + c, yy, b], [a - c, yy, b], [a, yy, b - c], [a, yy, -b + c], [a - c, yy, -b], [-a + c, yy, -b], [-a, yy, -b + c], [-a, yy, b - c]].map(p => [p[0] + x, p[1], p[2] + z]); };
     const r0 = ring(y, 1, bv * .7), r1 = ring(y + bv, 1, 0), r2 = ring(y + h - bv, t, 0), r3 = ring(y + h, t, bv * .7); for (const [a, b] of [[r0, r1], [r1, r2], [r2, r3]]) for (let i = 0; i < 8; i++) { const j = (i + 1) % 8; this.flat([a[i], a[j], b[j], b[i]]); } this.flat(r3); this.flat(r0.slice().reverse()); return this;
   }
   // tube along y (or give axis), radii r0 at the bottom, r1 at the top
   cyl(x, y, z, r0, h, n = 12, r1 = r0, caps = 3, smooth = true) {
+    if (Mesh.low) { n = Math.max(4, n >> 1); if (r0 < .012 && r1 < .012 && h < .06) return this; }
     const R = []; for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2; R.push([Math.cos(a), Math.sin(a)]); } const sl = (r0 - r1) / (h || 1), circ = Math.PI * 2 * Math.max(r0, r1);
     for (let k = 0; k < n; k++) { const [a, b] = R[k], [c, d] = R[k + 1], m = [(a + c) / 2, (b + d) / 2]; const N = smooth ? [[a, sl, b], [c, sl, d]] : [[m[0], sl, m[1]], [m[0], sl, m[1]]]; const i = [this.v(x + a * r0, y, z + b * r0, ...N[0], k / n * circ, 0), this.v(x + c * r0, y, z + d * r0, ...N[1], (k + 1) / n * circ, 0), this.v(x + c * r1, y + h, z + d * r1, ...N[1], (k + 1) / n * circ, h), this.v(x + a * r1, y + h, z + b * r1, ...N[0], k / n * circ, h)]; this.tri(i[0], i[2], i[1]); this.tri(i[0], i[3], i[2]); }
     if (caps & 1 && r1 > .001) this.flat(R.slice(0, n).map(([a, b]) => [x + a * r1, y + h, z + b * r1]).reverse()); if (caps & 2 && r0 > .001) this.flat(R.slice(0, n).map(([a, b]) => [x + a * r0, y, z + b * r0])); return this;
@@ -76,7 +78,7 @@ export class Mesh {
   // rod between two points
   rod(a, b, r, n = 8, r1 = r) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d); if (L < 1e-5) return this; const ry = Math.atan2(d[0], d[2]) * 180 / Math.PI, rx = Math.acos(Math.max(-1, Math.min(1, d[1] / L))) * 180 / Math.PI; return this.at(a[0], a[1], a[2], m => m.cyl(0, 0, 0, r, L, n, r1), ry, rx); }
   // ball or squashed ball
-  ball(x, y, z, rx, ry = rx, rz = rx, n = 12, m = 8, from = 0, to = 1) { const id = []; for (let j = 0; j <= m; j++) { const t = (from + (to - from) * j / m) * Math.PI; for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2, sx = Math.sin(t) * Math.cos(a), sy = Math.cos(t), sz = Math.sin(t) * Math.sin(a); id.push(this.v(x + sx * rx, y + sy * ry, z + sz * rz, sx / rx, sy / ry, sz / rz, k / n * rx * 6, t * ry)); } } for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = j * (n + 1) + k, b = a + 1, c = a + n + 1, d = c + 1; this.tri(id[a], id[b], id[c]); this.tri(id[b], id[d], id[c]); } return this; }
+  ball(x, y, z, rx, ry = rx, rz = rx, n = 12, m = 8, from = 0, to = 1) { if (Mesh.low) { n = Math.max(5, n >> 1); m = Math.max(3, m >> 1); } const id = []; for (let j = 0; j <= m; j++) { const t = (from + (to - from) * j / m) * Math.PI; for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2, sx = Math.sin(t) * Math.cos(a), sy = Math.cos(t), sz = Math.sin(t) * Math.sin(a); id.push(this.v(x + sx * rx, y + sy * ry, z + sz * rz, sx / rx, sy / ry, sz / rz, k / n * rx * 6, t * ry)); } } for (let j = 0; j < m; j++) for (let k = 0; k < n; k++) { const a = j * (n + 1) + k, b = a + 1, c = a + n + 1, d = c + 1; this.tri(id[a], id[b], id[c]); this.tri(id[b], id[d], id[c]); } return this; }
   // outline in the x (forward) / y plane, extruded across z with softened edges. This is what guns are cut from.
   ext(pts, w, bv = .003, z = 0) {
     let A = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; A += p[0] * q[1] - q[0] * p[1]; } if (A < 0) pts = pts.slice().reverse(); const n = pts.length, ins = pts.map((p, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; let ux = p[0] - a[0], uy = p[1] - a[1], vx = b[0] - p[0], vy = b[1] - p[1]; const l = Math.hypot(ux, uy) || 1, k = Math.hypot(vx, vy) || 1; ux /= l; uy /= l; vx /= k; vy /= k; let nx = -(uy + vy), ny = ux + vx; const q = Math.hypot(nx, ny) || 1; nx /= q; ny /= q; const c = Math.max(.45, nx * -uy + ny * ux); return [p[0] + nx * bv / c, p[1] + ny * bv / c]; });
@@ -85,6 +87,7 @@ export class Mesh {
   }
   // Smooth body through rings [y, rx, rz, cx, cz, squareness]; squareness 2 is round, 4 is boxy.
   loft(R, n = 14, caps = 3) {
+    if (Mesh.low) n = Math.max(6, n >> 1);
     const id = [], sg = Math.sign, P = R.map(r => { const o = []; for (let k = 0; k <= n; k++) { const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), e = 2 / (r[5] || 2.4); o.push([(r[3] || 0) + sg(c) * Math.pow(Math.abs(c), e) * r[1], r[0], (r[4] || 0) + sg(s) * Math.pow(Math.abs(s), e) * r[2]]); } return o; }), up = R[R.length - 1][0] >= R[0][0] ? 1 : -1;
     for (let j = 0; j < R.length; j++) for (let k = 0; k <= n; k++) { const a = P[j][k === 0 ? n - 1 : k - 1], b = P[j][k === n ? 1 : k + 1], c = P[Math.max(0, j - 1)][k], d = P[Math.min(R.length - 1, j + 1)][k], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - c[0], d[1] - c[1], d[2] - c[2]]; let N = [v[1] * u[2] - v[2] * u[1], v[2] * u[0] - v[0] * u[2], v[0] * u[1] - v[1] * u[0]]; if (up < 0) N = N.map(q => -q); if (Math.hypot(...N) < 1e-9) N = [0, j ? up : -up, 0]; const q = P[j][k]; id.push(this.v(q[0], q[1], q[2], N[0], N[1], N[2], k / n * (R[j][1] + R[j][2]) * 3.1, q[1])); }
     for (let j = 0; j < R.length - 1; j++) for (let k = 0; k < n; k++) { const a = j * (n + 1) + k, b = a + 1, c = a + n + 1, d = c + 1; if (up > 0) { this.tri(id[a], id[c], id[b]); this.tri(id[b], id[c], id[d]); } else { this.tri(id[a], id[b], id[c]); this.tri(id[b], id[d], id[c]); } }

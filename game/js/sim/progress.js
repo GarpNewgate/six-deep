@@ -55,7 +55,7 @@ const POOL = [
   ['kills', 30, 4400, n => `${n} kills with any gun`], ['heads', 10, 5200, n => `${n} headshots`], ['ar', 15, 4400, n => `${n} kills with assault rifles`, 'Assault'], ['smg', 15, 4400, n => `${n} kills with submachine guns`, 'SMG'], ['lmg', 12, 4800, n => `${n} kills with light machine guns`, 'LMG'], ['dmr', 12, 4800, n => `${n} kills with marksman rifles`, 'Marksman'], ['snip', 10, 5200, n => `${n} kills with sniper rifles`, 'Sniper'], ['shot', 10, 5200, n => `${n} kills with shotguns`, 'Shotgun'], ['side', 6, 5200, n => `${n} kills with sidearms`, 'Sidearm'],
   ['double', 5, 5200, n => `${n} double kills`], ['far', 6, 4800, n => `${n} long shots`], ['knife', 4, 4800, n => `${n} knife kills`], ['boom', 6, 4800, n => `${n} kills with explosives`], ['play', 3, 4000, n => `Finish ${n} matches`], ['win', 2, 5600, n => `Win ${n} matches`], ['obj', 5, 4800, n => `${n} objective plays: plants, defuses, captures, tags or revives`], ['help', 10, 4000, n => `${n} assists`],
 ];
-const OBJ = new Set(['Bomb planted', 'Bomb defused', 'Flag captured', 'Kill confirmed', 'Kill denied', 'Tags taken', 'Rescue', 'Revive', 'Sector captured', 'Charge set', 'Charge cleared', 'Patched up', 'Resupplied', 'Repaired']);
+const OBJ = new Set(['Bomb planted', 'Bomb defused', 'Flag captured', 'Kill confirmed', 'Kill denied', 'Tags taken', 'Rescue', 'Revive', 'Sector captured', 'Charge set', 'Charge cleared', 'Patched up', 'Resupplied', 'Repaired', 'Flag neutralized', 'Healing', 'Resupply']);
 export const today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
 export function daily(f, day = today()) { if (f.day?.d !== day) { const r = new Rng(day * 7 + 13), L = r.shuffle(POOL.map((_, i) => i)).slice(0, 3); f.day = { d: day, q: L.map(i => ({ id: POOL[i][0], n: 0 })) }; } return f.day.q.map(q => { const P = POOL.find(p => p[0] === q.id); return { q, n: Math.min(q.n, P[1]), of: P[1], xp: P[2], text: P[3](P[1]), done: q.n >= P[1] }; }); }
 
@@ -72,7 +72,7 @@ export function repairProf(f, stats) {
 // ---- in a match ----
 // Feed it everything that happens. It pays you and your gun as you go, and says what is worth telling you.
 export class Tracker {
-  constructor(f, human, mode) { this.f = f; this.h = human; this.one = !!mode?.norespawn && mode.id !== 'boogey'; this.half = mode?.id === 'dom' || !!mode?.coop; this.xp = 0; this.g = {}; this.run = 0; this.runG = null; this.start = { ...rankOf(f) }; this.news = []; this.camos = []; this.opens = []; this.orders = daily(f).filter(o => o.done).map(o => o.q.id); this.lastK = -9; this.held = null; }
+  constructor(f, human, mode) { this.f = f; this.h = human; this.one = !!mode?.norespawn && mode.id !== 'boogey'; this.half = mode?.id === 'dom' || !!mode?.coop || !!mode?.big; this.xp = 0; this.g = {}; this.run = 0; this.runG = null; this.start = { ...rankOf(f) }; this.news = []; this.camos = []; this.opens = []; this.orders = daily(f).filter(o => o.done).map(o => o.q.id); this.lastK = -9; this.held = null; }
   say(kind, t, sub) { this.news.push({ kind, t, sub }); }
   // what a score is worth in experience: 100 a kill, 500 when nobody comes back, 50 where the flags matter more
   worth(n, t) { if (t === 'Kill') return this.one ? 500 : this.half ? 50 : n; return this.one && (t === 'Bomb planted' || t === 'Bomb defused') ? 500 : n; }

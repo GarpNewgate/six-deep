@@ -14,7 +14,7 @@ export class Adapt {
   // a squad with people in it keeps the classes its people gave it
   get own() { return !this.m.soldiers.some(s => s.team === this.team && (s.human || s.net)); }
   onKill(v, a, kind, o) {
-    const m = this.m, now = m.time; if (!a || a === v || a.team === v.team || m.mode.coop || m.mode.bonus) return; const keep = m.mode.rounds ? 260 : 110; this.log.push({ a, v, t: now, x: a.x, y: a.y, z: a.z, d: kind === 'gun' ? o?.dist ?? dist2(a.x, a.z, v.x, v.z) : null, cls: o?.g?.cls, gun: kind === 'gun' }); while (this.log.length && now - this.log[0].t > keep) this.log.shift();
+    const m = this.m, now = m.time; if (!a || a === v || a.team === v.team || m.mode.coop || m.mode.bonus || m.big) return; const keep = m.mode.rounds ? 260 : 110; this.log.push({ a, v, t: now, x: a.x, y: a.y, z: a.z, d: kind === 'gun' ? o?.dist ?? dist2(a.x, a.z, v.x, v.z) : null, cls: o?.g?.cls, gun: kind === 'gun' }); while (this.log.length && now - this.log[0].t > keep) this.log.shift();
     this.read(a); this.change(v);
   }
   // what is this one doing to us?

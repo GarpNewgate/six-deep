@@ -197,12 +197,18 @@ theygotemp: They have the EMP.
 gotA: We've taken A.
 gotB: We've taken B.
 gotC: We've taken C.
+gotD: We've taken D.
+gotE: We've taken E.
 lostA: We've lost A.
 lostB: We've lost B.
 lostC: We've lost C.
+lostD: We've lost D.
+lostE: We've lost E.
 losingA: They're taking A.
 losingB: They're taking B.
 losingC: They're taking C.
+losingD: They're taking D.
+losingE: They're taking E.
 roundwin: Round won. | We take the round.
 roundloss: Round lost. | They take the round.
 planted: Bomb planted. Guard it.
@@ -276,6 +282,7 @@ hqkill: Enemy headquarters destroyed.
 hqlost: We lost the headquarters.
 tdm: Team Deathmatch.
 dom: Domination.
+conquest: Conquest. Take the flags and hold them.
 kc: Kill Confirmed.
 redline: Redline.
 attack: Destroy the target.

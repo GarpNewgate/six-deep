@@ -56,7 +56,7 @@ export class World {
         for (let k = 0; k < c.length; k++) {
           const b = c[k];
           if (b.stamp === st || !(b.flags & mask) || b === skip) continue;
-          b.stamp = st;
+          b.stamp = st; const ye = oy + dy * best; if (dy > 0 ? b.y0 > ye || b.top < oy : b.y0 > oy || b.top < ye) continue;
           if (this.rayBox(b, ox, oy, oz, dx, dy, dz, best)) { best = R.t; found = true; h.box = b; h.exit = R.exit; h.nx = R.nx; h.ny = R.ny; h.nz = R.nz; }
         }
       } else if ((i < 0 && si < 0) || (j < 0 && sj < 0) || (i >= this.nx && si > 0) || (j >= this.nz && sj > 0)) break;

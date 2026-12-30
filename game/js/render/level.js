@@ -25,7 +25,7 @@ export class Level {
     const LM = mat({ LMAP: 1 }), PM = this.PM = mat({}, {}, { side: T.DoubleSide }), D = depthMat(false); this.mats = [LM, PM, D]; const put = (m, M, sh = true) => { if (!m.i.length) return; const g = m.lm[0] >= 0 ? geometry(m) : geometry(m, bakeVerts(m, this.probes, m.h0)), o = new T.Mesh(g, M); o.matrixAutoUpdate = false; this.scene.add(o); if (sh) { const s = new T.Mesh(g, D); s.matrixAutoUpdate = false; this.shadowScene.add(s); } this.stat.push(g); return o; };
     for (const m of cells.values()) put(m, LM); cells.clear(); onP(.65); await tick();
     // skirt of ground beyond the walls
-    const sk = new Mesh(); sk.mat(map.ground, map.groundTint || '#ffffff'); { const X = map.size.x / 2, Z = map.size.z / 2, F = 210, R4 = [[-F, -F, F, -Z], [-F, Z, F, F], [-F, -Z, -X, Z], [X, -Z, F, Z]]; for (const [a, b, c, d] of R4) sk.flat([[a, -.01, d], [c, -.01, d], [c, -.01, b], [a, -.01, b]]); }
+    const sk = new Mesh(); sk.mat(map.ground, map.groundTint || '#ffffff'); { const X = map.size.x / 2, Z = map.size.z / 2, F = 210, R4 = [[-F, -F, F, -Z], [-F, Z, F, F], [-F, -Z, -X, Z], [X, -Z, F, Z]]; for (const [a, b, c, d] of R4) { const y = (map.base || 0) - .01; sk.flat([[a, y, d], [c, y, d], [c, y, b], [a, y, b]]); } }
     if (!map.indoor) put(sk, PM, false);
     // props
     const glass = new Mesh(), fence = new Mesh(); let count = 0;
@@ -59,7 +59,7 @@ export class Level {
     } else if (kind === 'ruins') {
       ring(34, 52, 120, (x, z, a, R) => { if (Math.abs(x) < S.x / 2 + 9 && Math.abs(z) < S.z / 2 + 9) return; const w = r.range(9, 18), d = r.range(9, 16), h = r.range(9, 26) * (R > 80 ? 1.5 : 1), c = r.pick(['#a59a85', '#8f8a7c', '#b3a283', '#8d9384', '#a08a78']); m.at(x, 0, z, () => { m.mat('concrete', c, 6).box(0, 0, 0, w, h, d); const n = Math.floor(h / 3.2); for (let f = 0; f < n; f++) for (const s of [-1, 1]) { m.mat('panel', '#2b3436'); for (let q = -w / 2 + 1.4; q < w / 2 - 1; q += 2.4) if (r.chance(.88)) m.box(q, f * 3.2 + 1, s * (d / 2 + .01), 1.4, 1.6, .06); for (let q = -d / 2 + 1.4; q < d / 2 - 1; q += 2.4) if (r.chance(.88)) m.box(s * (w / 2 + .01), f * 3.2 + 1, q, .06, 1.6, 1.4); } for (let i = 0; i < 26; i++) { m.mat('grass', r.pick(['#55803a', '#6b9446', '#47702f']), 4); const s = r.chance(.5) ? 1 : -1, q = r.range(.5, 1.6); m.ball(r.range(-w / 2, w / 2), h - r.next() * r.next() * h * .7, s * d / 2, q, q * 1.5, .3, 6, 5); } m.mat('grass', '#5f8a3e', 4); for (let i = 0; i < 5; i++) m.ball(r.range(-w / 2, w / 2), h, r.range(-d / 2, d / 2), r.range(1, 2.4), r.range(.6, 1.6), r.range(1, 2.4), 7, 5); }, a * 57 + r.range(-14, 14)); });
     }
-    if (!m.p.length) return; m.h0 = null; const lit = this.probes, P = { get: (x, y, z, o) => { const s = this.map.sky, p = s.power; const c = hex(s.mid), t = hex(s.top); for (let i = 0; i < 3; i++) { o[i] = (c[i] * .7 + t[i] * .3) * p * .95; o[i + 3] = 0; } return o; } }; this.probes = P; const o = put(m, PM, false); this.probes = lit; if (o) o.renderOrder = 4;
+    if (!m.p.length) return; m.h0 = null; const lit = this.probes, P = { get: (x, y, z, o) => { const s = this.map.sky, p = s.power; const c = hex(s.mid), t = hex(s.top); for (let i = 0; i < 3; i++) { o[i] = (c[i] * .7 + t[i] * .3) * p * .95; o[i + 3] = 0; } return o; } }; this.probes = P; if (this.map.base) for (let i = 1; i < m.p.length; i += 3) m.p[i] += this.map.base; const o = put(m, PM, false); this.probes = lit; if (o) o.renderOrder = 4;
   }
   // day or night: the same bake, mixed differently
   light(R, night) {

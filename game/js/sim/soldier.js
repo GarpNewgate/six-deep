@@ -52,7 +52,7 @@ export class Soldier {
     if (m.mode.noguns && m.mode.holding(m, this)) { if (i.swap && !p.swap && !locked) m.toss(this); if (i.fire) i.melee = true; i.fire = i.ads = i.swap = i.alt = i.reload = i.lethal = i.tactical = false; this.reloadT = 0; this.raiseT = Math.max(this.raiseT, .3); }
     // --- timers
     this.fireT -= dt; this.raiseT -= dt; this.slideCool -= dt; this.flashT = Math.max(0, this.flashT - dt); this.stunT = Math.max(0, this.stunT - dt); this.sprintOutT -= dt;
-    if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) && this.hp < this.maxHp && !this.kind && !this.down) this.hp = Math.min(this.maxHp, this.hp + dt * 70); if (this.down) { i.want = 2; i.sprint = i.jump = i.slide = i.melee = i.lethal = i.tactical = i.swap = i.alt = false; }
+    const Q = m.rules; if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) * (Q?.regenWait || 1) && this.hp < this.maxHp && !this.kind && !this.down) this.hp = Math.min(this.maxHp, this.hp + dt * 70 * (Q?.regen || 1)); if (this.down) { i.want = 2; i.sprint = i.jump = i.slide = i.melee = i.lethal = i.tactical = i.swap = i.alt = false; }
     const g = this.g, stun = this.stunT > 0 ? .5 : 1;
     // --- mantle
     if (this.mantle) {
@@ -73,7 +73,7 @@ export class Soldier {
     const busy = this.meleeT > 0 || this.throwing || i.fire || i.ads || this.planting;
     const canSprint = i.sprint && mz > .55 && Math.abs(mx) < .75 && !busy && this.stunT <= 0 && this.slideT <= 0 && this.grounded | this.sprinting;
     if (canSprint && (this.sprinting || this.sprintLeft > .4)) { if (!this.sprinting && this.stance) { i.want = 0; } if (this.stance === 0) this.sprinting = true; } else if (this.sprinting) { this.sprinting = false; this.sprintOutT = g.sprintOut; }
-    if (this.sprinting) { if (!this.perks.has('endurance')) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
+    if (this.sprinting) { if (!this.perks.has('endurance') && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
     let sp = this.sprinting ? SPRINT : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
     if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= .2;
     sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0) sp *= .88; if (this.planting) sp = 0;
