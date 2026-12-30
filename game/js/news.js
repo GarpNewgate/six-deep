@@ -1,6 +1,14 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 export const NOTES = [
+  { v: '1.7.0', title: 'Open Mic', date: 'December 2026', items: [
+    ['Ground War with friends', 'Open a party, pick Ground War, and everyone goes in as one squad. You bring up to nine of your soldiers, and each friend takes a seat from one of them. A squad has ten seats, or up to twenty if you set it higher. Friends can join while the battle is on.'],
+    ['Your whole squad', 'Playing alone, all nine of your other soldiers come with you now, bench included.'],
+    ['Switching sides', 'When attack and defense trade places, everybody can hear everybody for five seconds. Nobody has anything nice to say. It also happens when a match ends.'],
+    ['Over eighty new lines', 'All of them rude. The word filter has never worked harder. Some people take it out on their keyboard.'],
+    ['New perk: Hot Mic', 'You hear what they shout when you kill them, and it gives away the enemy closest to them for a moment. Incog hides from it. Tier 3, opens at level 6. Bots use it too.'],
+    ['Windows version', 'Six Deep now has a proper Windows program. It updates itself like the Android app.'],
+  ] },
   { v: '1.6.0', title: 'Ground War', date: 'December 2026', items: [
     ['64 against 64', 'Two armies fight over five flags. Three soldiers from your squad come with you, and everyone else is a bot. You can also play it 32 or 16 a side. For now it is solo only. Playing it with friends comes in a later update.'],
     ['Four classes', 'Pick Assault, Medic, Support or Recon each time you go in. The class decides your two gadgets, and any class can carry any of your loadouts. The gadgets sit on the two buttons that call streaks in other modes.'],

@@ -12,23 +12,27 @@ export const GADS = {
 };
 // each army has its own colors, so you can tell who is who without a name over their head. Your own squad keeps what it wears
 const ARMY = [['slate', 'slate', 'ash'], ['rust', 'clay', 'dune']];
-export const SIZES = [64, 32, 16]; const CLS = ['assault', 'medic', 'support', 'recon'], BY = { marksman: 'recon', anchor: 'support', slayer: 'assault', rusher: 'assault', flanker: 'recon', objective: 'medic' };
+export const SIZES = [64, 32, 16], SQUAD = [10, 20], BOTS = 9; // your own squad: ten seats, or twenty when a lot of friends come along. Bots never take more than nine of them
+ const CLS = ['assault', 'medic', 'support', 'recon'], BY = { marksman: 'recon', anchor: 'support', slayer: 'assault', rusher: 'assault', flanker: 'recon', objective: 'medic' };
 const at = (s, f, r = f.r) => Math.abs(s.y - f.y) < 3 && dist2(s.x, s.z, f.x, f.z) < r;
 const army = {
   big: true, noStreaks: true, rescue: 'revive', delay: 6, rules: { regenWait: 2, regen: .5, sprint: true },
   init() { }, onHurt(m, v, a) { if (a?.kit === 'recon' && a.team !== v.team) m.ping(v); }, speed() { return 1; }, pickupAll() { }, objectives() { return []; },
   roster(o) {
-    const N = o.size || 64, r = new Rng((o.seed || 1) * 31 + 7), out = [], taken = new Set(o.squads.flatMap(s => s.members.map(d => d.name))), names = r.shuffle(CALLSIGNS.filter(n => !taken.has(n))); let k = 0; const mine = o.squads[0].members, h = Math.max(0, o.human ?? 0), first = o.people ? mine.slice(0, 4) : [mine[h], ...mine.filter((_, i) => i !== h).slice(0, 3)];
-    for (const t of [0, 1]) { let i = 0; if (t === 0) for (const d of first) out.push([0, d, d === mine[h] && !o.people ? o.human : mine.indexOf(d)]), i++; else for (const d of o.squads[1].members.slice(0, 4)) out.push([1, { ...d, look: { ...d.look, camo: r.pick(ARMY[1]) } }, i++]); let sq = null; for (; i < N; i++) { if (i % 4 === 0 || !sq) sq = randomSquad(r.int(1, 1e9)); const d = sq.members[i % 4 + (r.chance(.3) ? 1 : 0)]; out.push([t, { ...d, name: names[k++ % names.length], look: { ...d.look, camo: r.pick(ARMY[t]) } }, 100 + i]); } } return out;
+    const N = o.size || 64, r = new Rng((o.seed || 1) * 31 + 7), out = [], taken = new Set(o.squads.flatMap(s => s.members.map(d => d.name))), names = r.shuffle(CALLSIGNS.slice()), name = k => { for (let j = 0; j < names.length; j++) { const n = names[(k + j) % names.length]; if (!taken.has(n)) return n; } return names[0]; }, mine = o.squads[0].members, h = Math.max(0, o.human ?? 0), first = o.people ? mine.slice(0, N) : [mine[h], ...mine.filter((_, i) => i !== h).slice(0, Math.min(BOTS, N - 1))]; o.first = first.length;
+    // the dice fall the same way however big our own squad is, so somebody who joins later sees the same army as everyone else
+    for (const t of [0, 1]) { let sq = null; for (let i = 0; i < N; i++) { if (i % 4 === 0) sq = randomSquad(r.int(1, 1e9)); const d = sq.members[i % 4 + (r.chance(.3) ? 1 : 0)], camo = r.pick(ARMY[t]), a = t ? i < 4 && o.squads[1].members[i] : first[i]; if (a) out.push(t ? [1, { ...a, look: { ...a.look, camo } }, i] : [0, a, a === mine[h] && !o.people ? o.human : mine.indexOf(a)]); else out.push([t, { ...d, name: name(t * N + i), look: { ...d.look, camo } }, 100 + i]); } } return out;
   },
   prep(m) { // squads, classes and the ground both sides start on
     m.tags = []; m.bags = []; m.rs = 'live'; m.squads = []; const n = m.nav, c = [0, 0];
-    for (const s of m.soldiers) { const k = c[s.team]++, id = s.team * 1000 + (k >> 2); let q = m.squads.find(q => q.id === id); if (!q) m.squads.push(q = { id, team: s.team, n: k >> 2, men: [], to: null, t: 0, flank: (k >> 2) % 4 === 3 }); q.men.push(s); s.sq = id; s.sqo = q; s.kit = s.human ? m.o.kit || 'medic' : null; }
+    for (const s of m.soldiers) { const k = c[s.team]++, g = s.team ? k >> 2 : k < m.o.first ? 0 : 1 + (k >> 2), id = s.team * 1000 + g; let q = m.squads.find(q => q.id === id); if (!q) m.squads.push(q = { id, team: s.team, n: g, men: [], to: null, t: 0, flank: g % 4 === 3 }); q.men.push(s); s.sq = id; s.sqo = q; s.kit = s.human ? s === m.human && m.o.kit || 'medic' : null; }
     for (const q of m.squads) { const have = new Set(q.men.map(s => s.kit)); for (const s of q.men) if (!s.kit) { let k = BY[s.def.temper] || 'assault'; if (have.has(k)) k = ['medic', 'support', 'assault', 'recon'].find(z => !have.has(z)) || k; if (!have.has('medic') && q.men.indexOf(s) === q.men.length - 1) k = 'medic'; have.add(k); s.kit = k; } }
     m.home0 = [0, 1].map(t => { const P = m.map.spawns[t], l = []; for (let i = 0; i < n.n; i++) if (n.clr[i] > 1 && P.some(p => Math.abs(p.y - n.y[i]) < .5 && dist2(p.x, p.z, n.x[i], n.z[i]) < 3.5)) l.push(i); return l; }); m.usedT = new Map();
     m.flags = m.map.flags.map((f, i) => ({ ...f, r: f.r || 9, owner: -1, prog: 0, by: -1, i, tac: n.tacAt(f.x, f.y, f.z), contested: false, n: [0, 0] })); for (const f of m.flags) { f.in = []; f.ring = []; for (let i = 0; i < n.m; i++) { if (!n.adj[i].length || !m.joins(i)) continue; const d = dist2(n.tx[i], n.tz[i], f.x, f.z); if (d < f.r - 1 && Math.abs(n.ty_[i] - f.y) < 2) f.in.push(i); else if (d > f.r && d < f.r + 16 && Math.abs(n.ty_[i] - f.y) < 6) f.ring.push(i); } }
   },
-  gear(m, s) { const K = KITS[s.kit]; s.gads = K.gads.map((k, i) => ({ k, t: s.gads?.[i]?.k === k ? s.gads[i].t : 0 })); if (s.kit === 'assault') s.nLethal *= 2; if (s.kit === 'support') for (const G of s.guns) G.spare *= 2; },
+  // one more for our own squad: the next soldier of the army comes over
+  enlist(m, s) { const q = m.squads.find(q => q.id === 0), o = s.sqo; if (!q || o === q || s.team) return; o.men.splice(o.men.indexOf(s), 1); if (!o.men.length) m.squads.splice(m.squads.indexOf(o), 1); q.men.push(s); s.sq = 0; s.sqo = q; m.o.first++; },
+  gear(m, s) { if (s.kitN) { s.kit = s.kitN; s.kitN = null; } const K = KITS[s.kit]; s.gads = K.gads.map((k, i) => ({ k, t: s.gads?.[i]?.k === k ? s.gads[i].t : 0 })); if (s.kit === 'assault') s.nLethal *= 2; if (s.kit === 'support') for (const G of s.guns) G.spare *= 2; },
   spawned(m, s) { this.gear(m, s); const i = m.tags.findIndex(t => t.owner === s); if (i >= 0) m.tags.splice(i, 1); s.reviver = null; },
   canRespawn(m, s) { const g = m.tags.find(t => t.owner === s); return !(g && g.prog > 0); },
   // ---- where people come back ----
@@ -48,7 +52,7 @@ const army = {
     } p ||= this.spotFor(m, s, { k: 'base' }); const f = go || m.flags[2]; p.yaw = Math.atan2(p.x - f.x, p.z - f.z); return p;
   },
   onKill(m, v, a) {
-    const now = m.time; v.respawnAt = now + (v.human ? this.delay : m.rng.range(7, 12)); const g = { by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: now, prog: 0, body: true }; m.tags.push(g); this.fell?.(m, v, a);
+    const now = m.time; v.respawnAt = now + (v.human ? this.delay : m.rng.range(7, 12)); if (v.net) v.dep = null; const g = { by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: now, prog: 0, body: true }; m.tags.push(g); this.fell?.(m, v, a);
     if (a && a.team !== v.team) for (const f of m.flags) if (at(v, f, f.r + 4) || at(a, f, f.r)) { m.award(a, 50, (f.owner === a.team ? 'Defended ' : 'Attacked ') + f.id); break; }
   },
   // ---- gadgets ----
@@ -66,10 +70,12 @@ const army = {
       if (b.k === 'flare') { if ((b.next = now + 1.5) && !b.pay) b.pay = 1; for (const e of m.side[1 - b.team]) if (e.alive && !e.perks.has('cold') && dist2(e.x, e.z, b.x, b.z) < b.r) { m.ping(e); m.intel[b.team].report(e, e.x, e.y, e.z); } continue; }
       for (const s of m.side[b.team]) {
         if (!s.alive || Math.abs(s.y - b.y) > 2 || dist2(s.x, s.z, b.x, b.z) > b.r) continue; if (b.k === 'medbag') { if (s.hp < s.maxHp) { const h = Math.min(9, s.maxHp - s.hp); s.hp += h; s.healT = now; if (b.owner !== s && (b.sum = (b.sum || 0) + h) > 50) { b.sum = 0; m.award(b.owner, 25, 'Healing'); } } continue; }
-        if (now < (s.fedT || 0)) continue; s.fedT = now + 2.5; let n = 0; const mul = s.kit === 'support' ? 2 : 1; for (const g of s.guns) if (g.spare < g.g.spare * mul) { g.spare = Math.min(g.g.spare * mul, g.spare + g.g.mag); n = 1; } s.fedN = (s.fedN || 0) + 1; if (s.fedN % 3 === 0) { const L = s.lo; if (L.lethal !== 'none' && s.nLethal < 1) { s.nLethal++; n = 1; } else if (L.tactical !== 'none' && s.nTac < 1) { s.nTac++; n = 1; } } if (n) { m.ev('pickup', s, 'ammo'); if (b.owner !== s) m.award(b.owner, 10, 'Resupply'); }
+        if (s.net) { if (now < (s.fedT || 0)) continue; s.fedT = now + 2.5; if (s.fedS !== s.st.shots && b.owner !== s) m.award(b.owner, 10, 'Resupply'); s.fedS = s.st.shots; continue; } // a friend counts their own rounds
+        if (this.feed(m, s)) { m.ev('pickup', s, 'ammo'); if (b.owner !== s) m.award(b.owner, 10, 'Resupply'); }
       }
     }
   },
+  feed(m, s) { const now = m.time; if (now < (s.fedT || 0)) return 0; s.fedT = now + 2.5; let n = 0; const mul = s.kit === 'support' ? 2 : 1; for (const g of s.guns) if (g.spare < g.g.spare * mul) { g.spare = Math.min(g.g.spare * mul, g.spare + g.g.mag); n = 1; } s.fedN = (s.fedN || 0) + 1; if (s.fedN % 3 === 0) { const L = s.lo; if (L.lethal !== 'none' && s.nLethal < 1) { s.nLethal++; n = 1; } else if (L.tactical !== 'none' && s.nTac < 1) { s.nTac++; n = 1; } } return n; },
   // ---- people on the ground ----
   saves(m, s, g) { return dist2(s.x, s.z, g.x, g.z) < (g.owner.sq === s.sq ? s.kit === 'medic' ? 45 : 16 : s.kit === 'medic' ? 32 : 0); },
   bodyStep(m, dt) {
@@ -87,8 +93,8 @@ const army = {
   },
   // how to spend the time between fights
   goal(m, b) {
-    const s = b.s, q = s.sqo, n = m.nav, r = b.r, now = m.time, h = q.men.find(p => p.human && p.alive && p !== s), od = m.orders[s.team], it = m.intel[s.team]; let f = q.to;
-    if (h) { const o = od && now < od.until && od.by.sq === s.sq ? od : null, tx = o && o.kind !== 'follow' ? o : h, on = m.flags.find(g => dist2(tx.x, tx.z, g.x, g.z) < g.r + 5), d = dist2(s.x, s.z, tx.x, tx.z); if (on && (on.owner !== s.team || on.by === 1 - s.team)) f = on; else { if (d > 11 || !b.path && r.chance(.25)) { const t = b.nearSpot(tx.x, tx.y, tx.z, d > 40 ? 12 : 8); if (t >= 0 && b.go(n.t[t], .4)) { b.goal = { kind: 'order', until: now + (d > 30 ? 5 : 3), big: 1 }; return true; } } b.goal = { kind: 'post', until: now + r.range(1.5, 3.5), post: true, big: 1, st: r.chance(.35) ? 1 : 0 }; return true; } }
+    const s = b.s, q = s.sqo, n = m.nav, r = b.r, now = m.time, H = q.men.filter(p => p.human && p.alive && p !== s), h = !H.length ? null : H.includes(s.lead) ? s.lead : s.lead = H[q.men.indexOf(s) % H.length], od = m.orders[s.team], it = m.intel[s.team]; let f = q.to;
+    if (h) { const o = od && now < od.until && od.by.sq === s.sq ? od : null, tx = !o ? h : o.kind !== 'follow' ? o : o.by.alive ? o.by : h, on = m.flags.find(g => dist2(tx.x, tx.z, g.x, g.z) < g.r + 5), d = dist2(s.x, s.z, tx.x, tx.z); if (on && (on.owner !== s.team || on.by === 1 - s.team)) f = on; else { if (d > 11 || !b.path && r.chance(.25)) { const t = b.nearSpot(tx.x, tx.y, tx.z, d > 40 ? 12 : 8); if (t >= 0 && b.go(n.t[t], .4)) { b.goal = { kind: 'order', until: now + (d > 30 ? 5 : 3), big: 1 }; return true; } } b.goal = { kind: 'post', until: now + r.range(1.5, 3.5), post: true, big: 1, st: r.chance(.35) ? 1 : 0 }; return true; } }
     if (!f) return false; const take = f.owner !== s.team || f.by === 1 - s.team;
     if (take) { let t = -1, bv = 1e9; for (let i = 0; i < 9; i++) { const j = r.pick(f.in); if (j === undefined) break; let v = n.expo[j] * 3 + Math.min(2, it.danger[j]) * .6 + r.next() * 2; for (const p of q.men) if (p !== s && p.bot?.dest && dist2(p.bot.dest.x, p.bot.dest.z, n.tx[j], n.tz[j]) < 3) v += 3; if (v < bv) { bv = v; t = j; } } if (t < 0) t = f.tac; const o = { kind: 'cap', id: f.id, x: n.tx[t], y: n.ty_[t], z: n.tz[t], r: 2.4, w: 1, slots: 9, ref: f }; if (!b.go(n.t[t], q.flank ? 1.6 : .6)) return false; b.goal = { kind: 'obj', obj: o, v: 5, big: 1, until: now + r.range(18, 30), gone: () => q.to !== f && !at(s, f) || f.owner === s.team && f.by !== 1 - s.team }; return true; }
     const o = { kind: 'def', x: f.x, y: f.y, z: f.z, r: f.r + 7, ref: f }, t = b.guardSpot(o); if (t < 0 || !b.go(n.t[t], .6)) return false; b.goal = { kind: 'guard', obj: o, v: 3, big: 1, post: true, until: now + r.range(9, 18), gone: () => q.to !== f || f.owner !== s.team }; return true;

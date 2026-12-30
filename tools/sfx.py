@@ -92,6 +92,13 @@ seed('win'); x = mix((0, drum(1.2)), *[(0, pad(hz(n), 5.5, .004, 1800) * 1.4) fo
 seed('tense'); x = score([(38, 39, 45), (38, 39, 44)] * 4, 4.0, [None], [0], 'boo', 500, False); t = np.arange(len(x)) / SR; x = x * .8 + sosfilt(butter(2, [1500, 5000], 'band', fs=SR, output='sos'), R.normal(size=len(x))) * .02 * (1 + np.sin(t * .7)) + np.sin(2 * np.pi * 1318 * t + 3 * np.sin(t * .5)) * .012 * np.clip(np.sin(t * .39), 0, 1); sfx('m_boo', x, .55, 96); seed('chase'); b = 60 / 150; sfx('m_chase', np.tanh(mix(*[(i * b, drum(.6) * (1 if i % 2 == 0 else .6)) for i in range(32)], *[(i * b / 2, pluck(hz(50 + (1 if i % 8 > 5 else 0)), .3) * .9) for i in range(64)], *[(i * b * 8, pad(hz(n), b * 9, .012, 1500)) for i in range(4) for n in (50, 51, 57)])), .7, 96); seed('urg'); sfx('m_last', np.tanh(mix(*[(i * .5, drum(.7) * (.9 if i % 4 == 0 else .4)) for i in range(32)], *[(i * 4, pad(hz(n), 5, .005, 800)) for i in range(4) for n in ((38, 45, 50) if i % 2 == 0 else (38, 46, 51))])), .6, 96)
 seed('levelup'); sfx('levelup', mix(*[(i * .07, ring(.55, [f, f * 2, f * 3.01], .16)) for i, f in enumerate((587, 880, 1175))], (0, click(3200, .004, .05) * .5)), .42)
 seed('prestige'); sfx('prestige', np.tanh(mix((0, drum(1.4)), (0, pad(hz(38), 4.2, .004, 1800) * 1.5), *[(.02 + i * .11, pad(hz(n), 4 - i * .2, .004, 2600) * 1.2) for i, n in enumerate((50, 57, 62, 66, 69, 74))], (.7, drum(1.1)), *[(.72 + i * .05, ring(2.2, [f, f * 2, f * 3], .7) * .5) for i, f in enumerate((1175, 1480, 1760, 2349))]) * .8), .7, 96)
+# somebody at the other end of the line takes it out on a keyboard: a flurry of keys, the board hitting the desk, and bits flying off
+def smash(n, slams):
+    L = []; o = 0
+    for i in range(n): o += abs(R.normal(.036, .02)) + .006; L.append((o, click(R.uniform(1500, 3600), .005, .05, .9) * R.uniform(.35, .8))); L.append((o, lp(nz(.05), 700) * ex(.05, .012) * R.uniform(.1, .3)))
+    for s in slams: L.append((s, sweep(.25, 210, 70, .05) * 1.1 + 0)); L.append((s, bp(nz(.16), 350, 5200) * ex(.16, .028) * 1.1)); L += [(s + abs(R.normal(.05, .05)), click(R.uniform(2400, 5200), .006, .06, .6) * R.uniform(.2, .55)) for _ in range(9)]
+    x = mix(*L); return np.tanh(bp(x, 160, 6500) * 2.2)
+for _n, _a in (('keys1', (26, (.55, .82, 1.05))), ('keys2', (40, (1.35,))), ('keys3', (12, (.08, .3, .5, .66, .95)))): seed(_n); sfx(_n, smash(*_a), .8, 56)
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None # just these, added to what is already packed
 if ONLY: S = {k: v for k, v in S.items() if k in ONLY}
 # streaks

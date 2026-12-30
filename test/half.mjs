@@ -1,0 +1,12 @@
+// The change of sides and the Hot Mic perk in whole bot matches: node test/half.mjs [map] [modes]
+import { Match } from '../game/js/sim/match.js'; import { Nav } from '../game/js/sim/nav.js'; import { HALF } from '../game/js/sim/modes.js'; import { randomSquad } from '../game/js/sim/data.js';
+let bad = 0; const ok = (n, v, x = '') => { console.log((v ? 'ok   ' : 'FAIL ') + n, x); if (!v) bad++; };
+const M = (await import(`../game/js/maps/${process.argv[2] || 'drycounty'}.js`)).default(), nav = new Nav(M.world, [...M.spawns[0], ...M.spawns[1], ...M.neutral, ...M.flags, ...M.sites]);
+for (const mode of (process.argv[3] || 'sd,vip,cyber,lts').split(',')) {
+  const sq = [randomSquad(5), randomSquad(6)]; for (const d of sq[0].members) for (const l of [d.loadout, ...(d.classes || [])]) if (l) l.perks = ['hotmic']; for (const d of sq[1].members) for (const l of [d.loadout, ...(d.classes || [])]) if (l) l.perks = [];
+  const m = new Match({ map: M, nav, mode, squads: sq, human: -1, skill: ['mixed', 'mixed'], seed: 21, pre: 1 }); let n = 0, half = [], swaps = [], att = m.attack, mics = 0, wrong = 0, kills = 0, pings = 0, hAt = 0, gap = [], end = 0; const ownGap = [];
+  while (!m.over && n++ < 60 * 60 * 14) { m.step(1 / 60); for (const e of m.events) { if (e.type === 'round') end = m.time; if (e.type === 'half') { half.push(m.round); hAt = m.time; } if (e.type === 'newround') { if (m.attack !== att) { att = m.attack; swaps.push(m.round - 1); gap.push(m.time - hAt); } else ownGap.push(m.time - end); } if (e.type === 'kill' && e.b && e.b.team === 0 && e.a.team === 1) kills++; if (e.type === 'mic') { mics++; if (e.a.team === e.b.team || !e.b.perks.has('hotmic')) wrong++; if (m.side[1].some(s => s.alive && m.time - s.pingT < .02)) pings++; } } m.events.length = 0; }
+  ok(mode + ': the microphones open at every swap' + (mode === 'vip' ? ' that is halftime' : '') + ' and only there', half.length && (mode === 'vip' ? half.join() === '3' : half.join() === swaps.join()), `half after ${half}, swapped after ${swaps}, score ${m.score}`);
+  if (mode !== 'vip') ok('   for about five seconds', gap.every(g => g > HALF - .1 && g < HALF + .3), gap.map(g => g.toFixed(1)).join()); ok('   and other rounds are no slower', ownGap.every(g => g < 6) || mode === 'vip', ownGap.map(g => g.toFixed(1)).join());
+  ok('   Hot Mic only for the one who carries it', mics && !wrong, `${mics} of ${kills} kills, ${pings} gave a friend away`); }
+console.log(bad ? bad + ' failed' : 'all good'); process.exit(bad ? 1 : 0);

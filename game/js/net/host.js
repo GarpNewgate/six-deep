@@ -1,24 +1,24 @@
 // The host's side of a match. This device runs the whole game; friends steer their own soldier on theirs and tell us where they are and what they hit.
-import { HZ, packS, packE, dec, PART, Track, Clock } from './wire.js'; import { Bot } from '../sim/bots.js'; import { loadout, scrub } from './gate.js'; import { WEAPONS } from '../sim/data.js'; import { clamp } from '../sim/util.js'; import { asked, rounds } from './coop.js';
+import { HZ, packS, packE, dec, PART, Track, Clock } from './wire.js'; import { Bot } from '../sim/bots.js'; import { loadout, scrub } from './gate.js'; import { WEAPONS } from '../sim/data.js'; import { clamp } from '../sim/util.js'; import { asked, rounds } from './coop.js'; import { Army, wish } from './army.js';
 const QUIET = new Set(['impact', 'sweep', 'reloaded', 'dry', 'chat', 'arm', 'raise']); export const OWN = new Set(['shot', 'trace', 'step', 'jump', 'land', 'slide', 'mantle', 'stance', 'reload', 'swap', 'alt', 'melee', 'windup', 'throw', 'stab', 'scrape']);
 const N = v => typeof v === 'number' && isFinite(v), I = (v, n) => Number.isInteger(v) && v >= 0 && v < n, opt = v => N(v) ? clamp(v, -999, 999) : undefined, MELEE = 135, PARTS = ['head', 'chest', 'legs'], THROWN = new Set(['frag', 'sticky', 'mine', 'knife', 'flash', 'stun', 'smoke', 'sensor', 'trophy', 'nade40', 'stick40', 'rocket']);
 
 class Puppet { // stands in for a friend's soldier in our match
   constructor(net, s, peer) { Object.assign(this, { net, s, peer }); this.track = new Track(s, net.m); this.clock = new Clock(); this.hold = 0; this.budget = 0; }
-  holding() { return this.hold && this.net.m.time - this.s.deathT < 9; }
-  step(dt) { const s = this.s, m = this.net.m, P = s.planting; this.budget = Math.min(900, this.budget + dt * 900); this.track.at(this.clock.tick(dt, performance.now() / 1000), dt, true); s.planting = P; if (m.time - s.hurtT > (s.perks.has('medic') ? 2.8 : 4.8) && s.hp < 100 && !s.down) s.hp = Math.min(100, s.hp + dt * 70); }
+  holding() { return this.hold && this.net.m.time - this.s.deathT < (this.net.m.big ? 120 : 9); }
+  step(dt) { const s = this.s, m = this.net.m, P = s.planting; this.budget = Math.min(900, this.budget + dt * 900); this.track.at(this.clock.tick(dt, performance.now() / 1000), dt, true); s.planting = P; const Q = m.rules; if (m.time - s.hurtT > (s.perks.has('medic') ? 2.8 : 4.8) * (Q?.regenWait || 1) && s.hp < s.maxHp && !s.down) s.hp = Math.min(s.maxHp, s.hp + dt * 70 * (Q?.regen || 1)); }
 }
 export class HostNet {
   constructor(room) { this.room = room; this.role = 'host'; this.live = false; this.acc = 0; this.q = []; this.was = {}; this.lo = []; this.pings = new Set(); this.loaded = new Set(); this.gone = new Map(); this.sayT = 0; this.big = 0; }
   attach(m) {
-    this.m = m; for (const s of m.soldiers) { s.lives = 1; if (s.peer) s.net = new Puppet(this, s, s.peer); this.lo.push(s.lo); }
+    this.m = m; for (const s of m.soldiers) { s.lives = 1; if (s.peer) s.net = new Puppet(this, s, s.peer); this.lo.push(s.lo); if (m.big && s.net) { s.alive = false; s.deathT = m.time; s.respawnAt = m.time + .01; s.dep = null; s.net.hold = 1; } } if (m.big) this.army = new Army(m);
     const p = m.ping; m.ping = s => { p.call(m, s); this.pings.add(s); }; const sp = m.ev; m.ev = (type, a, b, c, d) => { if (type === 'spawn') { a.lives = (a.lives || 0) + 1; a.net?.track.cut(1e9); } sp.call(m, type, a, b, c, d); };
   }
   pup(peer) { return this.m?.soldiers.find(s => s.net?.peer === peer)?.net; }
   // everyone is ready, or we have waited long enough
   again() { this.room.link.send(this.full()); }
   go() { if (this.live) return; this.live = true; this.room.link.send(this.full()); for (const s of this.m.soldiers) if (s.net && !this.loaded.has(s.peer)) this.leave(s.peer); }
-  full() { const m = this.m, o = { m: 'go', T: Math.round(m.time * 1000), S: m.soldiers.map(packS), L: m.soldiers.map(s => [s.team, s.lives, s.human ? 1 : 0, s.lo, ...(m.mode.coop ? [s.kind, s.boss ? s.boss.id : -1, s.cur] : [])]) }; for (const k in PART) o[k] = PART[k].put(m); return o; }
+  full() { const m = this.m, o = { m: 'go', T: Math.round(m.time * 1000), S: m.soldiers.map(packS), L: m.soldiers.map(s => [s.team, s.lives, s.human ? 1 : 0, m.big && (s.lo === s.def.loadout || JSON.stringify(s.lo) === JSON.stringify(s.def.loadout)) ? 0 : s.lo, ...(m.mode.coop ? [s.kind, s.boss ? s.boss.id : -1, s.cur] : [])]) }; for (const k in PART) { const v = this.army ? this.army.full(k, PART[k]) : PART[k].put(m); if (v !== null) o[k] = v; } return o; }
   join(peer) { // back after a drop, or done loading
     this.loaded.add(peer); this.gone.delete(peer); if (!this.live || !this.m) return; const s = this.m.soldiers.find(q => q.peer === peer); if (!s) return; if (!s.net) { s.human = true; s.bot = null; s.planting = false; s.net = new Puppet(this, s, peer); this.who(s); this.room.note?.(`${s.name} is ${s.fresh ? 'in' : 'back'}`); s.fresh = false; } const f = () => { if (this.live && this.m) this.room.link.send(this.full(), peer); }; this.room.soon ? this.room.soon('join' + peer, 4000, f) : f();
   }
@@ -52,26 +52,26 @@ export class HostNet {
       case 'reload': s.reloadEmpty = !!a; s.reloadLen = s.reloadT = s.g.reload[a ? 1 : 0]; echo('reload', s); m.noise(s, 8, 'reload'); break; case 'swap': if (I(a, s.guns.length)) s.cur = a; s.raiseT = s.g.swap; s.reloadT = 0; echo('swap', s); break; case 'alt': if (s.gun.alt) s.flip(s.gun); s.raiseT = .85; echo('alt', s); break;
       case 'melee': s.meleeT = .68; s.reloadT = 0; echo('melee', s); break; case 'stab': if (I(a, m.soldiers.length)) echo('stab', s, m.soldiers[a]); break;
       case 'streak': { const i = s.ready.lastIndexOf(a); if (i >= 0) m.useStreak(s, i, b && N(b.x) && N(b.z) ? { x: b.x, z: b.z } : undefined); break; }
-      case 'shop': case 'ready': case 'grab': asked(m, s, k, a); break;
+      case 'up': case 'kit': case 'dep': case 'gad': wish(m, s, k, a, b, c); break; case 'shop': case 'ready': case 'grab': asked(m, s, k, a); break;
       case 'class': if (a && !m.mode.bonus && !m.mode.coop) { s.nextLo = loadout(a); if (m.frozen && s.alive) { s.setLoadout(s.nextLo); s.nextLo = null; } } break;
       case 'order': if (a && N(a.x) && N(a.z)) m.order(s, { kind: a.kind === 'push' ? 'push' : 'follow', x: a.x, y: opt(a.y) || 0, z: a.z, until: m.time + 23 }); break;
     }
-    for (let i = n0; i < m.events.length; i++) { const v = m.events[i]; if ((OWN.has(v.type) || v.type === 'hit' && v.c !== 'helo') && v.a === s) v.skip = u.peer; }
+    for (let i = n0; i < m.events.length; i++) { const v = m.events[i]; if ((OWN.has(v.type) || v.type === 'gad' || v.type === 'hit' && v.c !== 'helo') && v.a === s) v.skip = u.peer; }
   }
   // where a friend's bullet landed, for the dust and the sound
   mark(m, s, D, yaw, pitch) { const cp = Math.cos(pitch), dx = -Math.sin(yaw) * cp, dy = Math.sin(pitch), dz = -Math.cos(yaw) * cp; const i = impactAt(m, s.x, s.eyeY, s.z, dx, dy, dz, D); if (i) m.ev('impact', i, s); }
 
   // once per frame, before the screen uses up the events
   tick(dt) {
-    const m = this.m; if (!this.live) return; for (const e of m.events) if (!QUIET.has(e.type)) { if (e.type === 'spawn') { this.cls(e.a); this.q.push([['spawn', 0, '~' + e.a.id, [...[e.a.x, e.a.y, e.a.z, e.a.yaw].map(v => Math.round(v * 1000) / 1000), ...(m.mode.coop ? [e.a.kind, e.a.boss ? e.a.boss.id : -1] : [])], e.a.team, e.a.lives], e.t]); } else { if (e.type === 'bonus') { if (!e.a.net) continue; this.q.push([{ ...e, b: e.b.split(';') }, e.t]); continue; } this.q.push([e, e.t]); } }
+    const m = this.m; if (!this.live) return; const G = this.army; for (const e of m.events) if (!QUIET.has(e.type) && (!G || G.wants(e))) { if (e.type === 'spawn') { this.cls(e.a); this.q.push([['spawn', 0, '~' + e.a.id, [...[e.a.x, e.a.y, e.a.z, e.a.yaw].map(v => Math.round(v * 1000) / 1000), ...(m.mode.coop ? [e.a.kind, e.a.boss ? e.a.boss.id : -1] : [])], e.a.team, e.a.lives], e.t]); } else { if (e.type === 'bonus') { if (!e.a.net) continue; this.q.push([{ ...e, b: e.b.split(';') }, e.t]); continue; } this.q.push([G && e.type === 'flag' ? { ...e, a: e.a.i } : e, e.t]); } }
     for (const s of m.soldiers) this.cls(s); this.chat(dt); for (const s of m.soldiers) if (s.net?.seen && !this.gone.has(s.peer) && performance.now() / 1000 - s.net.seen > 2.5) this.lost(s.peer); for (const [p, t] of this.gone) if (performance.now() - t > 3500) { this.gone.delete(p); this.leave(p); }
-    this.acc += dt; if (this.acc < 1 / HZ) return; this.acc = Math.min(this.acc - 1 / HZ, 1 / HZ); this.n = (this.n || 0) + 1; const T = m.time, o = { T: Math.round(T * 1000), S: m.soldiers.map(packS) };
-    if (this.q.length) { o.E = this.q.map(([e, t]) => Array.isArray(e) ? (e[1] = Math.round((T - t) * 1000), e) : packE(e, T, e.skip)); this.q.length = 0; } if (this.pings.size) { o.N = [...this.pings].map(s => [s.id, Math.round(s.px * 10) / 10, Math.round((s.py || 0) * 10) / 10, Math.round(s.pz * 10) / 10]); this.pings.clear(); }
-    for (const k in PART) { if (PART[k].slow && this.n % 7 && !m.over) continue; const v = PART[k].put(m), j = JSON.stringify(v); if (j !== this.was[k]) { this.was[k] = j; o[k] = v; } } this.room.link.send(o);
+    this.acc += dt; if (this.acc < 1 / HZ) return; this.acc = Math.min(this.acc - 1 / HZ, 1 / HZ); this.n = (this.n || 0) + 1; const T = m.time, o = { T: Math.round(T * 1000) }; if (G) { G.n = this.n; o.Z = G.pick(packS, this.load || 0); if (this.n % 7 === 0 || m.over) { const v = G.score(); if (v.length) o.P = v; } } else o.S = m.soldiers.map(packS);
+    if (this.q.length) { o.E = this.q.map(([e, t]) => Array.isArray(e) ? (e[1] = Math.round((T - t) * 1000), e) : packE(e, T, e.skip)); this.q.length = 0; } if (this.pings.size) { o.N = (G ? G.pings([...this.pings]) : [...this.pings]).map(s => [s.id, Math.round(s.px * 10) / 10, Math.round((s.py || 0) * 10) / 10, Math.round(s.pz * 10) / 10]); this.pings.clear(); }
+    for (const k in PART) { if (PART[k].slow && this.n % 7 && !m.over) continue; const v = G ? G.trim(k, PART[k]) : PART[k].put(m); if (v === null) continue; const j = JSON.stringify(v); if (j !== this.was[k]) { this.was[k] = j; o[k] = v; } } const L = this.room.link, b0 = L.sent || 0; L.send(o); this.load = (this.load || 0) * .93 + ((L.sent || 0) - b0) * HZ * .07;
   }
   cls(s) { if (s.lo !== this.lo[s.id]) { this.lo[s.id] = s.lo; this.q.push([['lo', 0, '~' + s.id, s.lo, ...(s.lo.arms ? [s.lo.hand || 0] : [])], this.m.time]); } }
   // bots only exist here, so their call-outs have to be passed on
-  chat(dt) { const m = this.m; this.sayT -= dt; if (this.sayT > 0 || m.frozen || m.mode.id === 'boogey') return; this.sayT = .4; for (const s of m.soldiers) if (s.bot && s.alive) for (const c of s.bot.con.values()) if (c.vis && m.time - c.firstT < .5 && !c.told) { c.told = true; this.q.push([['chat', 0, '~' + s.id, 'contact'], m.time]); break; } }
+  chat(dt) { const m = this.m; this.sayT -= dt; if (this.sayT > 0 || m.frozen || m.mode.id === 'boogey') return; this.sayT = .4; for (const s of m.soldiers) if (s.bot && s.alive && (!this.army || s.sq === 0)) for (const c of s.bot.con.values()) if (c.vis && m.time - c.firstT < .5 && !c.told) { c.told = true; this.q.push([['chat', 0, '~' + s.id, 'contact'], m.time]); break; } }
 }
 import { BULLET } from '../sim/world.js'; import { surfaceAt } from '../maps/build.js';
 export function impactAt(m, x, y, z, dx, dy, dz, D) { const h = m.world.ray(x, y, z, dx, dy, dz, D + .6, BULLET); if (!h || h.t < D - 1.5) return null; const px = x + dx * h.t, pz = z + dz * h.t; return { x: px, y: y + dy * h.t, z: pz, nx: h.nx, ny: h.ny, nz: h.nz, mat: h.box ? h.box.mat : surfaceAt(m.world, px, 0, pz) }; }

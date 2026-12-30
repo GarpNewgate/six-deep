@@ -4,7 +4,15 @@ const COOL = { contact: 7, kill: 9, multi: 6, down: 5, mandown: 11, hurt: 14, re
 export class Comms {
   constructor(m, onLine, opt) { this.m = m; this.onLine = onLine; this.opt = opt; this.busy = 0; this.cool = {}; this.who = new Map(); this.pend = null; this.quiet = 0; this.t = 0; this.annT = 0; this.annQ = []; this.used = new Map(); this.lastSaid = 0; }
   voice(s) { return s.def.look.head; }
-  want(s, key, delay = 0, chance = 1) { if (!this.opt.comms || !s || s.human || Math.random() > chance) return; if (this.m.big && s.sq !== this.m.human?.sq && (!this.m.human || dist2(s.x, s.z, this.m.human.x, this.m.human.z) > 12)) return; const p = PRI[key] ?? 3; if (this.t < (this.cool[key] || 0)) return; if (this.pend && this.pend.p > p) return; if (this.busy > this.t && p < 7) { if (p < 4 || this.busy - this.t > 1.2) return; } this.pend = { s, key, p, at: this.t + delay, die: this.t + delay + 1.6 }; }
+  // everybody at once, on both sides, for a while
+  open(dur, gap, wait = 0) { this.mic = { t: this.t + wait, end: this.t + wait + dur, gap, k: Math.random() * 2 | 0 }; if (dur > 4) this.pend = null; }
+  shout() {
+    const M = this.mic, t = M.k++ % 2, L = this.m.soldiers.filter(s => s.team === t && !s.human && s !== M["w" + t]), s = L[Math.random() * L.length | 0]; if (Math.random() < .3) audio.play('keys' + (1 + Math.random() * 3 | 0), .75, { pan: Math.random() * 1.6 - .8 }); if (!s) return; M["w" + t] = s;
+    const l = audio.line(this.voice(s), Math.random() < .8 ? 'trash' : 'rage'); if (!l) return; const rate = .93 + Math.random() * .16; audio.speak(l, .8, { rate, pan: t === (this.m.human?.team ?? 0) ? -.45 : .45 }); this.onShout?.(s, filter(l.text), l.dur / rate); s.talkT = this.t + l.dur;
+  }
+  // the one you just killed, still on the line
+  rage(v) { if (!this.opt.comms) return; const l = audio.line(this.voice(v), 'rage'); if (!l) return; audio.speak(l, .95, { rate: .96 + Math.random() * .1 }); if (Math.random() < .4) audio.play('keys' + (1 + Math.random() * 3 | 0), .6, { delay: l.dur * .6 }); this.busy = this.t + l.dur; this.pend = null; this.onLine(v, filter(l.text), l.dur, true); }
+  want(s, key, delay = 0, chance = 1) { if (this.mic || !this.opt.comms || !s || s.human || Math.random() > chance) return; if (this.m.big && s.sq !== this.m.human?.sq && (!this.m.human || dist2(s.x, s.z, this.m.human.x, this.m.human.z) > 12)) return; const p = PRI[key] ?? 3; if (this.t < (this.cool[key] || 0)) return; if (this.pend && this.pend.p > p) return; if (this.busy > this.t && p < 7) { if (p < 4 || this.busy - this.t > 1.2) return; } this.pend = { s, key, p, at: this.t + delay, die: this.t + delay + 1.6 }; }
   say(s, key) { const l = audio.line(this.voice(s), key); if (!l) return; const seed = s.name.charCodeAt(0) + s.name.length * 7 + s.id, rate = .95 + (seed % 9) * .0125; if (this.cur) try { this.cur.stop(); } catch { } audio.speak(l, 1, { rate }).then(n => this.cur = n); this.busy = this.t + l.dur / rate + .12; this.lastSaid = this.t; this.cool[key] = this.t + (COOL[key] ?? 4) * this.opt.commsRate; this.onLine(s, filter(l.text), l.dur / rate, false); s.talkT = this.busy; }
   taunt(k) { if (!this.opt.comms || !k || k.human) return; const l = audio.line(this.voice(k), 'taunt'); if (!l) return; if (this.cur) try { this.cur.stop(); } catch { } audio.speak(l, .9).then(n => this.cur = n); this.busy = this.t + l.dur + .3; this.pend = null; this.onLine(k, filter(l.text), l.dur, true); }
   announce(key, now, who = 'announcer') { const l = audio.line(who, key); if (!l) return false; if (now) this.annQ.length = 0; if (this.annQ.length < 3) this.annQ.push(l); return true; }
@@ -28,7 +36,7 @@ export class Comms {
     }
   }
   step(dt) {
-    this.t += dt; const m = this.m, my = m.human?.team ?? 0; if (this.pend && this.t >= this.pend.at) { const p = this.pend; this.pend = null; if (this.t <= p.die && !(p.s.alive === false && ['kill', 'reload', 'hurt'].includes(p.key))) this.say(p.s, p.key); }
+    this.t += dt; if (this.hot && this.t >= this.hot.at) { this.rage(this.hot.v); this.hot = null; } const m = this.m, my = m.human?.team ?? 0, M = this.mic; if (M && this.t >= M.t) { if (this.t >= M.end || !this.opt.comms) this.mic = null; else { M.t = this.t + M.gap * (.5 + Math.random()); this.shout(); } } if (this.pend && this.t >= this.pend.at) { const p = this.pend; this.pend = null; if (this.t <= p.die && !(p.s.alive === false && ['kill', 'reload', 'hurt'].includes(p.key))) this.say(p.s, p.key); }
     if (this.annQ.length && this.t > this.annT) { const l = this.annQ.shift(); audio.speak(l, .85); this.annT = this.t + l.dur + .15; }
     this.scan = (this.scan || 0) - dt; if (this.scan <= 0 && !m.frozen && m.mode.id !== 'boogey') { this.scan = .4; for (const s of this.team()) if (s.alive) { if (s.bot) for (const c of s.bot.con.values()) if (c.vis && m.time - c.firstT < .5 && !c.said) { c.said = true; this.want(s, 'contact', .05, .5); break; } if (s.planting && !s.reviving && !s.pl0) this.want(s, m.bomb?.state === 'armed' ? 'defuse' : 'plant', .1, .9); s.pl0 = s.planting; } if (this.t - this.lastSaid > 13) this.want(this.pick(), 'idle', .2, .1); }
   }

@@ -24,20 +24,23 @@ const carry = {
 };
 
 // ---- shared by every one life mode ----
+export const HALF = 5.4; // seconds of open microphones when attack and defense change over
 const rounds = {
   ...base, rounds: true, norespawn: true, limit: 4, time: 120, delay: 0, secs: 105,
   init(m) { m.tags = []; m.attack = 0; m.round = 1; m.bomb = null; this.reset(m); },
   reset(m) { m.tags.length = 0; m.rs = 'live'; m.roundT = m.time; m.roundEnd = m.time + m.preLen + this.secs; this.setupRound(m); },
   canRespawn() { return false; },
   alive(m) { const n = [0, 0]; for (const s of m.soldiers) if (s.alive) n[s.team]++; return n; },
-  end(m, t, why) { if (m.rs !== 'live') return; m.rs = 'over'; if (t >= 0) { m.addScore(t, 1); m.say(t, 'roundwin'); m.say(1 - t, 'roundloss'); } m.nextRound = m.time + 4.5; m.ev('round', t, why); },
+  end(m, t, why) { if (m.rs !== 'live') return; m.rs = 'over'; if (t >= 0) { m.addScore(t, 1); m.say(t, 'roundwin'); m.say(1 - t, 'roundloss'); } m.nextRound = m.time + 4.5 + (this.half(m) ? HALF : 0); m.ev('round', t, why); },
+  // the sides are about to trade places: everybody can hear everybody for a moment. Where they trade after every round, it happens once
+  half(m) { return !m.over && Math.max(...m.score) < m.limit && (this.swap ? m.round === 3 : (m.round + 1) % 2 === 1); },
   onKill(m, v, a) {
     if (this.rescue) m.tags.push({ by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time, prog: 0, body: this.rescue === 'revive' });
     const b = m.bomb; if (b && b.by === v) { b.state = 'dropped'; b.by = null; b.x = v.x; b.y = m.world.floor(v.x, v.y + .3, v.z); b.z = v.z; m.say(v.team, 'bombdown'); }
     if (m.rs === 'live') { const n = this.alive(m); for (const t of [0, 1]) if (n[t] === 1 && v.team === t) { const s = m.soldiers.find(q => q.alive && q.team === t); m.say(t, 'lastalive'); m.ev('lastalive', s, n[1 - t]); } }
   },
   step(m, dt) {
-    if (m.rs === 'over') { if (m.time > m.nextRound && !m.over) { m.round++; if (this.swap || m.round % 2 === 1) m.attack ^= 1; this.reset(m); m.resetRound(); } return; } for (const s of m.soldiers) s.planting = false;
+    if (m.rs === 'over') { if (m.halfed !== m.round && m.time > m.nextRound - HALF && this.half(m)) { m.halfed = m.round; m.ev('half', HALF); } if (m.time > m.nextRound && !m.over) { m.round++; if (this.swap || m.round % 2 === 1) m.attack ^= 1; this.reset(m); m.resetRound(); } return; } for (const s of m.soldiers) s.planting = false;
     if (this.rescue === 'tags') tags(m, (s, g) => { if (s.team === g.team) { m.award(s, 100, 'Rescue'); m.ev('tag', s, g, 0); m.revive(g.owner); } else { m.award(s, 50, 'Tags taken'); m.ev('tag', s, g, 1); } s.st.tags++; });
     else if (this.rescue === 'revive') for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i], s = m.soldiers.find(q => q.alive && q.team === g.team && q.in.use && !q.planting && Math.abs(q.y - g.y) < 1.4 && dist2(q.x, q.z, g.x, g.z) < 1.9); if (!s) { g.prog = Math.max(0, g.prog - dt * .5); continue; } s.planting = true; s.reviving = g; g.prog += dt / 2.2; if (g.prog >= 1) { m.tags.splice(i, 1); m.award(s, 100, 'Revive'); s.st.tags++; m.ev('tag', s, g, 0); m.revive(g.owner, g); } }
     for (const s of m.soldiers) if (!s.planting) s.reviving = null; this.live(m, dt);

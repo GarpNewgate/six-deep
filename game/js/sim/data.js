@@ -131,6 +131,7 @@ export const PERKS = {
   endurance: { name: 'Marathon', tier: 3, desc: 'Sprint without tiring.' },
   ready: { name: 'Ready Up', tier: 3, desc: 'Fire and aim sooner after a sprint.' },
   soft: { name: 'Dead Silence', tier: 3, desc: 'Near silent movement.' },
+  hotmic: { name: 'Hot Mic', tier: 3, desc: 'You hear what they shout when you kill them, and it gives away whoever is closest to them.' },
   ear: { name: 'Amplify', tier: 3, desc: 'Hear enemy footsteps from much further off.' },
   engineer: { name: 'SitRep', tier: 3, desc: 'See enemy equipment through walls.' },
   tacmask: { name: 'Tac Resist', tier: 3, desc: 'Shake off flashes and stuns.' },
@@ -191,7 +192,7 @@ export const STREAKS = {
 // four streaks per class, picked from the pool of its package
 export const costOf = (pack, k) => PACKAGES[pack].pool?.[k], streaksOf = lo => PACKAGES[lo.pack].pool ? (lo.streaks || PACKAGES[lo.pack].streaks).map(k => [k, costOf(lo.pack, k)]) : PACKAGES[lo.pack].streaks;
 function fixStreaks(lo) { const { pool, streaks } = PACKAGES[lo.pack], old = lo.streaks; delete lo.streaks; if (!pool) return lo; const L = [...new Set(Array.isArray(old) ? old : [])].filter(k => typeof k === 'string' && Object.hasOwn(pool, k)).slice(0, 4); for (const k of [...streaks, ...Object.keys(pool)]) if (L.length < 4 && !L.includes(k)) L.push(k); lo.streaks = L.sort((a, b) => pool[a] - pool[b]); return lo; }
-export const SPECIALIST_ORDER = ['hands', 'fleet', 'medic', 'quickdraw', 'soft', 'stalk', 'low', 'cold', 'ear', 'nerve', 'flak', 'ready', 'endurance', 'steady', 'scav', 'tacmask', 'engineer'];
+export const SPECIALIST_ORDER = ['hands', 'fleet', 'medic', 'quickdraw', 'soft', 'stalk', 'low', 'cold', 'ear', 'hotmic', 'nerve', 'flak', 'ready', 'endurance', 'steady', 'scav', 'tacmask', 'engineer'];
 
 // How a soldier likes to play. Values run 0..1.
 export const TEMPERS = {
@@ -285,7 +286,7 @@ export function resolveGun(id, att, perks) {
 // ---------- Random squads ----------
 const PLAIN = Object.keys(GUNCAMOS).filter(k => !GUNCAMOS[k].pat), BOTCAMO = [...PLAIN, ...PLAIN, ...PLAIN, ...Object.keys(GUNCAMOS).filter(k => GUNCAMOS[k].by && (GUNCAMOS[k].by.lv || GUNCAMOS[k].by.ch)), 'bullion', 'molten'], PLAINSUIT = Object.keys(CAMOS).filter(k => !CAMOS[k].pp);
 const TEMPER_GUNS = { slayer: ['sc2010', 'ak12', 'r5', 'msbs', 'longhorn', 'fad', 'sa805', 'arx'], rusher: ['p90', 'thompson', 'vector', 'bizon', 'cbj', 'mtar', 'fp6', 'bulldog', 'fad', 'tac12', 'dbarrel'], flanker: ['pdw57', 'badger', 'k7', 'vepr', 'mtar', 'arx', 'mts', 'cbj'], anchor: ['lsat', 'ameli', 'm27', 'r5', 'ak12', 'chainsaw', 'bulldog'], marksman: ['lever', 'musket', 'usr', 'l115', 'lynx', 'vks', 'longhorn2', 'mr28', 'mk14', 'ia2', 'svu'], objective: ['sa805', 'sc2010', 'vector', 'msbs', 'm27', 'vepr', 'fp6'] };
-const TEMPER_PERKS = { slayer: ['medic', 'hardline', 'hands', 'quickdraw', 'stalk', 'nerve', 'ready', 'soft'], rusher: ['fleet', 'flak', 'steady', 'hands', 'endurance', 'ready', 'soft'], flanker: ['low', 'cold', 'steady', 'stalk', 'soft', 'endurance'], anchor: ['heavy', 'flak', 'medic', 'nerve', 'scav', 'ear', 'engineer', 'tacmask'], marksman: ['cold', 'low', 'quickdraw', 'nerve', 'ear', 'soft'], objective: ['flak', 'medic', 'hands', 'nerve', 'tacmask', 'endurance'] };
+const TEMPER_PERKS = { slayer: ['medic', 'hardline', 'hands', 'quickdraw', 'stalk', 'nerve', 'ready', 'soft', 'hotmic'], rusher: ['fleet', 'flak', 'steady', 'hands', 'endurance', 'ready', 'soft'], flanker: ['low', 'cold', 'steady', 'stalk', 'soft', 'endurance'], anchor: ['heavy', 'flak', 'medic', 'nerve', 'scav', 'ear', 'engineer', 'tacmask'], marksman: ['cold', 'low', 'quickdraw', 'nerve', 'ear', 'soft'], objective: ['flak', 'medic', 'hands', 'nerve', 'tacmask', 'endurance'] };
 export function randomLoadout(rng, temper) {
   let primary = rng.pick(TEMPER_GUNS[temper]); if (primary === 'musket' && !rng.chance(.15)) primary = 'lever'; // hardly anybody is brave enough for the musket
   const wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
