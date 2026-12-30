@@ -20,11 +20,13 @@ export class HostNet {
   go() { if (this.live) return; this.live = true; this.room.link.send(this.full()); for (const s of this.m.soldiers) if (s.net && !this.loaded.has(s.peer)) this.leave(s.peer); }
   full() { const m = this.m, o = { m: 'go', T: Math.round(m.time * 1000), S: m.soldiers.map(packS), L: m.soldiers.map(s => [s.team, s.lives, s.human ? 1 : 0, s.lo]) }; for (const k in PART) o[k] = PART[k].put(m); return o; }
   join(peer) { // back after a drop, or done loading
-    this.loaded.add(peer); this.gone.delete(peer); if (!this.live || !this.m) return; const s = this.m.soldiers.find(q => q.peer === peer); if (!s) return; if (!s.net) { s.human = true; s.bot = null; s.planting = false; s.net = new Puppet(this, s, peer); this.who(s); this.room.note?.(`${s.name} is back`); } const f = () => { if (this.live && this.m) this.room.link.send(this.full(), peer); }; this.room.soon ? this.room.soon('join' + peer, 4000, f) : f();
+    this.loaded.add(peer); this.gone.delete(peer); if (!this.live || !this.m) return; const s = this.m.soldiers.find(q => q.peer === peer); if (!s) return; if (!s.net) { s.human = true; s.bot = null; s.planting = false; s.net = new Puppet(this, s, peer); this.who(s); this.room.note?.(`${s.name} is ${s.fresh ? 'in' : 'back'}`); s.fresh = false; } const f = () => { if (this.live && this.m) this.room.link.send(this.full(), peer); }; this.room.soon ? this.room.soon('join' + peer, 4000, f) : f();
   }
   who(s) { this.q.push([['who', 0, '~' + s.id, s.human ? 1 : 0], this.m.time]); }
   // a bot takes over, and gives the seat back if they return
   leave(peer) { const m = this.m, s = m?.soldiers.find(q => q.peer === peer && q.net); if (!s) return; s.net = null; s.human = false; s.mantle = null; s.throwing = null; s.vy = 0; s.kp = s.ky = s.rp = s.ry = 0; for (const k in s.in) s.in[k] = typeof s.in[k] === 'boolean' ? false : 0; s.in.want = s.stance; if (s.alive) s.y = m.world.floor(s.x, s.y + .3, s.z); const k = this.room.c.skill?.[s.team]; s.bot = new Bot(m, s, typeof k === 'number' ? k : .55); s.bot.onSpawn(); this.who(s); this.room.note?.(`A bot is playing for ${s.name}`); }
+  // a person takes over this soldier: their name now, their guns at once if nothing has started, else from their next life
+  dress(s, who) { s.def = who; s.name = who.name; s.fresh = true; if (this.m.mode.bonus) return; if (this.m.frozen || !s.alive) { s.setLoadout(who.loadout); s.nextLo = null; } else s.nextLo = who.loadout; }
   lost(peer) { this.gone.set(peer, performance.now()); }
 
   take(peer, o) {

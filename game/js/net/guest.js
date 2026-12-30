@@ -61,6 +61,7 @@ export class GuestMatch extends Match {
 export class GuestNet {
   constructor(room) { this.room = room; this.role = 'guest'; this.live = false; this.acc = 0; }
   attach(m) { this.m = m; }
+  dress(s, who) { s.def = { ...who, look: s.def.look }; s.name = who.name; }
   go(o) { this.m.sync(scrub(o)); this.live = true; }
   take(o) { this.last = performance.now(); o = scrub(o); if (this.m && o && typeof o === 'object') this.m.take(o); }
   get stale() { return this.live && !this.m.over && this.last && performance.now() - this.last > 1500; }

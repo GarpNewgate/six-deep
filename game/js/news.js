@@ -1,6 +1,12 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.2.7';
+export const VERSION = '1.2.8';
 export const NOTES = [
+  { v: '1.2.8', title: 'Matchmaking', date: 'December 2026', items: [
+    ['Find Match, online', 'Online now has its own menu. Tick the modes you like and search for real players. If a match is already running, you take over from one of its bots. If nobody is around, your own match opens and the next player drops into it.'],
+    ['Boogeyman, online', 'It has its own search. Everybody gets a turn with the knife.'],
+    ['Fair sides', 'Players are spread over both sides and bots fill the rest. If the player running the match leaves, you are taken to another one.'],
+    ['Private rooms', 'Codes for your friends work as before.'],
+  ] },
   { v: '1.2.7', title: 'Online', date: 'December 2026', items: [
     ['Play with your friends', 'Online is in the main menu, on Android and in the browser, and they can play each other. One of you opens a room and reads out the five letter code. Up to twelve of you, six a side, and bots fill the empty spots.'],
     ['How it works', 'Whoever opens the room runs the match, so pick the person with the best connection. If they leave, it ends for everybody.'],
