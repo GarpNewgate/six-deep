@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.3.2';
+export const VERSION = '1.3.3';
 export const NOTES = [
+  { v: '1.3.3', title: 'Aim and reload', date: 'December 2026', items: [
+    ['Auto aim', 'It no longer locks onto people behind cars, walls or anything else in the way of the bullet, or onto a sliver of someone around a corner. The same goes for aim assist.'],
+    ['Single Action Army', 'It has a real reload now: dump the empties, then feed six rounds in one by one. The cylinder turns with every shot.'],
+    ['Lasgun', 'The beam no longer goes through walls or thin cover. Damage against armor is the same.'],
+  ] },
   { v: '1.3.2', title: 'Party up', date: 'December 2026', items: [
     ['Party', 'Online, Party gives you a lobby and a code. Your friends join, you press Find Match, and the whole party searches and goes in together on the same side, against a squad of bots.'],
     ['Stay together', 'After a match everyone comes back to the party. Friends who join late drop into the running match.'],
