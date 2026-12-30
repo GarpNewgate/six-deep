@@ -260,6 +260,20 @@ their_emp: Enemy E M P. Electronics are down.
 our_nuke: Tactical nuke inbound. It's over.
 their_nuke: Enemy tactical nuke. It's over.
 sentrydown: Sentry destroyed.
+ctf: Capture the Flag.
+hq: Headquarters.
+oneflag: One Flag.
+flagtake: We have the flag. | Flag secured. Protect the carrier.
+flagstolen: The enemy has our flag. | They took our flag. Get it back.
+theyflag: The enemy has the flag. | They have the flag. Take them down.
+flagback: Our flag is home.
+flagcap: Flag captured.
+flaglost: The enemy captured our flag.
+hqopen: Headquarters is open. | New headquarters. Take it.
+hqours: We hold the headquarters. Stay alive.
+hqtheirs: Enemy holds the headquarters. Destroy it.
+hqkill: Enemy headquarters destroyed.
+hqlost: We lost the headquarters.
 tdm: Team Deathmatch.
 dom: Domination.
 kc: Kill Confirmed.

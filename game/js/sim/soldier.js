@@ -49,6 +49,7 @@ export class Soldier {
     const press = k => i[k] && !p[k];
     const locked = m.frozen || !!m.mode.hold?.(m, this);
     if (this.g.hands) i.melee = i.fire = i.ads = false; else if (this.g.blade) { if (i.fire) i.melee = true; i.fire = i.ads = false; }
+    if (m.mode.noguns && m.mode.holding(m, this)) { if (i.swap && !p.swap && !locked) m.toss(this); if (i.fire) i.melee = true; i.fire = i.ads = i.swap = i.alt = i.reload = i.lethal = i.tactical = false; this.reloadT = 0; this.raiseT = Math.max(this.raiseT, .3); }
     // --- timers
     this.fireT -= dt; this.raiseT -= dt; this.slideCool -= dt; this.flashT = Math.max(0, this.flashT - dt); this.stunT = Math.max(0, this.stunT - dt); this.sprintOutT -= dt;
     if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) && this.hp < this.maxHp) this.hp = Math.min(this.maxHp, this.hp + dt * 70);
@@ -135,7 +136,7 @@ export class Soldier {
     if (this.throwing) {
       const t = this.throwing; t.t += dt; const held = i[t.slot];
       if (t.kind === 'frag' && t.t > .3) { t.cook += dt; if (t.cook > 3.4) { m.throwItem(this, t.kind, 0, t.cook); this.throwing = null; this.raiseT = .4; } }
-      if (this.throwing && !held && t.t > (t.kind === 'mine' ? .5 : .3) && !t.out) { t.out = true; m.throwItem(this, t.kind, 1, t.cook); t.t = 9; this.throwing = null; this.raiseT = .42; }
+      if (this.throwing && !held && t.t > (t.kind === 'mine' || t.kind === 'trophy' ? .5 : .3) && !t.out) { t.out = true; m.throwItem(this, t.kind, 1, t.cook); t.t = 9; this.throwing = null; this.raiseT = .42; }
       return this.aimState(dt, false);
     }
     for (const slot of ['lethal', 'tactical']) if (press(slot) && !locked && this.raiseT < .1 && !this.planting) { const kind = this.lo[slot], n = slot === 'lethal' ? this.nLethal : this.nTac; if (n > 0) { if (slot === 'lethal') this.nLethal--; else this.nTac--; this.throwing = { slot, kind, t: 0, cook: 0 }; this.cancelReload(); this.sprinting = false; m.ev('windup', this, kind); return; } }

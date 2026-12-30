@@ -94,6 +94,14 @@ seed('levelup'); sfx('levelup', mix(*[(i * .07, ring(.55, [f, f * 2, f * 3.01], 
 seed('prestige'); sfx('prestige', np.tanh(mix((0, drum(1.4)), (0, pad(hz(38), 4.2, .004, 1800) * 1.5), *[(.02 + i * .11, pad(hz(n), 4 - i * .2, .004, 2600) * 1.2) for i, n in enumerate((50, 57, 62, 66, 69, 74))], (.7, drum(1.1)), *[(.72 + i * .05, ring(2.2, [f, f * 2, f * 3], .7) * .5) for i, f in enumerate((1175, 1480, 1760, 2349))]) * .8), .7, 96)
 ONLY = sys.argv[2].split(',') if len(sys.argv) > 2 else None # just these, added to what is already packed
 if ONLY: S = {k: v for k, v in S.items() if k in ONLY}
+# streaks
+seed('sentry'); sfx('sentry', room(np.tanh(mix((0, bp(nz(.07), 700, 6000) * ex(.07, .008)), (0, sweep(.14, 260, 80, .035) * 1.2), (0, bp(nz(.2), 160, 1500) * ex(.2, .035) * .7), (.03, click(2600, .006, .05) * .3)) * 1.6), .35, .08, 200, 3500, .3), .8)
+d = 1.5; t = T(d); f = 420 + 330 * np.sin(np.pi * t / d); sfx('siren', lp(np.tanh(np.sin(2 * np.pi * np.cumsum(f) / SR) * 2.2 + np.sin(4 * np.pi * np.cumsum(f) / SR) * .5), 2600) * np.minimum(1, np.minimum(t / .12, (d - t) / .3)), .5)
+seed('fire'); d = 2.4; x = lp(nz(d), 420) * 2.2 + bp(nz(d), 300, 1600) * .35; x = x + mix(*[(R.uniform(0, d - .1), click(R.uniform(1200, 3600), .004, .04) * R.uniform(.2, .9)) for _ in range(46)], (d - .01, nz(.01) * 0))[:len(x)]; sfx('fire', x, .7, 64)
+d = 1.6; t = T(d); sfx('rcar', lp(sum(((f * t) % 1 - .5) * a for f, a in ((235, .7), (470, .4), (238.1, .5), (1410, .12))), 3200) * (1 + .15 * np.sin(2 * np.pi * 17.5 * t)), .5, 64)
+seed('crash'); sfx('crash', mix((0, sweep(.4, 120, 40, .1) * 1.2), (0, bp(nz(.5), 120, 2600) * ex(.5, .06)), (.02, click(700, .03, .2)), (.09, click(1100, .02, .15) * .5), (.16, bp(nz(.5), 300, 3000) * ex(.5, .1) * .25)), .8)
+seed('zap'); d = .34; t = T(d); sfx('zap', mix((0, np.sign(np.sin(2 * np.pi * np.cumsum(2400 * np.exp(-t * 7) + 160) / SR + 5 * np.sin(2 * np.pi * 87 * t))) * ex(d, .08) * .5), (0, hp(nz(d) * (R.random(int(d * SR)) > .8), 1800) * ex(d, .1)), (.0, click(3200, .008, .06))), .6)
+seed('emp'); d = 2.4; t = T(d); sfx('emp', np.tanh(mix((0, sweep(d, 900, 28, .9, .35) * 1.3), (0, bp(nz(.9), 200, 4200) * ex(.9, .16)), (.1, hp(nz(2) * (R.random(int(2 * SR)) > .93), 1500) * ex(2, .5) * .6)) * 1.4), .9)
 def mp3(x, br):
     b = io.BytesIO(); wavfile.write(b, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16)); return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', f'{br}k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 from concurrent.futures import ThreadPoolExecutor

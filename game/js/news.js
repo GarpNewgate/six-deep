@@ -1,6 +1,18 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.3.4';
+export const VERSION = '1.4.0';
 export const NOTES = [
+  { v: '1.4.0', title: 'Pick your streaks', date: 'December 2026', items: [
+    ['Your own streaks', 'Every class picks its own four streaks now, for Assault and for Support. They are in the row under the package on the class screen, and new ones open as you level up.'],
+    ['New for Assault', 'RC car, care package, guided missile, sentry gun, napalm, dog pack, chopper gunner, EMP and, at 25 kills, the tactical nuke. You drive the car, steer the missile and fire the gunner\'s gun yourself.'],
+    ['New for Support', 'Care package, SAM turret, sentry gun and EMP.'],
+    ['Trophy system', 'A new tactical. Put it down and it shoots two grenades or rockets out of the air. It opens at level 16.'],
+    ['Capture the Flag', 'New mode. First to three captures, and yours has to be home to score. Seven seconds to respawn.'],
+    ['Headquarters', 'New mode. Take it and hold it for points, but nobody on your squad respawns while you do.'],
+    ['One Flag', 'New mode. A single flag, a point for every second your squad holds it. The carrier has no gun, only the pole.'],
+    ['Bots', 'They bring their own streaks, drive and fly them, steal crates, shoot down sentries, dogs and gunships, and place trophy systems.'],
+    ['Playlist', 'Players with an older save have to tick the three new modes in the mode checklist to get them in Find Match.'],
+    ['Online', 'Everyone in a party needs this version.'],
+  ] },
   { v: '1.3.4', title: 'VIP Escort', date: 'December 2026', items: [
     ['VIP Escort', 'New mode. One attacker is the VIP. Get them to A or B and stay there, or wipe the other squad out. Defenders have to stop them. Sides swap every round, first to four.'],
     ['The VIP', 'Everyone picked as the VIP gets the same class: a silenced M1911 with a red dot, laser and fast mags, two frags, two smokes, a field mic and a satcom.'],

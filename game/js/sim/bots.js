@@ -4,6 +4,7 @@ import { clamp, dist2, wrap, DEG, lerp, PI } from './util.js';
 import { SIGHT, BULLET } from './world.js';
 import { WALK, CLIMB, VAULT, DROP } from './nav.js';
 import { TEMPERS, PACKAGES } from './data.js';
+import { GEAR, AIMED, RIDES } from './streaks.js';
 import { HEIGHT, EYE } from './soldier.js';
 import { stepHider, stepKiller } from './stalk.js';
 
@@ -26,7 +27,7 @@ export class Intel {
   heard(x, y, z, conf) { // a sound without a name: give it to whoever most plausibly made it
     let b = null, bv = -1; const n = this.nav, t = n.tacAt(x, y, z); for (const [e, p] of this.P) { if (!e.alive) continue; const k = this.known.get(e); if (k && this.m.time - k.t < .6) continue; let v = p[t]; for (const j of n.adj[t]) v += p[j]; if (v > bv) { bv = v; b = e; } } if (b) this.report(b, x, y, z, 0, 0, conf);
   }
-  onKill(v) { const p = this.P.get(v); if (p) { p.fill(0); } this.known.delete(v); if (this.m.mode.canRespawn(this.m)) this.calls.push({ t: this.m.time + this.m.mode.delay + .8, spawn: v }); }
+  onKill(v) { const p = this.P.get(v); if (p) { p.fill(0); } this.known.delete(v); if (this.m.mode.canRespawn(this.m, v)) this.calls.push({ t: this.m.time + this.m.mode.delay + .8, spawn: v }); }
   callout(by, e) { this.calls.push({ t: this.m.time + this.m.rng.range(.5, 1.1), e, by, x: e.x + this.m.rng.gauss() * 1.2, y: e.y, z: e.z + this.m.rng.gauss() * 1.2, vx: e.vx, vz: e.vz }); }
   sum() { this.occ.fill(0); for (const [e, p] of this.P) if (e.alive || p.some) for (let i = 0; i < this.M; i++) this.occ[i] += p[i]; }
   step(dt) {
@@ -110,7 +111,7 @@ export class Bot {
     this.decT -= dt; const c = this.pickTarget(); this.tgt = c ? c.e : null;
     if (this.nade) { this.doNade(dt); this.unstick(dt); return; }
     const hot = c && (c.vis || now - c.seenT < .5);
-    if (hot) this.fight(c, dt); else { if (this.man && this.man.k !== 'cover') this.man = null; if (this.decT <= 0 && !m.heavy) { this.decT = this.r.range(.18, .32); this.think(c); } this.travel(c, dt); if (!(c && now - c.seenT < 1.5) && !this.goal?.save) this.finish(dt); }
+    if (hot) this.fight(c, dt); else { if (this.man && this.man.k !== 'cover') this.man = null; if (this.decT <= 0 && !m.heavy) { this.decT = this.r.range(.18, .32); this.think(c); } this.travel(c, dt); if (!(c && now - c.seenT < 1.5) && !this.goal?.save) this.finish(dt) || this.wreck(dt); }
     this.gunCare(c, dt); this.streaks(); this.unstick(dt);
   }
 
@@ -136,7 +137,13 @@ export class Bot {
   }
 
   // ---------- fighting ----------
+  // no gun in hand: get behind something, swing when they are close, or put the flag down and shoot
+  fightFlag(c, dt) {
+    const s = this.s, now = this.m.time, i = s.in, d = this.aimTarget(c, dt), seen = c.vis && now - c.firstT > this.k.react; if (d < 5) { this.moveDir(c.x - s.x, c.z - s.z, 1); if (d < 2.6 && this.want < .5 && s.meleeT <= 0) i.melee = true; this.path = null; return; }
+    if (seen && this.k.sense > .35 && d < 28 && s.hp > s.maxHp * .5 && this.r.chance(dt * 1.1)) { i.swap = true; return; } if (!this.path || this.man?.k !== 'cover') { if (now > (this.flT || 0)) { this.flT = now + .8; if (this.toCover(c)) this.man = { k: 'cover', side: 1 }; } } if (this.path) this.follow(dt, 1, true); else this.moveDir(s.x - c.x, s.z - c.z, 1);
+  }
   fight(c, dt) {
+    if (this.flagman()) return this.fightFlag(c, dt);
     const s = this.s, m = this.m, now = m.time, g = s.g, i = s.in, k = this.k; if (s.flashT > .55) { this.blindMove(dt); if (this.r.chance(.02) && now - c.seenT < 1) i.fire = true; return; }
     const d = this.aimTarget(c, dt), G = s.gun, ideal = g.ideal; const aware = now - c.firstT > k.react * .8;
     // aim down sights unless it is a knife-range scramble
@@ -170,7 +177,7 @@ export class Bot {
   think(c) {
     const s = this.s, m = this.m, now = m.time, r = this.r, T = this.T, k = this.k, it = m.intel[s.team], g = s.gun; const age = c ? now - c.seenT : 99;
     if (this.man && this.man.k === 'cover') return; const hurt = s.hp * 100 / s.maxHp < 55 && now - s.hurtT < 5;
-    if (this.carrier() && !this.last() && this.commit() && !(hurt && k.sense > .3 && it.danger[s.tac] > .35)) { if (!this.goal || this.goal.obj?.kind !== 'plant' || now > this.goal.until || (!this.path && dist2(this.goal.obj.x, this.goal.obj.z, s.x, s.z) > 2.4)) this.chooseGoal(); return; }
+    if (this.carrier() && !this.last() && this.commit() && !(hurt && k.sense > .3 && it.danger[s.tac] > .35)) { if (!this.goal || !(this.goal.obj?.kind === 'plant' || m.mode.carries && this.goal.obj?.kind === 'extract' && this.goal.obj.only === s) || now > this.goal.until || (!this.path && dist2(this.goal.obj.x, this.goal.obj.z, s.x, s.z) > 2.4)) this.chooseGoal(); return; }
     if (this.rescuing(c, age)) return;
     // someone slipped out of sight
     if (c && age < 5 && c.handled !== c.seenT) {
@@ -222,25 +229,27 @@ export class Bot {
   }
   smokeFor(t, d) { const s = this.s; if (s.lo.tactical !== 'smoke' || !(s.nTac > 0) || d < 7 || d > 28 || this.k.sense < .3 || this.m.time < (this.smkT || 0)) return false; this.smkT = this.m.time + 5; return this.planNade(t.x, t.y, t.z, 'tactical'); }
   urgent() { const g = this.goal; return g && g.obj && ['plant', 'defuse', 'cap', 'tag', 'grab', 'revive', 'extract'].includes(g.obj.kind) && dist2(g.obj.x, g.obj.z, this.s.x, this.s.z) < 7; }
-  carrier() { const m = this.m, b = m.bomb; return !!b && b.state === 'carried' && b.by === this.s || m.mode.id === 'vip' && m.vip.who === this.s; }
+  carrier() { const m = this.m, b = m.bomb; return !!b && b.state === 'carried' && b.by === this.s || m.mode.id === 'vip' && m.vip.who === this.s || !!m.mode.carries && !m.mode.noguns && !!m.mode.holding(m, this.s); }
+  flagman() { const m = this.m; return !!m.mode.noguns && !!m.mode.holding(m, this.s); } // has the flag, and no gun because of it
   commit() { const now = this.m.time; // time to plant: numbers are good, a friend is already there, or we have waited long enough
-    const m = this.m, s = this.s, o = m.mode.objectives(m, s.team).find(q => q.only === s); if (!o) return true; let a = 0, d = 0, near = 0; for (const q of m.soldiers) if (q.alive) { if (q.team !== s.team) d++; else { a++; if (q !== s && dist2(q.x, q.z, o.x, o.z) < 17) near++; else if (q !== s && dist2(q.x, q.z, s.x, s.z) < 9) near += .5; } } const t = m.time - m.preT0(); if (m.mode.id === 'vip') return near >= Math.min(2, a - 1) || d < 2 || a > d + 2 || t > 45; if (m.mode.id === 'cyber') return near >= Math.min(2, a - 1) || a > d + 2 || a < 2 || d < 2 || now - (m.bomb.gotT || 0) > 16; return near > 0 || a > d + 1 || a < 3 || d < 3 || t > 24;
+    const m = this.m, s = this.s, o = m.objectives(s.team).find(q => q.only === s); if (!o || m.mode.carries) return true; let a = 0, d = 0, near = 0; for (const q of m.soldiers) if (q.alive) { if (q.team !== s.team) d++; else { a++; if (q !== s && dist2(q.x, q.z, o.x, o.z) < 17) near++; else if (q !== s && dist2(q.x, q.z, s.x, s.z) < 9) near += .5; } } const t = m.time - m.preT0(); if (m.mode.id === 'vip') return near >= Math.min(2, a - 1) || d < 2 || a > d + 2 || t > 45; if (m.mode.id === 'cyber') return near >= Math.min(2, a - 1) || a > d + 2 || a < 2 || d < 2 || now - (m.bomb.gotT || 0) > 16; return near > 0 || a > d + 1 || a < 3 || d < 3 || t > 24;
   }
   bestObjective() {
-    const s = this.s, m = this.m, it = m.intel[s.team], list = m.mode.objectives(m, s.team); let b = null, bv = -1; for (const o of list) { if (o.only && o.only !== s) continue; let n = 0; for (const [id, c] of it.claims) if (id !== this.id && c.ref === o.ref && m.soldiers[id].alive) n++; const d = dist2(o.x, o.z, s.x, s.z); let v = o.w * (.35 + this.T.obj * .9) * (n >= o.slots ? .3 : 1) / (1 + d / 38); if (o.kind === 'tag' || o.kind === 'revive') v = o.w * (d < 9 ? 1.5 : .8) * (n ? .25 : 1) / (1 + d / 14) * (.6 + this.T.obj * .5); if (o.kind === 'grab') { const hot = m.mode.id === 'cyber' ? it.danger[m.nav.tacAt(o.x, o.y, o.z)] || 0 : 0; v = o.w * (n ? .12 : 1.5) / (1 + d / 70) / (1 + Math.max(0, hot - .25 - (m.time - m.preT0()) / 90) * 2.2 * this.k.sense); } if (o.only === s || o.kind === 'defuse') v *= 3; v *= this.r.range(.8, 1.2); if (v > bv) { bv = v; b = o; } } return b ? { o: b, v: bv } : null;
+    const s = this.s, m = this.m, it = m.intel[s.team], list = m.objectives(s.team); let b = null, bv = -1; for (const o of list) { if (o.only && o.only !== s) continue; let n = 0; for (const [id, c] of it.claims) if (id !== this.id && c.ref === o.ref && m.soldiers[id].alive) n++; const d = dist2(o.x, o.z, s.x, s.z); let v = o.w * (.35 + this.T.obj * .9) * (n >= o.slots ? .3 : 1) / (1 + d / 38); if (o.kind === 'tag' || o.kind === 'revive') v = o.w * (d < 9 ? 1.5 : .8) * (n ? .25 : 1) / (1 + d / 14) * (.6 + this.T.obj * .5); if (o.kind === 'grab') { const hot = m.mode.id === 'cyber' ? it.danger[m.nav.tacAt(o.x, o.y, o.z)] || 0 : 0; v = o.w * (n >= o.slots ? .12 : n ? 1.1 : 1.5) / (1 + d / 70) / (1 + Math.max(0, hot - .25 - (m.time - m.preT0()) / 90) * 2.2 * this.k.sense); } if (o.only === s || o.kind === 'defuse') v *= 3; v *= this.r.range(.8, 1.2); if (v > bv) { bv = v; b = o; } } return b ? { o: b, v: bv } : null;
   }
   chooseGoal() {
     const s = this.s, m = this.m, n = this.nav, r = this.r, T = this.T, it = m.intel[s.team], now = m.time; it.claims.delete(this.id); this.seed = r.chance(.5) ? r.int(1, 1e6) : this.seed;
     if (this.carrier()) { // let the others open the site, then go and do not stop
-      const o = m.mode.objectives(m, s.team).find(q => q.only === s); if (o) { if (!this.commit()) { const t = this.nearSpot(s.x + (o.x - s.x) * .22, s.y, s.z + (o.z - s.z) * .22, 7); if (t >= 0 && this.go(n.t[t], 1)) { this.goal = { kind: 'post', until: now + 2.5, post: true, st: 0 }; return; } } const a = r.next() * 6.28; let nd = n.nodeAt(o.x + Math.cos(a), o.y, o.z + Math.sin(a)); if (dist2(n.x[nd], n.z[nd], o.x, o.z) > 1.8) nd = n.nodeAt(o.x, o.y, o.z); it.claims.set(this.id, o); if (this.go(nd, 1)) { this.goal = { kind: 'obj', obj: o, v: 9, until: now + 30, gone: () => m.bomb ? m.bomb.state !== 'carried' : !m.mode.objectives(m, s.team).some(q => q.only === s && q.ref === o.ref) }; return; } } }
+      const o = m.objectives(s.team).find(q => q.only === s); if (o) { if (!this.commit()) { const t = this.nearSpot(s.x + (o.x - s.x) * .22, s.y, s.z + (o.z - s.z) * .22, 7); if (t >= 0 && this.go(n.t[t], 1)) { this.goal = { kind: 'post', until: now + 2.5, post: true, st: 0 }; return; } } const a = r.next() * 6.28; let nd = n.nodeAt(o.x + Math.cos(a), o.y, o.z + Math.sin(a)); if (dist2(n.x[nd], n.z[nd], o.x, o.z) > 1.8) nd = n.nodeAt(o.x, o.y, o.z); it.claims.set(this.id, o); if (this.go(nd, 1)) { this.goal = { kind: 'obj', obj: o, v: 9, until: now + 30, gone: () => m.bomb ? m.bomb.state !== 'carried' : !m.objectives(s.team).some(q => q.only === s && q.ref === o.ref) }; return; } } }
+    if (this.flagman()) { const own = m.map.flags[s.team ? 2 : 0], there = dist2(s.x, s.z, own.x, own.z) < 15, hot = it.danger[s.tac ?? 0] > .5, t = there && !hot ? this.nearSpot(s.x, s.y, s.z, 8) : this.nearSpot(own.x, own.y, own.z, 12); if (t >= 0 && this.go(n.t[t], 1.4)) { this.goal = { kind: 'post', until: now + r.range(7, 16), post: true, open: true, st: 1 }; return; } }
     if (!this.last() && this.opening()) return;
     const B = this.bestObjective(); if (m.mode.norespawn && (this.lull || 0) < now && now > m.preT0() + 2.5 && !this.urgent() && !(B && (B.o.only === s || B.o.kind === 'defuse' || B.o.kind === 'revive')) && r.chance(.75 + T.camp * .4)) { this.lull = now + 9; const t = this.nearSpot(s.x, s.y, s.z, 7); if (t >= 0 && this.go(n.t[t], 1)) { this.goal = { kind: 'post', until: now + r.range(5, 13) * (.6 + T.camp), post: true, st: r.chance(.6) ? 1 : 0 }; return; } }
     let roam = (.42 + T.aggr * .25 - T.obj * .1) * (m.mode.norespawn ? .72 : 1); if (m.mode.id === 'tdm' || m.mode.id === 'redline') roam = .8; if (s.red > 0 && s.red < 18) roam = 2;
     // the player's orders
     const od = m.orders[s.team]; if (od && now < od.until) { const h = od.by; const tx = od.kind === 'follow' && h?.alive ? h.x : od.x, ty = od.kind === 'follow' && h?.alive ? h.y : od.y, tz = od.kind === 'follow' && h?.alive ? h.z : od.z; const t = this.nearSpot(tx, ty, tz, od.kind === 'follow' ? 6 : 5); if (t >= 0 && this.go(n.t[t], .5)) { this.goal = { kind: 'order', until: now + (od.kind === 'follow' ? 3 : 6), post: od.kind !== 'follow' }; return; } }
     if (B && B.v > roam * r.range(.35, .9)) {
-      const o = B.o; it.claims.set(this.id, o); if (o.kind === 'def' || o.kind === 'escort') { const t = this.guardSpot(o); if (t >= 0 && this.go(n.t[t], .7)) { this.goal = { kind: 'guard', obj: o, v: B.v, until: now + (o.ref.st ? r.range(2.5, 5) : r.range(9, 18)), post: true, gone: () => !m.mode.objectives(m, s.team).some(q => q.ref === o.ref && q.kind === o.kind) }; return; } }
-      const a = r.next() * 6.28, q = o.r * .55 * Math.sqrt(r.next()); let nd = n.nodeAt(o.x + Math.cos(a) * q, o.y, o.z + Math.sin(a) * q); if (dist2(n.x[nd], n.z[nd], o.x, o.z) > o.r) nd = n.nodeAt(o.x, o.y, o.z); if (this.go(nd, o.kind === 'tag' || o.kind === 'revive' ? .25 : .7)) { this.goal = { kind: 'obj', obj: o, v: B.v, until: now + 22, gone: () => !m.mode.objectives(m, s.team).some(z => z.ref === o.ref && z.kind === o.kind) }; return; }
+      const o = B.o; it.claims.set(this.id, o); if (o.kind === 'def' || o.kind === 'escort') { const t = this.guardSpot(o); if (t >= 0 && this.go(n.t[t], .7)) { this.goal = { kind: 'guard', obj: o, v: B.v, until: now + (o.ref.st ? r.range(2.5, 5) : r.range(9, 18)), post: true, gone: () => !m.objectives(s.team).some(q => q.ref === o.ref && q.kind === o.kind) }; return; } }
+      const a = r.next() * 6.28, q = o.r * .55 * Math.sqrt(r.next()); let nd = n.nodeAt(o.x + Math.cos(a) * q, o.y, o.z + Math.sin(a) * q); if (dist2(n.x[nd], n.z[nd], o.x, o.z) > o.r) nd = n.nodeAt(o.x, o.y, o.z); if (this.go(nd, o.kind === 'tag' || o.kind === 'revive' ? .25 : .7)) { this.goal = { kind: 'obj', obj: o, v: B.v, until: now + 22, gone: () => !m.objectives(s.team).some(z => z.ref === o.ref && z.kind === o.kind) }; return; }
     }
     // otherwise pick ground: spots that look onto where they probably are, suited to this gun and temper
     let best = -1, bv = -1e9; const ideal = s.g.ideal, close = T.aggr; const mates = m.mates(s);
@@ -265,9 +274,11 @@ export class Bot {
   // ---------- travelling, holding, looking ----------
   travel(c, dt) {
     const s = this.s, m = this.m, now = m.time, i = s.in, it = m.intel[s.team], T = this.T, g = this.goal; i.want = 0;
-    if (s.flashT > .8) { this.blindMove(dt); return; }
+    if (s.flashT > .8) { this.blindMove(dt); return; } for (const f of m.things) if (f.kind === 'fire' && dist2(f.x, f.z, s.x, s.z) < 3 && Math.abs(f.y - s.y) < 1.7) { this.moveDir(s.x - f.x + .01, s.z - f.z, 1); this.path = null; if (now > (this.fireT || 0)) { this.fireT = now + 1; this.goal = null; } return; }
     const one = m.mode.norespawn, dg = it.danger[s.tac ?? 0], danger = one ? dg * 1.8 + (now > m.preT + 7 ? .12 : 0) : dg, hot = this.alert && now - this.alert.t < 2.2, calm = danger < .45 + T.aggr * .9 && !hot && now - (c ? c.seenT : -99) > 3; let moving = false, arrived = false;
     if (this.path) { const sprint = calm || (this.man && this.man.k === 'cover') || g?.kind === 'heal' || (T.aggr > .85 && now - s.hurtT > 1.5 && !(hot && this.alert.d < 12)) || s.red > 0; arrived = this.follow(dt, 1, sprint); moving = !arrived; if (arrived) { this.path = null; if (this.man) { this.man = null; if (g) g.until = Math.max(g.until, now + this.r.range(1, 2.5)); else this.goal = { kind: 'hold', until: now + this.r.range(1.2, 3) }; } else if (g?.post) this.settle(g); } }
+    if (g?.obj?.kind === 'cap' && !moving && s.lo.tactical === 'trophy' && s.nTac > 0 && now > this.mineT && !this.nade && !(c && c.vis)) { this.mineT = now + 12; this.nade = { slot: 'tactical', yaw: s.yaw, pitch: -.6, t: 0, cook: 0 }; }
+    if (g?.obj?.crate && !moving) g.until = Math.max(g.until, now + .5);
     if (g?.obj && !moving) { const o = g.obj; if (o.kind === 'cap' && o.ref.owner !== s.team) { g.until = Math.max(g.until, now + 1); i.want = danger > .4 || this.k.sense > .5 ? 1 : 0; if (!this.path && dist2(s.x, s.z, o.x, o.z) > 2.9) this.go(this.nav.nodeAt(o.x, o.y, o.z), .4); } else if (o.kind === 'extract') { if (dist2(s.x, s.z, o.x, o.z) < 2.6) { i.want = 1; g.until = now + 2; } else if (!this.path && now > (this.nudgeT || 0)) { this.nudgeT = now + 1; this.go(this.nav.nodeAt(o.x, o.y, o.z), .3); } } else if (o.kind === 'plant' || o.kind === 'defuse') { i.want = 1; if (dist2(s.x, s.z, o.x, o.z) < 2.4) { const seen = c && c.vis; if (!seen) { i.use = true; g.until = now + 2; } } else if (!this.path && now > (this.nudgeT || 0)) { this.nudgeT = now + 1; this.go(this.nav.nodeAt(o.x, o.y, o.z), .3); } } }
     if (g?.obj && !this.path && (g.obj.kind === 'revive' || g.save)) { const o = g.obj, d = dist2(s.x, s.z, o.x, o.z); if (o.kind === 'revive' && d < 1.5) { i.want = 1; i.mx = i.mz = 0; if (!(c && c.vis)) { i.use = true; g.until = Math.max(g.until, now + 3); } } else if (d < 4 && d > .1) { this.moveDir((o.x - s.x) / d, (o.z - s.z) / d, 1); moving = true; } }
     if (g?.kind === 'post' || g?.kind === 'hold' || (g?.kind === 'guard' && !moving) || (g?.kind === 'heal' && !moving)) { i.want = g.st ?? (this.r.chance(.004) ? 1 : s.in.want); if (g.st === undefined) g.st = this.r.chance(.35 + T.camp * .4) ? 1 : 0; i.want = g.st; }
@@ -281,7 +292,7 @@ export class Bot {
   }
   settle(g) { // arrived somewhere worth holding, for as long as this temper has patience
     const now = this.m.time, T = this.T, s = this.s; if (g.kind === 'guard') { g.st = this.r.chance(.5) ? 1 : 0; } else if (g.open || g.lurk) { g.st = this.r.chance(.5) ? 1 : 0; } else { this.goal = { kind: 'post', until: now + this.r.range(1.2, 5) + T.camp * this.r.range(3, 16) * (this.m.mode.id === 'redline' && s.red > 0 ? .1 : 1), st: this.r.chance(.3 + T.camp * .4) ? 1 : 0 }; } this.adsHold = this.r.chance(.4 + T.camp * .5); this.lookT = 0;
-    if ((s.lo.lethal === 'mine' && s.nLethal > 0 || s.lo.tactical === 'sensor' && s.nTac > 0) && T.camp + T.obj > .55 && now > this.mineT) { this.mineT = now + 12; const back = s.yaw + PI + this.r.range(-.8, .8), k = s.lo.lethal === 'mine' && s.nLethal > 0 ? 'lethal' : 'tactical'; this.nade = { slot: k, yaw: back, pitch: k === 'lethal' ? -.5 : -.2, t: 0, cook: 0 }; }
+    if ((s.lo.lethal === 'mine' && s.nLethal > 0 || (s.lo.tactical === 'sensor' || s.lo.tactical === 'trophy') && s.nTac > 0) && T.camp + T.obj > .55 && now > this.mineT) { this.mineT = now + 12; const back = s.yaw + PI + this.r.range(-.8, .8), k = s.lo.lethal === 'mine' && s.nLethal > 0 ? 'lethal' : 'tactical'; this.nade = { slot: k, yaw: back, pitch: k === 'lethal' ? -.5 : -.2, t: 0, cook: 0 }; }
   }
   lookToward(x, y, z) { // if a wall is in the way, watch the nearest place they could appear from instead
     const s = this.s, n = this.nav; if (!this.m.world.clear(s.x, s.eyeY, s.z, x, y, z)) { const t = s.tac ?? n.tacAt(s.x, s.y, s.z); let b = -1, bd = 1e9; for (const j of n.visList[t]) { const own = dist2(n.tx[j], n.tz[j], s.x, s.z); if (own < 1.5) continue; const d = dist2(n.tx[j], n.tz[j], x, z) + Math.abs(n.ty_[j] + 1.3 - y) * 2 + own * .12; if (d < bd) { bd = d; b = j; } } if (b >= 0) { x = n.tx[b]; y = n.ty_[b] + 1.4; z = n.tz[b]; } } this.setGaze(x, y, z);
@@ -322,10 +333,29 @@ export class Bot {
     const s = this.s, m = this.m, now = m.time; if (!m.mode.finish || !m.tags.length || s.reloadT > 0 || s.raiseT > 0 || s.gun.mag < 1 || s.g.launch || m.vip?.who === s || this.nade || s.planting) return false; if (now > (this.finT || 0)) { this.finT = now + .4; this.fin = null; let bd = 28 + this.k.sense * 14; for (const g of m.tags) if (g.body && g.team !== s.team && now - g.t > 1 && dist2(g.x, g.z, s.x, s.z) < bd && m.world.clear(s.x, s.eyeY, s.z, g.x, g.y + .3, g.z, BULLET) && m.world.clear(s.x, s.eyeY, s.z, g.x, g.y + .3, g.z)) { bd = dist2(g.x, g.z, s.x, s.z); this.fin = g; } this.finAt = this.fin ? this.finAt || now + this.k.react + .25 : 0; }
     const g = this.fin; if (!g || !m.tags.includes(g) || now < this.finAt) return false; const d = Math.max(.6, dist2(g.x, g.z, s.x, s.z)), e = this.aimAt(Math.atan2(s.x - g.x, s.z - g.z) - s.ky * .8, Math.atan2(g.y + .25 - s.eyeY, d) - s.kp * .8, dt, .8), i = s.in; i.ads = d > 5; i.sprint = false; this.press -= dt; if (e < .3 / d && (!i.ads || s.ads > .8)) { if (!(s.g.semi || s.g.burst || s.g.bolt)) i.fire = true; else if (this.press <= 0 && s.fireT <= 0) { i.fire = true; this.press = .22; } } return true;
   }
-  streaks() {
-    const s = this.s, m = this.m, now = m.time; if (!s.ready.length || now < this.streakT || this.tgt && this.con.get(this.tgt)?.vis) return; this.streakT = now + this.r.range(1.5, 4); const k = s.ready[s.ready.length - 1], it = m.intel[s.team]; let at = null; if (k === 'jammer' && m.jammed(1 - s.team)) return; if (k === 'satcom' && now < m.radar[s.team].satcom) return;
-    if (k === 'mic' && !(m.vip && (m.vip.at >= 0 || m.time - m.roundT > 60))) return; if (k === 'strike') { const n = this.nav; let b = -1, bv = .4; for (let t = 0; t < n.m; t += 1) { if (it.occ[t] < .02) continue; let v = 0; for (let q = 0; q < n.m; q++) if (it.occ[q] > .02 && dist2(n.tx[q], n.tz[q], n.tx[t], n.tz[t]) < 7) v += it.occ[q]; if (m.world.ceiling(n.tx[t], n.ty_[t] + 1.9, n.tz[t]) < 50) v *= .35; if (v > bv) { bv = v; b = t; } } if (b < 0) return; at = { x: n.tx[b], z: n.tz[b] }; } m.useStreak(s, s.ready.length - 1, at);
+  // dogs, turrets, little cars and helicopters: shoot them when nobody is shooting back
+  wreck(dt) {
+    const s = this.s, m = this.m, now = m.time, k = this.k, g = s.g, G = s.gun; if (!(m.dogs.length || m.things.length || m.helos.length) || s.reloadT > 0 || s.raiseT > 0 || G.mag < 1 || g.launch || g.hands || g.blade || this.nade || s.planting || s.mantle || this.man?.k === 'cover' || this.flagman()) { this.wr = null; return false; }
+    if (now > (this.wrT || 0)) {
+      this.wrT = now + .35; let b = null, bv = 1e9; const try_ = (o, y, r, v) => { if (v < bv && m.world.clear(s.x, s.eyeY, s.z, o.x, y, o.z, BULLET)) { bv = v; b = { o, r, y: y - o.y }; } }, D = o => dist2(o.x, o.z, s.x, s.z);
+      for (const o of m.dogs) if (o.team !== s.team && D(o) < 17) try_(o, o.y + .45, .35, D(o) - 30); for (const o of m.things) if (o.team !== s.team && o.hp > 0 && !o.gone && D(o) < 24 + k.sense * 20) try_(o, o.y + GEAR[o.kind].h * .6, GEAR[o.kind].r * .8, D(o) - (o.tgt === s ? 20 : 0));
+      if (G.mag + G.spare > g.mag * 1.4 && ['Assault', 'LMG', 'Marksman', 'Sniper', 'SMG'].includes(g.cls) && s.hp > s.maxHp * .6) for (const o of m.helos) if (o.team !== s.team && o.t > 3 && o.hp > 0) { const w = o.brave ||= {}; if (w[s.id] ?? (w[s.id] = this.r.chance((o.gun ? .4 : .2) + k.sense * .35 + this.T.team * .15))) try_(o, o.y, 1.5, 40); }
+      if (!b || b.o !== this.wr?.o) this.wrAt = now + k.react + .12; this.wr = b;
+    }
+    const w = this.wr; if (!w || w.o.hp <= 0 || w.o.gone || now < this.wrAt) return false; const o = w.o, y = o.y + w.y, d = Math.max(.6, dist2(o.x, o.z, s.x, s.z)), e = this.aimAt(Math.atan2(s.x - o.x, s.z - o.z) - s.ky * .8, Math.atan2(y - s.eyeY, d) - s.kp * .8, dt, 1), i = s.in; i.sprint = false; i.ads = d > 6; this.lookT = .2; this.press -= dt;
+    if (e < w.r / Math.hypot(d, y - s.eyeY) + .01 && (!i.ads || s.ads > .8)) { if (!(g.semi || g.burst || g.bolt)) i.fire = true; else if (this.press <= 0 && s.fireT <= 0) { i.fire = true; this.press = .2; } } return true;
   }
+  streaks() {
+    const s = this.s, m = this.m, now = m.time; if (!s.ready.length || now < this.streakT || this.tgt && this.con.get(this.tgt)?.vis) return; this.streakT = now + this.r.range(1.5, 4); if (this.carrier() || this.flagman()) { if (!s.ready.some(k => !RIDES.has(k))) return; }
+    for (let i = s.ready.length - 1; i >= 0; i--) { const k = s.ready[i], at = AIMED.has(k) ? this.strikeSpot() : null; if (AIMED.has(k) && !at || !this.wantStreak(k)) continue; if (m.useStreak(s, i, at || undefined) === true) return; }
+  }
+  // is this a good moment for it?
+  wantStreak(k) {
+    const s = this.s, m = this.m, now = m.time, it = m.intel[s.team], g = this.goal, danger = it.danger[s.tac ?? 0], calm = danger < .3 && !(this.alert && now - this.alert.t < 2.5) && now - s.hurtT > 4 && !this.urgent() && !this.carrier() && !this.goal?.save, sky = m.helos.some(h => h.team !== s.team);
+    if (k === 'jammer') return !m.jammed(1 - s.team); if (k === 'satcom') return now >= m.radar[s.team].satcom; if (k === 'mic') return m.vip && (m.vip.at >= 0 || now - m.roundT > 60); if (k === 'sweep') return now >= m.radar[s.team].sweep;
+    if (k === 'crate') return calm; if (k === 'sam') return sky || calm && now - (s.samT ||= now) > 25; if (k === 'sentry') return calm && !this.path && (g?.post || g?.kind === 'guard' || g?.kind === 'post' || g?.kind === 'hold' || g?.obj?.kind === 'cap') || calm && now - (s.senT ||= now) > 30; if (RIDES.has(k)) return calm && !this.path || calm && danger < .12; return true;
+  }
+  strikeSpot() { const n = this.nav, m = this.m, it = m.intel[this.s.team]; let b = -1, bv = .4; for (let t = 0; t < n.m; t += 1) { if (it.occ[t] < .02) continue; let v = 0; for (let q = 0; q < n.m; q++) if (it.occ[q] > .02 && dist2(n.tx[q], n.tz[q], n.tx[t], n.tz[t]) < 7) v += it.occ[q]; if (m.world.ceiling(n.tx[t], n.ty_[t] + 1.9, n.tz[t]) < 50) v *= .35; if (v > bv) { bv = v; b = t; } } return b < 0 ? null : { x: n.tx[b], z: n.tz[b] }; }
 
   // ---------- grenades ----------
   nadeSpot() { const s = this.s, n = this.nav, it = this.m.intel[s.team]; let b = -1, bv = .28; for (let t = 0; t < n.m; t += 1) { if (it.occ[t] < .03) continue; const d = dist2(n.tx[t], n.tz[t], s.x, s.z); if (d < 9 || d > 30) continue; let v = it.occ[t]; for (const j of n.adj[t]) v += it.occ[j]; if (v > bv) { bv = v; b = t; } } return b < 0 ? null : { x: n.tx[b], y: n.ty_[b], z: n.tz[b] }; }

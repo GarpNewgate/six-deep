@@ -2,7 +2,8 @@
 
 An offline 6v6 squad shooter for controller. Build a squad of soldiers, tick the modes you like, and play random matches against random squads of bots. No accounts, no servers, no ads.
 
-- **One life modes first:** Search and Destroy, Search and Rescue, Cyber Attack, Last Squad. Team Deathmatch, Domination, Kill Confirmed and Redline are a tick away.
+- **One life modes first:** Search and Destroy, Search and Rescue, Cyber Attack, VIP Escort, Last Squad. Capture the Flag, Headquarters, One Flag, Team Deathmatch, Domination, Kill Confirmed and Redline are a tick away.
+- **Your own streaks:** four per class, picked from twenty: drive an RC car, steer a missile, man the gunship, put down a sentry, or save up for the nuke.
 - **Boogeyman:** a party mode. One killer with a knife, eleven people hiding, no respawns, and a knife for the last one alive.
 - **Ten point classes:** guns, attachments, perks, wildcards and equipment all cost one point.
 - **The Longhorn:** a long rifle that flips into its own marksman version in the middle of a fight. Both share attachments and keep separate magazines.

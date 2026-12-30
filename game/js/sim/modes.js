@@ -5,6 +5,24 @@ const base = {
   init() { }, step() { }, onKill() { }, objectives() { return []; }, canRespawn() { return true; }, speed() { return 1; }, pickupAll() { },
 };
 
+// ---- shared by the modes where a flag is carried ----
+const touch = (s, f) => dist2(s.x, s.z, f.x, f.z) < 1.35 && Math.abs(s.y - f.y) < 1.5;
+const carry = {
+  carries: true, holding(m, s) { return m.flags.find(f => f.who === s); },
+  home(m, f) { Object.assign(f, f.home, { st: 0, who: null, back: 0 }); },
+  drop(m, f, x, z) { const s = f.who; f.who = null; f.st = 2; f.back = this.stay; f.x = x ?? s.x; f.z = z ?? s.z; f.y = m.world.floor(f.x, s.y + .4, f.z); f.last = s; f.lastT = m.time; m.ev('ctf', s, 'drop', f.owner); },
+  toss(m, s) { const f = this.holding(m, s); if (!f) return; const dx = -Math.sin(s.yaw), dz = -Math.cos(s.yaw), h = m.world.ray(s.x, s.y + .9, s.z, dx, 0, dz, 2.4, 1), d = h ? Math.max(0, h.t - .5) : 1.9; this.drop(m, f, s.x + dx * d, s.z + dz * d); },
+  move(m, dt, stay) {
+    this.stay = stay; for (const f of m.flags) {
+      const s = f.who; if (s) { if (!s.alive) { this.drop(m, f); continue; } f.x = s.x; f.y = s.y; f.z = s.z; if (m.time > (f.pingT || 0)) { f.pingT = m.time + 2.5; m.ping(s); } continue; } // the other side always knows roughly where it is
+      if (f.st === 2 && (f.back -= dt) <= 0) { this.home(m, f); m.ev('ctf', null, 'back', f.owner); if (f.owner >= 0) m.say(f.owner, 'flagback'); continue; }
+      for (const q of m.soldiers) if (q.alive && !q.ride && this.take(q, f) && touch(q, f) && !(f.last === q && m.time - f.lastT < 1.2) && !this.holding(m, q)) { const first = f.st === 0; f.who = q; f.st = 1; f.pingT = 0; q.sprinting = false; this.took(m, q, f, first); break; }
+    }
+  },
+  onKill(m, v, a) { const f = this.holding(m, v); if (f) { this.drop(m, f); if (a && a.team !== v.team && f.owner === a.team) m.award(a, 50, 'Carrier down'); } },
+  speed(s, m) { return m && this.holding(m, s) ? .94 : 1; },
+};
+
 // ---- shared by every one life mode ----
 const rounds = {
   ...base, rounds: true, norespawn: true, limit: 4, time: 120, delay: 0, secs: 105,
@@ -85,6 +103,54 @@ export const MODES = {
     onKill(m, v, a) { v.red = 0; if (!a || a === v || a.team === v.team) return; const hot = a.red > 0; m.addScore(a.team, hot ? 2 : 1); if (a.alive) { a.red = 30; if (!hot) m.ev('red', a); if (hot) m.award(a, 50, 'Redline kill'); } },
     step(m, dt) { for (const s of m.soldiers) if (s.alive && s.red > 0) { s.red -= dt; if (s.red <= 0) { s.red = 0; m.explode('redline', s.x, s.y + 1, s.z, s); if (s.alive) m.damage(s, null, 999, 'redline'); } } },
     speed(s) { return s.red > 0 ? 1.12 : 1; },
+  },
+
+  // A flag that is carried has a soldier in f.who. f.st: 0 at home, 1 carried, 2 on the ground
+  ctf: {
+    ...base, ...carry, id: 'ctf', name: 'Capture the Flag', short: 'CTF', limit: 3, time: 600, delay: 7, sides: true, brief: 'Bring their flag back to yours. Yours has to be home for it to count. Seven seconds to respawn.',
+    init(m) { m.flags = [0, 2].map((k, t) => { const f = m.map.flags[k]; return { id: '⚑' + (t + 1), x: f.x, y: f.y, z: f.z, home: { x: f.x, y: f.y, z: f.z }, owner: t, prog: 0, by: -1, contested: false, n: [0, 0], who: null, st: 0, back: 0 }; }); },
+    take: (s, f) => s.team !== f.owner,
+    step(m, dt) {
+      this.move(m, dt, 25); for (const f of m.flags) {
+        if (f.st === 2) for (const s of m.soldiers) if (s.alive && s.team === f.owner && touch(s, f)) { this.home(m, f); m.award(s, 100, 'Flag returned'); s.st.tags++; m.ev('ctf', s, 'back', f.owner); m.say(f.owner, 'flagback'); break; }
+        const s = f.who; if (!s) continue; const own = m.flags[s.team]; if (own.st === 0 && dist2(s.x, s.z, own.x, own.z) < 2 && Math.abs(s.y - own.y) < 1.6) { this.home(m, f); s.st.caps++; m.award(s, 300, 'Flag captured'); m.streakTick(s); m.addScore(s.team, 1); m.ev('ctf', s, 'cap', f.owner); m.say(s.team, 'flagcap'); m.say(1 - s.team, 'flaglost'); }
+      }
+    },
+    took(m, s, f, first) { if (first) m.award(s, 50, 'Flag taken'); m.ev('ctf', s, 'take', f.owner); if (first) { m.say(s.team, 'flagtake'); m.say(f.owner, 'flagstolen'); } },
+    objectives(m, t) {
+      const out = [], a = m.flags[t], b = m.flags[1 - t], A = a.home, B = b.home, P = (kind, q, r, w, slots, ref, more) => out.push({ kind, x: q.x, y: q.y, z: q.z, r, w, slots, ref, ...more });
+      if (b.st === 0) P('grab', b, .6, 1.25, 3, b); else if (b.st === 2) P('grab', b, .6, 1.3, 2, b); else { P('extract', A, 1, 3, 1, b, { only: b.who }); P('escort', b.who, 7, 1.15, 2, b.who); P('def', A, 9, .7, 1, A); }
+      if (a.st === 0) P('def', a, 11, .75, 2, a); else if (a.st === 2) P('grab', a, .6, 1.8, 3, a); else { const k = m.intel?.[t].known.get(a.who); if (k && m.time - k.t < 7) P('escort', k, 3, 1.9, 3, a.who); P('def', B, 10, 1.3, 3, B); } return out;
+    },
+  },
+
+  // Oddball, played with a flag
+  oneflag: {
+    ...base, ...carry, id: 'oneflag', name: 'One Flag', short: '1FL', limit: 120, time: 600, delay: 4, noguns: true, brief: 'One flag in the middle. A point for every second your squad holds it. The carrier has no gun, only a very hard flagpole.',
+    init(m) { const f = m.map.flags[1]; m.flags = [{ id: '⚑', x: f.x, y: f.y, z: f.z, home: { x: f.x, y: f.y, z: f.z }, owner: -1, prog: 0, by: -1, contested: false, n: [0, 0], who: null, st: 0, back: 0 }]; this.acc = 0; },
+    take: () => true,
+    step(m, dt) { this.move(m, dt, 15); const f = m.flags[0], s = f.who; f.owner = s ? s.team : -1; if (!s) return; this.acc += dt; if (this.acc >= 1) { this.acc -= 1; m.addScore(s.team, 1); s.st.caps++; m.award(s, 10, 'Holding'); } },
+    took(m, s) { m.ev('ctf', s, 'take', -1); m.say(s.team, 'flagtake'); m.say(1 - s.team, 'theyflag'); },
+    onKill(m, v, a) { const s = m.flags[0].who; carry.onKill.call(this, m, v, a); if (a && a.team !== v.team) { if (v === s) m.award(a, 50, 'Carrier down'); else if (s && s.team === a.team && dist2(v.x, v.z, s.x, s.z) < 14) m.award(a, 25, 'Escort'); } },
+    objectives(m, t) { const f = m.flags[0], s = f.who; if (!s) return [{ kind: 'grab', x: f.x, y: f.y, z: f.z, r: .6, w: 1.5, slots: 2, ref: f }, { kind: 'escort', x: f.x, y: f.y, z: f.z, r: 9, w: .9, slots: 3, ref: f.home }]; if (s.team === t) return [{ kind: 'escort', x: s.x, y: s.y, z: s.z, r: 8, w: 1.4, slots: 4, ref: s }]; const k = m.intel?.[t].known.get(s); return k ? [{ kind: 'escort', x: k.x, y: k.y, z: k.z, r: 3, w: 1.9, slots: 5, ref: s }] : []; },
+  },
+
+  // f.st: 0 not open yet, 1 open, 2 held. Whoever holds it does not respawn until it is gone
+  hq: {
+    ...base, id: 'hq', name: 'Headquarters', short: 'HQ', limit: 150, time: 720, delay: 3, brief: 'Take the headquarters and hold it for points. While your squad holds it, nobody on your squad respawns.', OPEN: 60,
+    init(m) { m.hqs = [...m.map.flags, ...m.map.sites].map(f => ({ x: f.x, y: f.y, z: f.z })); m.flags = []; m.hqAt = -1; this.next(m, m.preLen + 10); this.acc = 0; },
+    next(m, wait) { let k = m.hqAt; if (k < 0) k = 1; else { const c = m.hqs[k], far = m.hqs.map((q, i) => i).filter(i => i !== k && dist2(m.hqs[i].x, m.hqs[i].z, c.x, c.z) > 11); k = m.rng.pick(far.length ? far : [1]); } m.hqAt = k; const q = m.hqs[k]; m.flags = [{ id: 'HQ', x: q.x, y: q.y, z: q.z, owner: -1, prog: 0, by: -1, contested: false, n: [0, 0], tac: m.nav.tacAt(q.x, q.y, q.z), st: 0, back: wait, who: null }]; },
+    canRespawn(m, s) { const f = m.flags[0]; return !(s && f && f.st === 2 && f.owner === s.team); },
+    step(m, dt) {
+      const f = m.flags[0]; f.back = Math.max(0, f.back - dt); if (f.st === 0) { if (f.back <= 0) { f.st = 1; m.ev('hq', 'open'); m.say(0, 'hqopen'); m.say(1, 'hqopen'); } return; }
+      const on = [[], []]; for (const s of m.soldiers) if (s.alive && Math.abs(s.y - f.y) < 2 && dist2(s.x, s.z, f.x, f.z) < 3.2) on[s.team].push(s); f.n = [on[0].length, on[1].length]; f.contested = !!(f.n[0] && f.n[1]);
+      if (f.st === 2) { this.acc += dt; if (this.acc >= 1) { this.acc -= 1; m.addScore(f.owner, 1); } if (f.back <= 0) { m.ev('hq', 'gone'); return this.next(m, 12); } }
+      const t = f.contested ? -1 : f.n[0] ? 0 : f.n[1] ? 1 : -1; if (t < 0 || t === f.owner) { if (!f.contested) f.prog = Math.max(0, f.prog - dt * .25); return; } if (f.by !== t) { f.by = t; f.prog = 0; }
+      f.prog += dt / 7 * (1 + .4 * (Math.min(3, on[t].length) - 1)); if (f.prog < 1) return; for (const s of on[t]) { s.st.caps++; m.award(s, 200, f.st === 2 ? 'Headquarters destroyed' : 'Headquarters captured'); m.streakTick(s); }
+      if (f.st === 2) { m.say(t, 'hqkill'); m.say(1 - t, 'hqlost'); m.ev('hq', 'dead', null, t); return this.next(m, 12); } f.st = 2; f.owner = t; f.prog = 0; f.by = -1; f.back = this.OPEN; this.acc = 0; m.say(t, 'hqours'); m.say(1 - t, 'hqtheirs'); m.ev('hq', 'held', null, t);
+    },
+    onKill(m, v, a) { const f = m.flags[0]; if (a && a.team !== v.team && f.st && dist2(v.x, v.z, f.x, f.z) < 9) m.award(a, 50, f.owner === a.team ? 'Defended' : 'Attacked'); },
+    objectives(m, t) { const f = m.flags[0], q = { x: f.x, y: f.y, z: f.z, ref: f }; if (f.st === 0) return f.back < 14 ? [{ kind: 'escort', ...q, r: 9, w: 1.1, slots: 5 }] : []; return f.owner === t ? [{ kind: 'def', ...q, r: 9, w: 1.7, slots: 6 }] : [{ kind: 'cap', ...q, r: 2.4, w: 1.7, slots: 4 }, { kind: 'escort', ...q, r: 9, w: 1.2, slots: 3, ref: m.hqs[m.hqAt] }]; },
   },
 
   // No respawns. One attacks and one defends, sides swap every two rounds.
@@ -173,5 +239,5 @@ function tags(m, take) {
   for (let i = m.tags.length - 1; i >= 0; i--) { const g = m.tags[i]; if (m.time - g.t > (m.mode.rounds ? 999 : 45)) { m.tags.splice(i, 1); continue; } if (m.time - g.t < .4) continue; for (const s of m.soldiers) if (s.alive && Math.abs(s.y - g.y) < 1.5 && dist2(s.x, s.z, g.x, g.z) < 1.15) { m.tags.splice(i, 1); take(s, g); break; } }
 }
 // Checklist order for matchmaking: one life modes first, and ticked by default.
-export const PLAYLIST = ['sd', 'sr', 'cyber', 'vip', 'lts', 'tdm', 'dom', 'kc', 'redline'];
+export const PLAYLIST = ['sd', 'sr', 'cyber', 'vip', 'lts', 'ctf', 'hq', 'oneflag', 'tdm', 'dom', 'kc', 'redline'];
 export const DEFAULT_MODES = ['sd', 'sr', 'cyber', 'vip', 'lts'];

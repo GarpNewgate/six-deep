@@ -156,13 +156,14 @@ export const TACTICALS = {
   stun: { name: 'Stun', desc: 'Slows movement and aim.', count: 2 },
   smoke: { name: 'Smoke', desc: 'Blocks sight for ten seconds.', count: 1 },
   sensor: { name: 'Sensor', desc: 'Pings enemies nearby on your radar.', count: 1 },
+  trophy: { name: 'Trophy system', desc: 'Put it down. Shoots two grenades, rockets or missiles out of the air.', count: 1 },
   none: { name: 'None', desc: 'Saves a point.', count: 0 },
 };
 
 // Streak packages. Assault resets on death, Support does not, Specialist hands out perks.
 export const PACKAGES = {
-  assault: { name: 'Assault', desc: 'Kills in one life. Dying resets the count.', streaks: [['satcom', 3], ['dog', 5], ['strike', 7], ['helo', 10]] },
-  support: { name: 'Support', desc: 'The count survives death. Helps the whole squad.', streaks: [['satcom', 4], ['jammer', 6], ['vests', 9], ['sweep', 13]] },
+  assault: { name: 'Assault', desc: 'Kills in one life. Dying resets the count.', streaks: ['satcom', 'dog', 'strike', 'helo'], pool: { satcom: 3, car: 4, crate: 4, dog: 5, missile: 5, sentry: 6, strike: 7, napalm: 7, helo: 10, dogs: 11, gunner: 12, emp: 15, nuke: 25 } },
+  support: { name: 'Support', desc: 'The count survives death. Helps the whole squad.', streaks: ['satcom', 'jammer', 'vests', 'sweep'], pool: { satcom: 4, crate: 5, jammer: 6, sam: 7, sentry: 8, vests: 9, sweep: 13, emp: 17 } },
   specialist: { name: 'Specialist', desc: 'Every two kills adds a perk. At eight you get them all.', streaks: [['perk', 2], ['perk', 4], ['perk', 6], ['allperks', 8]] },
 };
 export const STREAKS = {
@@ -170,11 +171,24 @@ export const STREAKS = {
   dog: { name: 'War dog', desc: 'Follows you, growls at enemies nearby and takes them down.' },
   strike: { name: 'Strike run', desc: 'Pick a spot. Two jets do the rest.' },
   helo: { name: 'Gunship', desc: 'An attack helicopter circles for 40 seconds.' },
+  crate: { name: 'Care package', desc: 'A crate with a random streak. Anyone can steal it.' },
+  car: { name: 'RC car', desc: 'Drive a small car with a big charge. Fire sets it off.' },
+  missile: { name: 'Guided missile', desc: 'Steer it down from the sky. Fire speeds it up.' },
+  sentry: { name: 'Sentry gun', desc: 'Guards the way you are facing for 75 seconds. It can be flanked.' },
+  sam: { name: 'SAM turret', desc: 'Shoots down enemy helicopters and missiles by itself.' },
+  napalm: { name: 'Napalm', desc: 'Pick a spot. It burns for nine seconds.' },
+  dogs: { name: 'Dog pack', desc: 'Five dogs hunt the other squad for 45 seconds.' },
+  gunner: { name: 'Chopper gunner', desc: 'You are on the gun for half a minute. Your body stays behind.' },
+  emp: { name: 'EMP', desc: 'Shuts down their radar, display and streaks for 25 seconds.' },
+  nuke: { name: 'Tactical nuke', desc: 'Ten seconds later you win the match.' },
   jammer: { name: 'Jammer', desc: 'Kills the enemy radar for 30 seconds.' },
   mic: { name: 'Field mic', desc: 'Listens around itself and shows on your radar who is near.' }, vests: { name: 'Plate drop', desc: 'Everyone alive in your squad gets extra armor.' },
   sweep: { name: 'Overwatch', desc: 'Live enemy positions and facing for 20 seconds.' },
   perk: { name: 'Bonus perk', desc: '' }, allperks: { name: 'All perks', desc: '' },
 };
+// four streaks per class, picked from the pool of its package
+export const costOf = (pack, k) => PACKAGES[pack].pool?.[k], streaksOf = lo => PACKAGES[lo.pack].pool ? (lo.streaks || PACKAGES[lo.pack].streaks).map(k => [k, costOf(lo.pack, k)]) : PACKAGES[lo.pack].streaks;
+function fixStreaks(lo) { const { pool, streaks } = PACKAGES[lo.pack], old = lo.streaks; delete lo.streaks; if (!pool) return lo; const L = [...new Set(Array.isArray(old) ? old : [])].filter(k => typeof k === 'string' && Object.hasOwn(pool, k)).slice(0, 4); for (const k of [...streaks, ...Object.keys(pool)]) if (L.length < 4 && !L.includes(k)) L.push(k); lo.streaks = L.sort((a, b) => pool[a] - pool[b]); return lo; }
 export const SPECIALIST_ORDER = ['hands', 'fleet', 'medic', 'quickdraw', 'soft', 'stalk', 'low', 'cold', 'ear', 'nerve', 'flak', 'ready', 'endurance', 'steady', 'scav', 'tacmask', 'engineer'];
 
 // How a soldier likes to play. Values run 0..1.
@@ -244,7 +258,7 @@ export function fixLoadout(lo) {
   if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical]) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
   const trim = (list, w, n) => { const used = {}, out = []; for (const a of list || []) if (w && fits(a, w) && !used[ATTACHMENTS[a].slot] && out.length < n) { used[ATTACHMENTS[a].slot] = 1; out.push(a); } return out; };
   lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black'; lo.gcamo2 = GUNCAMOS[lo.gcamo2] ? lo.gcamo2 : lo.gcamo;
-  for (const k of ['wild', 'att2', 'att', 'perks']) while (loadCost(lo) > BUDGET && lo[k].length) lo[k].pop(); if (loadCost(lo) > BUDGET) lo.tactical = 'none'; return lo;
+  for (const k of ['wild', 'att2', 'att', 'perks']) while (loadCost(lo) > BUDGET && lo[k].length) lo[k].pop(); if (loadCost(lo) > BUDGET) lo.tactical = 'none'; return fixStreaks(lo);
 }
 
 // Final numbers for a gun with attachments and perks applied.
@@ -274,7 +288,7 @@ export function randomLoadout(rng, temper) {
   let primary = rng.pick(TEMPER_GUNS[temper]); if (primary === 'musket' && !rng.chance(.15)) primary = 'lever'; // hardly anybody is brave enough for the musket
   const wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
   for (const p of rng.shuffle(TEMPER_PERKS[temper].slice())) if (room[PERKS[p].tier] > 0) { perks.push(p); room[PERKS[p].tier]--; }
-  const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) };
+  const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'trophy', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) }; { const P = PACKAGES[lo.pack].pool; if (P) lo.streaks = rng.shuffle(Object.keys(P).filter(k => P[k] < 14 || rng.chance(.12))).slice(0, 4); if (P && !lo.streaks.some(k => P[k] < 6)) lo.streaks[0] = rng.pick(Object.keys(P).filter(k => P[k] < 6)); }
   const slots = {}; for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !slots[ATTACHMENTS[a].slot] && a !== 'thermal' && lo.att.length < maxAttach(lo)) { slots[ATTACHMENTS[a].slot] = 1; lo.att.push(a); }
   if (primary === 'musket') { lo.att = ['loops']; lo.wild = []; lo.perks = ['hands', ...perks.filter(p => PERKS[p].tier !== 2)].filter((p, i, l) => l.findIndex(q => PERKS[q].tier === PERKS[p].tier) === i); if (!lo.secondary) lo.secondary = 'p226'; } return fixLoadout(lo);
 }
