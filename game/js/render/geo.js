@@ -5,7 +5,7 @@ export const layerOf = m => Math.max(0, LAYERS.indexOf(m === 'glass' ? 'panel' :
 export const TILE = { plaster: 3.2, brick: 1.9, concrete: 3.4, asphalt: 3.2, sand: 3.4, wood: 1.6, planks: 1.8, metal: 2.2, corrug: 1.9, tile: 2.2, snow: 4, rust: 2.2, grass: 2.4, dirt: 3, tar: 3, carpet: 1.6, plate: 1.4, panel: 2.6, rock: 2.6, emit: 1.6, noise: 4 };
 export const LM = 1024;
 
-export function hex(c) { if (Array.isArray(c)) return c; const n = parseInt((c || '#ffffff').slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return [f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)]; }
+export function hex(c) { if (Array.isArray(c)) return c; if (c && c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; const n = parseInt((c || '#ffffff').slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return [f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)]; }
 
 // Every visible face of every box and patch, with a rectangle in the lightmap.
 export function mapQuads(map) {

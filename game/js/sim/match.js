@@ -1,8 +1,8 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
 import { clamp, dist2, Rng, DEG, lerp } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
-import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js';
-import { MODES } from './modes.js';
+import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
+import { MODES } from './modes.js'; import { rival, arrived } from './rival.js'; import { fell, tend } from './fiend.js';
 import { streaksOf, DIFFICULTY } from './data.js'; import { Adapt } from './adapt.js'; import { StreakOps, GEAR, drive } from './streaks.js';
 import { surfaceAt } from '../maps/build.js';
 import { Bot, Intel } from './bots.js';
@@ -15,7 +15,7 @@ export class Match {
   // o.people: who is a real player, [{ team, i, peer }]. The one with peer === o.me sits at this screen; the others are driven over the network (see js/net).
   // o: { map, nav, mode, squads: [mine, theirs], human (index in squad 0 or -1), skill: [ours, theirs], seed, limit, time, pre }
   constructor(o) {
-    this.o = o; this.map = o.map; this.world = o.map.world; this.nav = o.nav; this.rng = new Rng(o.seed || 1); this.mode = MODES[o.mode]; this.time = 0; this.events = []; this.over = false; this.score = [0, 0];
+    this.o = o; this.close = !!o.blades || o.fight === 'cqc'; this.map = o.map; this.world = o.map.world; this.nav = o.nav; this.rng = new Rng(o.seed || 1); this.mode = MODES[o.mode]; this.time = 0; this.events = []; this.over = false; this.score = [0, 0];
     this.limit = o.limit || this.mode.limit; this.preLen = o.pre ?? 5; this.preT = this.preLen; this.endT = this.preT + (o.time || this.mode.time); this.items = []; this.smokes = []; this.dogs = []; this.helos = []; this.strikes = []; this.things = []; this.nuke = null; this.packs = []; this.tags = []; this.flags = []; this.first = true; this.lead = -1;
     this.radar = [0, 1].map(() => ({ satcom: 0, sweep: 0, jam: 0, emp: 0, next: 0 })); this.orders = [null, null];
     this.soldiers = []; const R = this.mode.roster ? this.mode.roster(o) : [0, 1].flatMap(t => o.squads[t].members.slice(0, 6).map((d, i) => [t, d, i])); R.forEach(([t, d, i]) => { const p = o.people?.find(q => q.team === t && q.i === i), s = new Soldier(this, this.soldiers.length, t, d, o.people ? !!p : t === 0 && i === o.human); s.peer = p ? p.peer : null; this.soldiers.push(s); });
@@ -43,7 +43,7 @@ export class Match {
     { const a = this.mode.rounds && this.mode.id !== 'boogey' && this.attack ? 1 : 0; this.home = [a, 1 - a]; this.push = [0, 0]; this.flipT = -99; this.looseT = [-99, -99]; }
     this.preT = this.time + this.preLen; this.items.length = 0; this.smokes.length = 0; this.dogs.length = 0; this.strikes.length = 0; this.helos.length = 0; this.things.length = 0; for (const s of this.soldiers) s.ride = s.ctl = null; const used = [0, 0];
     const flip = this.mode.rounds ? this.attack : 0; if (this.mode.setup) this.mode.setup(this); // in round modes the attackers always come from the west
-    for (const s of this.soldiers) { if (this.mode.benched?.(this, s)) continue; const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = this.mode.comeIn ? this.mode.comeIn(this, s, true) : l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); }
+    rival(this); for (const s of this.soldiers) { if (this.mode.benched?.(this, s)) continue; const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = this.mode.comeIn ? this.mode.comeIn(this, s, true) : l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind) arrived(this, s); }
     for (const i of this.intel) i.reset(); if (!first) this.ev('newround');
   }
 
@@ -52,7 +52,7 @@ export class Match {
     this.time += dt; this.heavy = this.went = 0; if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
     if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.net?.holding()) this.respawn(s); }
-    this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
+    if (this.boss && !this.mode.coop && !this.o.guest) tend(this, this.boss, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
     if (!this.frozen && !this.mode.rounds && !this.mode.coop) { const a = this.score[0], b = this.score[1], ld = a > b ? 0 : b > a ? 1 : -1; if (ld !== this.lead && ld >= 0 && Math.max(a, b) > this.limit * .1) { if (this.lead >= -1) { this.say(ld, 'lead'); this.say(1 - ld, 'behind'); } this.lead = ld; } }
     if (this.score[0] >= this.limit || this.score[1] >= this.limit || (!this.mode.rounds && this.time >= this.endT)) this.finish();
   }
@@ -84,10 +84,11 @@ export class Match {
     for (const h of this.items) if (h.kind === 'mine' && h.team !== s.team && dist2(h.x, h.z, p.x, p.z) < 4) v -= 20; return v + this.rng.next() * 5;
   }
   respawn(s) {
-    if (this.mode.comeIn) { const p = this.mode.comeIn(this, s); s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); return; } let best = null, bs = -1e9; const foes = this.soldiers.filter(o => o.alive && o.team !== s.team), pals = this.mates(s), n = this.nav; for (const p of this.sp) { const v = this.worth(s, p, foes, pals); if (v > bs) { bs = v; best = p; } }
+    if (this.o.blades) rival(this, s);
+    if (this.mode.comeIn) { const p = this.mode.comeIn(this, s); s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind) arrived(this, s); return; } let best = null, bs = -1e9; const foes = this.soldiers.filter(o => o.alive && o.team !== s.team), pals = this.mates(s), n = this.nav; for (const p of this.sp) { const v = this.worth(s, p, foes, pals); if (v > bs) { bs = v; best = p; } }
     // every proper spot is watched: come in anywhere quiet instead
     if (bs < -18 && !this.mode.coop && this.sp.length) for (let q = 0; q < 40; q++) { const t = this.rng.int(0, n.m - 1); if (!n.adj[t].length || n.ty_[t] > 6 || n.nodeAt(n.tx[t], n.ty_[t], n.tz[t]) < 0 || !this.joins(t)) continue; const p = { x: n.tx[t], y: n.ty_[t], z: n.tz[t], tac: t, team: -1, used: -99, bad: this.sp.some(q => this.time - q.bad < 8 && dist2(q.x, q.z, n.tx[t], n.tz[t]) < 10) ? this.time : -99, yaw: Math.atan2(n.tx[t], n.tz[t]) }, v = this.worth(s, p, foes, pals) - 6; if (v > bs) { bs = v; best = p; } }
-    best.used = this.time; s.spawn(best.x, this.world.floor(best.x, best.y + .5, best.z), best.z, best.yaw, this.time); if (s.bot) { s.bot.onSpawn(); this.adapt[s.team].spawned(s); } this.mode.spawned?.(this, s); this.ev('spawn', s);
+    best.used = this.time; s.spawn(best.x, this.world.floor(best.x, best.y + .5, best.z), best.z, best.yaw, this.time); if (s.bot) { s.bot.onSpawn(); if (!s.kind) this.adapt[s.team].spawned(s); } this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind && !this.mode.coop) arrived(this, s);
   }
   // only ground that is joined to the rest of the map
   joins(t) { if (!this.joined) { const n = this.nav, J = this.joined = new Uint8Array(n.m), q = [n.tacAt(this.map.spawns[0][0].x, this.map.spawns[0][0].y, this.map.spawns[0][0].z)]; J[q[0]] = 1; while (q.length) for (const b of n.adj[q.pop()]) if (!J[b]) { J[b] = 1; q.push(b); } } return this.joined[t]; }
@@ -102,7 +103,8 @@ export class Match {
     for (let pass = 0; pass < 4; pass++) {
       const h = w.ray(ox, oy, oz, dx, dy, dz, 150 - gone, BULLET), wt = h ? h.t : 150 - gone, wb = h ? h.box : null, wx = h && h.exit, nx = h && h.nx, ny = h && h.ny, nz = h && h.nz;
       let v = null, vt = wt, part = '';
-      for (const o of this.soldiers) if (o.alive && o.team !== s.team && !(o.down && !o.down.hp)) { const q = hitSoldier(o, ox, oy, oz, dx, dy, dz, vt); if (q) { v = o; vt = q.t; part = q.part; } }
+      for (const o of this.soldiers) if (o.alive && o.team !== s.team && !(o.down && !o.down.hp) && !(o.cq?.o === s && o.cq.k === 'held')) { const q = hitSoldier(o, ox, oy, oz, dx, dy, dz, vt); if (q) { v = o; vt = q.t; part = q.part; } }
+      if (this.close) for (const o of this.soldiers) if (o.cq?.k === 'held' && o !== s && o.team === s.team) { const q = hitSoldier(o, ox, oy, oz, dx, dy, dz, vt); if (q) { this.shielded(o, s, g); this.ev('trace', s, gone + q.t, yaw, pitch); return; } } // somebody is being used as cover
       let dog = null; for (const o of this.dogs) if (o.team !== s.team && o.hp > 0) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .5, o.z, .42); if (t >= 0 && t < vt) { dog = o; v = null; vt = t; } }
       let it = null; for (const o of this.items) if ((o.kind === 'mine' || o.kind === 'sensor' || o.kind === 'trophy') && o.team !== s.team && o.stuck) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .08, o.z, .2); if (t >= 0 && t < vt) { it = o; v = null; dog = null; vt = t; } }
       for (const o of this.helos) if (o.team !== s.team && o.hp > 0) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y, o.z, 2.2); if (t >= 0 && t < vt) { this.hitHelo(o, s, g.dmg[0] * (g.pellets ? .4 : 1)); this.ev('trace', s, vt + gone, yaw, pitch); return; } }
@@ -133,19 +135,24 @@ export class Match {
   hitItem(o, s) { if (o.dead) return; o.dead = true; if (o.kind === 'mine') this.explode('mine', o.x, o.y + .2, o.z, s); this.award(s, 25, 'Equipment destroyed'); }
 
   // a riot shield stops what comes from the front while it is up, and what comes from behind while it hangs on your back
-  blocked(v, dx, dz) { if (!v.guns.some(G => G.g.shield)) return false; const f = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw); return v.g.shield ? f > .5 && !(v.meleeT > .2) : f < -.55; }
+  blocked(v, dx, dz) { if (v.g.sword) return v.ads > .5 && !v.cq && dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw) > .4; if (!v.guns.some(G => G.g.shield)) return false; const f = dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw); return v.g.shield ? f > .5 && !(v.meleeT > .2) : f < -.55; }
 
   // ---------- damage ----------
+  // a knife that does not end it
+  nick(v, a, d, kind, o) { this.damage(v, a, d, kind === 'fang' ? kind : 'blade', o); }
   damage(v, a, d, kind, o = {}) {
-    if (!v.alive || (a && a !== v && a.team === v.team) || this.over) return; if (v.down) return this.finishOff(v, a, d, kind, o); if (a?.kind && v !== a && this.mode.pain) d *= this.mode.pain(a, kind); if (this.time - v.spawnT < .6 && a) return;
-    if (['frag', 'sticky', 'mine', 'strike', 'redline', 'nade40', 'stick40', 'rocket', 'car', 'c4', 'missile', 'napalm', 'gunner'].includes(kind) && (v.perks.has('flak') || v.perks.has('heavy'))) d *= .5; if (v.big ? kind === 'throwknife' : kind === 'knife' || kind === 'throwknife' || o.g?.smoky && !o.wall) d = Math.max(d, v.maxHp); // a knife or a musket ball still ends it
+    if (!v.alive || (a && a !== v && a.team === v.team) || this.over) return; if (v.kind === 'alucard') { if (v.cq?.k === 'feed') { if (o.how !== 'finish' && kind !== 'knife') return; d = 1e4; } else if (kind === 'knife' || kind === 'throwknife') { this.nick(v, a, 130, kind, o); return; } else if ((kind === 'gun' || kind === 'sentry') && v.foe) d *= .5; } else if (a?.kind === 'alucard' && kind === 'throwknife') { this.nick(v, a, 34, 'fang', o); return; } if (v.down) return this.finishOff(v, a, d, kind, o); if (a?.kind && v !== a && this.mode.pain) d *= this.mode.pain(a, kind); if (v.cq && !v.foe && this.close) d *= v.cq.k === 'hold' ? .75 : v.cq.o === a ? 1 : .5; if (this.time - v.spawnT < .6 && a) return;
+    if (['frag', 'sticky', 'mine', 'strike', 'redline', 'nade40', 'stick40', 'rocket', 'car', 'c4', 'missile', 'napalm', 'gunner'].includes(kind) && (v.perks.has('flak') || v.perks.has('heavy') || v.suit)) d *= .5; if (v.big ? kind === 'throwknife' : kind === 'knife' || kind === 'throwknife' || o.g?.smoky && !o.wall) d = Math.max(d, v.maxHp); // a knife or a musket ball still ends it
     if (v.armor > 0) { const q = Math.min(v.armor, d * .75); v.armor -= q; d -= q; } v.hp -= d; v.hurtT = this.time; if (a && a !== v) { v.dmgBy.set(a, (v.dmgBy.get(a) || 0) + d); v.hitFromX = a.x; v.hitFromZ = a.z; v.hitDirT = this.time; }
     if (kind === 'gun') { const f = v.perks.has('nerve') ? .3 : 1; v.rp += this.rng.range(.3, 1.3) * f * DEG * (v.ads > .5 ? 1 : .6); v.ry += this.rng.range(-.9, .9) * f * DEG; }
-    this.ev('hit', a, v, o.part || kind, { d, x: o.x, y: o.y, z: o.z, dead: v.hp <= 0, wall: o.wall }); if (v.bot && a && a !== v) v.bot.onHurt(a, d); this.mode.onHurt?.(this, v, a, d); if (v.hp <= 0 && !this.mode.fall?.(this, v, a, kind, o)) this.kill(v, a, kind, o);
+    this.ev('hit', a, v, o.part || kind, { d, x: o.x, y: o.y, z: o.z, dead: v.hp <= 0, wall: o.wall }); if (v.bot && a && a !== v) v.bot.onHurt(a, d); this.mode.onHurt?.(this, v, a, d); if (v.hp <= 0 && !(v.kind === 'alucard' && !this.mode.coop && !v.falls && fell(this, v, a)) && !this.mode.fall?.(this, v, a, kind, o)) this.kill(v, a, kind, o);
   }
+  // shot by their own side while somebody holds them up in front
+  shielded(o, s, g) { const a = o.cq.o, d = lerp(g.dmg[0], g.dmg[1], .3) * (g.pellets ? 1 : SOFT) * .45; this.ev('hit', s, o, 'chest', { d, x: o.x, y: o.y + 1.2, z: o.z, dead: o.hp <= d }); o.hp -= d; if (o.hp <= 0) { o.cq = null; if (a.cq) a.cq = null; this.kill(o, a, 'cqc', {}); } }
   // somebody who is down. Where the mode lets you finish them, the one who put them there still gets the assist
   finishOff(v, a, d, kind, o) { const D = v.down; if (!D.hp || this.time - D.st < .5) return; if (a && a !== v) v.dmgBy.set(a, (v.dmgBy.get(a) || 0) + d); D.hp -= d; this.ev('hit', a, v, o.part || kind, { d, x: o.x, y: o.y, z: o.z, dead: D.hp <= 0, wall: o.wall }); if (D.hp <= 0) this.kill(v, a, kind, o); }
   kill(v, a, kind, o) {
+    if (v.cq) letGo(this, v); if (v === this.boss && !this.mode.coop) { this.ev('boss', v, 'dead'); this.boss = null; }
     v.alive = false; v.hp = 0; v.st.deaths++; v.deathT = this.time; v.respawnAt = this.time + this.mode.delay + (v.human ? 0 : this.rng.range(.2, 1.4)); v.killer = a; v.killKind = kind; v.killWith = o.g ? o.g.name : kind; v.planting = false; v.st.best = Math.max(v.st.best, v.life); const now = this.time;
     if (v.throwing && v.throwing.kind === 'frag' && v.throwing.cook > .1) this.items.push(this.mkItem(v, 'frag', v.x, v.y + 1, v.z, 0, 1, 0, 3.5 - v.throwing.cook)); v.throwing = null;
     this.ev('kill', v, a, kind, { head: o.part === 'head', wall: o.wall, dist: o.dist, gun: o.g?.id, dx: o.dx || 0, dz: o.dz || 0, part: o.part });
@@ -186,6 +193,8 @@ export class Match {
     let x = s.x + fx * .35, z = s.z + fz * .35; if (this.world.ray(s.x, s.eyeY, s.z, fx, 0, fz, .45, BULLET)) { x = s.x; z = s.z; }
     this.items.push(this.mkItem(s, kind, x, s.eyeY - .05, z, fx * cp * v + s.vx * .35, Math.sin(p) * v + (s.grounded ? 0 : s.vy * .4), fz * cp * v + s.vz * .35, { frag: 3.5 - cook, flash: 1.15, stun: 1.05, smoke: 1.3, sticky: 2.0, mine: 999, knife: 12, sensor: 20, trophy: 90 }[kind])); this.ev('throw', s, kind);
   }
+  // the swordsman's knives bend a little toward the chest of whoever they were thrown at
+  seek(o, v, dt) { let b = o.tg; if (!b) { let q = .97; for (const e of this.soldiers) if (e.alive && !e.down && e.team !== o.team && !(e.cq?.k === 'held')) { const x = e.x - o.x, y = e.y + e.eye * .76 - o.y, z = e.z - o.z, d = Math.hypot(x, y, z) || 1, c = (x * o.vx + y * o.vy + z * o.vz) / d / (v || 1); if (d < 32 && c > q && this.world.clear(o.x, o.y, o.z, e.x, e.y + e.eye * .76, e.z, BULLET)) { q = c; b = e; } } o.tg = b || (o.tg = null); } if (!b?.alive) return; const x = b.x - o.x, y = b.y + b.eye * .76 - o.y, z = b.z - o.z, d = Math.hypot(x, y, z) || 1, k = 1 - Math.exp(-6 * dt); o.vx += (x / d * v - o.vx) * k; o.vy += (y / d * v - o.vy) * k; o.vz += (z / d * v - o.vz) * k; }
   launch(s, g) { // grenade launchers and rockets are thrown items with their own flight
     const k = g.launch, v = { nade40: 42, stick40: 38, rocket: 52 }[k], cp = Math.cos(s.aimPitch), fx = -Math.sin(s.aimYaw) * cp, fy = Math.sin(s.aimPitch), fz = -Math.cos(s.aimYaw) * cp; this.items.push(this.mkItem(s, k, s.x + fx * .4, s.eyeY - .06 + fy * .4, s.z + fz * .4, fx * v, fy * v + (k === 'rocket' ? 0 : 1.2), fz * v, k === 'stick40' ? 9 : 6)); this.ev('throw', s, k);
   }
@@ -194,14 +203,14 @@ export class Match {
     for (let i = this.items.length - 1; i >= 0; i--) {
       const o = this.items[i]; o.age += dt; o.t -= dt; if (o.dead) { this.items.splice(i, 1); continue; }
       if (!o.stuck) {
-        o.vy -= (o.kind === 'rocket' ? 0 : o.kind === 'knife' ? 4 : 13) * dt; const shell = o.kind === 'rocket' || o.kind === 'nade40'; if (shell) for (const q of this.helos) if (q.team !== o.team && q.hp > 0 && Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z) < 3.2) { this.hurtHelo(q, o.owner, o.kind === 'rocket' ? 1000 : 400); o.t = 0; } const v = Math.hypot(o.vx, o.vy, o.vz); let left = v * dt, g = 0; o.rot += dt * 9;
+        o.vy -= (o.kind === 'rocket' ? 0 : o.kind === 'knife' ? 4 : 13) * dt; const shell = o.kind === 'rocket' || o.kind === 'nade40'; if (shell) for (const q of this.helos) if (q.team !== o.team && q.hp > 0 && Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z) < 3.2) { this.hurtHelo(q, o.owner, o.kind === 'rocket' ? 1000 : 400); o.t = 0; } const v = Math.hypot(o.vx, o.vy, o.vz); let left = v * dt, g = 0; o.rot += dt * 9; if (o.kind === 'knife' && o.owner.ninja) this.seek(o, v, dt);
         while (left > 1e-4 && g++ < 4) {
           const s = Math.hypot(o.vx, o.vy, o.vz); if (s < .05) break; const dx = o.vx / s, dy = o.vy / s, dz = o.vz / s; let body = null;
           if (o.kind === 'knife' || o.kind === 'sticky' || o.kind === 'stick40' || shell) for (const q of this.soldiers) if (q.alive && q.team !== o.team) { const h = hitSoldier(q, o.x, o.y, o.z, dx, dy, dz, left + .1); if (h) { body = q; break; } }
-          if (body && shell) { o.t = 0; break; } if (body && o.kind === 'knife') { this.damage(body, o.owner, 160, 'throwknife', { dx, dz, x: o.x, y: o.y, z: o.z }); o.stuck = true; o.x = body.x; o.z = body.z; o.y = w.floor(body.x, body.y + .3, body.z); o.landed = true; break; } if (body) { o.stuck = true; o.on = body; o.ox = o.x - body.x; o.oy = Math.max(.3, o.y - body.y); o.oz = o.z - body.z; if (o.kind === 'stick40') o.t = 1.5; this.ev('stick', o, body); break; }
+          if (body && shell) { o.t = 0; break; } if (body && o.kind === 'knife' && o.team !== body.team && body.g.sword && this.blocked(body, dx, dz)) { this.ev('clang', { x: o.x, y: o.y, z: o.z, v: body }, o.owner); o.dead = true; break; } if (body && o.kind === 'knife') { const hd = o.y > body.y + body.eye - .13; this.damage(body, o.owner, body.foe && hd ? 420 : 160, 'throwknife', { part: hd ? 'head' : undefined, head: hd, dx, dz, x: o.x, y: o.y, z: o.z }); o.stuck = true; o.x = body.x; o.z = body.z; o.y = w.floor(body.x, body.y + .3, body.z); o.landed = true; break; } if (body) { o.stuck = true; o.on = body; o.ox = o.x - body.x; o.oy = Math.max(.3, o.y - body.y); o.oz = o.z - body.z; if (o.kind === 'stick40') o.t = 1.5; this.ev('stick', o, body); break; }
           const h = w.ray(o.x, o.y, o.z, dx, dy, dz, left + .06, BULLET); if (!h || h.t > left + .05) { o.x += dx * left; o.y += dy * left; o.z += dz * left; break; }
           const t = Math.max(0, h.t - .06); o.x += dx * t; o.y += dy * t; o.z += dz * t; left -= t;
-          if (shell) { o.t = 0; o.x += h.nx * .1; o.y += h.ny * .1; o.z += h.nz * .1; break; } if (o.kind === 'stick40') o.t = Math.min(o.t, 1.5); if (o.kind === 'sticky' || o.kind === 'stick40' || o.kind === 'knife' || o.kind === 'sensor' || o.kind === 'c4' || ((o.kind === 'mine' || o.kind === 'trophy') && h.ny > .5)) { o.stuck = true; o.landed = true; o.nx = h.nx; o.ny = h.ny; o.nz = h.nz; this.ev('stick', o, null); if (o.kind === 'mine') o.arm = this.time + .9; break; }
+          if (shell) { o.t = 0; o.x += h.nx * .1; o.y += h.ny * .1; o.z += h.nz * .1; break; } if (o.kind === 'stick40') o.t = Math.min(o.t, 1.5); if (o.kind === 'sticky' || o.kind === 'stick40' || o.kind === 'knife' || o.kind === 'sensor' || o.kind === 'c4' || ((o.kind === 'mine' || o.kind === 'trophy') && h.ny > .5)) { o.stuck = true; o.landed = true; o.nx = h.nx; o.ny = h.ny; o.nz = h.nz; this.ev('stick', o, null); if (o.shade) this.mode.shade?.(this, o); if (o.kind === 'mine') o.arm = this.time + .9; break; }
           const d = o.vx * h.nx + o.vy * h.ny + o.vz * h.nz, e = h.ny > .5 ? 1.38 : 1.5; o.vx -= e * d * h.nx; o.vy -= e * d * h.ny; o.vz -= e * d * h.nz; const f = h.ny > .5 ? .78 : .85; o.vx *= f; o.vz *= f; if (h.ny > .5 && Math.abs(o.vy) < 1.1) { o.vy = 0; if (Math.hypot(o.vx, o.vz) < .5) o.stuck = true; } if (Math.abs(d) > 1.5) this.ev('bounce', o); o.bn++;
         }
       } else if (o.on) { if (o.on.alive) { o.x = o.on.x + o.ox; o.y = o.on.y + o.oy; o.z = o.on.z + o.oz; } else { o.on = null; o.y = w.floor(o.x, o.y, o.z) + .05; } }

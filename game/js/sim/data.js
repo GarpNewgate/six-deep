@@ -76,7 +76,7 @@ export const WEAPONS = {
 };
 // Boogeyman only: a knife for the killer (and the last one standing), empty hands for everyone else.
 const M = { cls: 'Melee', cost: 0, dmg: [0, 0], range: [1, 2], rpm: 60, semi: true, mag: 0, spare: 0, reload: [1, 1], ads: .2, move: 1, adsMove: .9, kick: [0, 0, 0], settle: 8, hip: [2, 2], zoom: 62, pen: 0, ideal: 2, side: true, hidden: true, quiet: true, desc: '' };
-WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true }; WEAPONS.shield = { ...M, name: 'Riot shield', blade: true, shield: true, move: .9, desc: 'Stops what comes at you from the front.' };
+WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.katana = { ...M, name: 'Humming blade', blade: true, sword: true, move: 1, adsMove: .8, ads: .14, zoom: 60, desc: 'Cuts through whatever is in front of you. Hold it up to stop bullets.' }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true }; WEAPONS.shield = { ...M, name: 'Riot shield', blade: true, shield: true, move: .9, desc: 'Stops what comes at you from the front.' };
 export const CLASSES = ['Assault', 'SMG', 'LMG', 'Marksman', 'Sniper', 'Shotgun'];
 export const BOTSIDE = () => Object.keys(WEAPONS).filter(k => WEAPONS[k].side && !WEAPONS[k].hidden && !WEAPONS[k].nobot);
 export const PRIMARIES = Object.keys(WEAPONS).filter(k => !WEAPONS[k].side && !WEAPONS[k].hidden);
@@ -115,6 +115,7 @@ export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', barrel: 'Barrel', under
 
 // Ten points for everything: each gun, attachment, perk, wildcard, lethal and tactical costs one. One perk per tier unless a wildcard says otherwise.
 // Ironclad: a lot more health, paid for with everything that makes a good shooter good
+export const SUIT = { hp: 220, move: .84 }; // the battle suit from the Survival store
 export const HEAVY = { hp: 135, move: .8, ads: 2.4, hip: 2.4 };
 export const PERKS = {
   fleet: { name: 'Fleet', tier: 1, desc: 'Move 7% faster.' },
@@ -255,6 +256,9 @@ export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPON
 export const maxAttach = lo => lo.wild.includes('gunfighter') ? 5 : 3, maxAttach2 = lo => lo.wild.includes('sidefighter') ? 3 : 1;
 
 // Make a loadout legal, whatever was saved or generated.
+// the White Blade: a class of his own that nobody can change. arm: who gets to be him, and nobody else walks in with his sword
+export const BLADE = () => ({ primary: 'katana', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
+export const arm = (m, ok) => !ok && m.ninja ? arm({ ...m, ninja: false }, ok) : ok && m.ninja ? { ...m, loadout: BLADE() } : m.loadout.primary === 'katana' ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
 export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);

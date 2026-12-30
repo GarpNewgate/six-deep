@@ -1,10 +1,10 @@
 // Down but not out: dragging yourself along the ground until a friend picks you up, somebody finishes you or you bleed out. Survival, VIP Escort, and whatever comes with zombies.
-import { dist2 } from './util.js'; import { inReach } from './bots.js';
+import { dist2 } from './util.js'; import { inReach } from './bots.js'; import { free } from './cqc.js';
 export const up = s => s.alive && !s.down;
 const untag = (m, v) => { const i = m.tags.findIndex(g => g.live && g.owner === v); if (i >= 0) m.tags.splice(i, 1); };
 // o: t seconds to bleed out, gun: a pistol to shoot back with, hp: what it takes to finish them (nothing: they cannot be), self: gets up alone
 export function drop(m, v, a, kind, o) {
-  const P = o.gun && v.guns.find(G => G.g.side && !G.g.shield), G = P || v.mk(o.gun ? 'm9' : 'hands', []); if (o.gun && !P) G.spare = 45;
+  if (v.cq) free(m, v); const P = o.gun && v.guns.find(G => G.g.side && !G.g.shield), G = P || v.mk(o.gun ? 'm9' : 'hands', []); if (o.gun && !P) G.spare = 45;
   v.hp = 1; v.down = { t: o.t, max: o.t, prog: 0, self: !!o.self, st: m.time, hp: o.hp || 0, by: a && a !== v ? a : null, kind, d: o.d }; v.kept = { guns: v.guns, cur: v.cur, lo: v.lo }; v.guns = [G]; v.cur = 0; v.lo = { ...v.lo, arms: [{ id: G.g.id, att: G.att, camo: 'black' }], hand: 0 };
   v.in.want = v.stance = 2; v.slideT = 0; v.mount = v.back = v.mantle = v.throwing = null; v.planting = false; v.reviving = null; v.reloadT = v.meleeT = v.armor = v.burstLeft = 0; v.raiseT = .5; v.sprinting = false; if (v.ride) m.unride(v);
   m.tags.push({ x: v.x, y: v.y, z: v.z, team: v.team, owner: v, t: m.time, prog: 0, body: true, live: true }); m.ev('down', v, a, kind); m.ev('arm', v); m.say(v.team, 'mandown'); if (v.bot) { v.bot.goal = v.bot.path = v.bot.man = null; m.intel[v.team].claims?.delete(v.bot.id); }

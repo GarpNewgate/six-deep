@@ -43,6 +43,8 @@ export class Builder {
       if (o.roof !== false) { this.box(0, 0, w + .3, d + .3, y + h, .22, { mat: o.roofMat || 'tar', tint: o.roofTint }); if (o.parapet) { const p = o.parapet, q = { mat: o.mat, tint: o.tint }; this.box(0, -b, w + .3, .24, y + h + .22, p, q); this.box(0, b, w + .3, .24, y + h + .22, p, q); this.box(-a, 0, .24, d, y + h + .22, p, q); this.box(a, 0, .24, d, y + h + .22, p, q); for (const s of [-1, 1]) { this.trim(0, s * b, w + .42, .36, y + h + .22 + p, .08, 'concrete', o.capTint || '#8d8478'); this.trim(s * a, 0, .36, d + .3, y + h + .22 + p, .08, 'concrete', o.capTint || '#8d8478'); } } }
     });
   }
+  // the edge of a floor between two storeys, as thick as the walls: without it you look in between them
+  rim(w, d, y, h, o) { const a = w / 2, b = d / 2; for (const s of [-1, 1]) { this.box(0, s * b, w + .24, .24, y, h - .001, o); this.box(s * a, 0, .24, d - .24, y, h - .001, o); } }
   // Steps rising along +x from x0 to x1 (local), with solid sides.
   stairs(x, z, yaw, len, w, rise, o = {}) {
     this.at(x, z, yaw, () => {

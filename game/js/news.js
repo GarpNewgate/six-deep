@@ -1,6 +1,17 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.7.1';
+export const VERSION = '1.8.0';
 export const NOTES = [
+  { v: '1.8.0', title: 'Hands On', date: 'December 2026', items: [
+    ['Close combat in Survival', 'A new way to play Survival, in third person. Strike three times to knock somebody down, or grab them: hold them in front of you as a shield, shoot past them, throw them where you like, slam them into a wall, choke them out or take their gun. Pick it before you start, or stay with guns first.'],
+    ['And in every normal mode', 'Find Match, custom matches and parties have a new choice, Fighting style. With close combat all twelve fight that way, bots as well: a quick run without a sprint, a roll in place of the slide that takes people off their feet, and a throw when you point the stick and tap.'],
+    ['Your squad does it too', 'Bots grab, throw and chain from one enemy to the next. Some of the enemies try it on you. Tap to break free.'],
+    ['The host can decide', 'Everyone picks their own style, or the host makes it close combat or guns for all.'],
+    ['Battle suit', 'In Survival the heavy perk is now a full suit of armor: much more health, half damage from explosions, nobody can grab you, and you are slower.'],
+    ['A crosshair that roams', 'In third person the crosshair moves freely inside a box, and the view only turns when it reaches the edge. Change the size of the box or switch it off in the settings. Aim assist and auto aim work with it.'],
+    ['Dollhouse, cleaned up', 'The bus is a proper wreck, the swings no longer stand in a fence, the garden stairs are clear and the gap between the floors of both houses is closed. Floodline had a gap like that too. Every map was checked for the same things.'],
+    ['Survival enemies have the health they should', 'Juggernauts and others could come in with far too little health. They no longer do.'],
+    ['Somebody else', 'An old code still works in more than one place. Try it on the Survival screen. If you host for friends, you can share what you find.']
+  ] },
   { v: '1.7.1', title: 'Next Stop', date: 'December 2026', items: [
     ['Line Nine is a real metro now', 'Rebuilt from scratch at about four times the size: a wide city park, a station on three levels with service tunnels, and a market street with buildings to fight through.'],
     ['Survival has its own army', 'The enemies no longer play like another squad. They run from cover to cover, duck, pop up for a burst, shout at each other, wave the next man on and stagger when you hit them. They are not clever, but there are a lot of them. The squads you can buy fight the same way.'],

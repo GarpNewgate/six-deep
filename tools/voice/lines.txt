@@ -304,6 +304,9 @@ defend: Defend both sites.
 thirty: Thirty seconds.
 survival: Survival. Hold them off as long as you can.
 wave: Enemy forces inbound. | Here they come. | Next wave, incoming.
+alucard: Alucard is here. Watch the rooftops. | Something fast is coming. It's Alucard.
+alucard_down: He's down. Finish him before he heals. | He is healing. Somebody get hold of him.
+alucard_up: He's back up. | He got up again. Of course he did.
 jugg: Juggernaut inbound. | Heads up. Juggernaut.
 waveclear: Area clear. | Wave clear. Resupply. | That's the last of them. For now.
 store_guns: The weapon armory is open.

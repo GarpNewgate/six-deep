@@ -1,11 +1,11 @@
 // One soldier: movement, stance, aim offsets, guns and actions. Human and bots drive the same `in` controls, so nobody gets special physics.
 import { clamp, damp, DEG, smooth, wrap } from './util.js';
 import { STEP, BULLET, MATS } from './world.js';
-import { resolveGun, HEAVY, LETHALS, TACTICALS, SPECIALIST_ORDER } from './data.js';
+import { resolveGun, HEAVY, SUIT, LETHALS, TACTICALS, SPECIALIST_ORDER } from './data.js'; import { act, controls, body as closeBody, busy as inMove } from './cqc.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
-export const RUN = 5.0, SPRINT = 7.15;
+export const RUN = 5.0, SPRINT = 7.15, JOG = 6.0;
 const GRAV = 16, JUMP = 5.35;
 
 export class Soldier {
@@ -23,15 +23,17 @@ export class Soldier {
     this.lo = lo; this.basePerks = new Set(lo.perks); this.resetGuns();
   }
   resetGuns() {
-    const lo = this.lo; this.perks = new Set(this.basePerks);
+    const lo = this.lo; this.perks = new Set(this.basePerks); this.ninja = lo.primary === 'katana'; if (!this.match?.mode?.coop) this.cqc = this.ninja || this.match?.o?.fight === 'cqc' && this.match.o.mode !== 'boogey' && !this.match.big;
     this.guns = lo.arms ? lo.arms.map(a => this.mk(a.id, a.att)) : [this.mk(lo.primary, lo.att)]; if (lo.secondary && !lo.arms) this.guns.push(this.mk(lo.secondary, lo.att2 || []));
     this.cur = 0; this.nLethal = LETHALS[lo.lethal].count * (lo.wild?.includes('danger') ? 2 : 1); this.nTac = TACTICALS[lo.tactical].count * (lo.wild?.includes('tactician') ? 2 : 1);
-    this.updateSpeed();
+    if (this.ninja) this.nLethal = 4; this.updateSpeed();
   }
   mk(id, att) { const g = resolveGun(id, att, this.perks), G = { g, att, mag: g.mag, spare: g.spare }; if (g.alt && !this.noAlt) { const h = resolveGun(g.alt, att, this.perks); G.alt = { g: h, mag: h.mag, spare: h.spare }; if (this.lo.a2 && id === this.lo.primary) this.flip(G); } return G; }
   flip(G) { const a = G.alt; G.alt = { g: G.g, mag: G.mag, spare: G.spare }; G.g = a.g; G.mag = a.mag; G.spare = a.spare; }
   addPerk(p) { if (!p || this.perks.has(p)) return; this.perks.add(p); for (const s of this.guns) { s.g = resolveGun(s.g.id, s.att, this.perks); if (s.alt) s.alt.g = resolveGun(s.alt.g.id, s.att, this.perks); } this.updateSpeed(); }
-  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : 1); this.maxHp = this.baseHp || (h ? HEAVY.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
+  // whoever fights up close runs quickly and never sprints
+  get runs() { return this.cqc && !this.ninja; }
+  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1); this.maxHp = this.baseHp || (h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
   get aimYaw() { return this.yaw + this.ky; }
@@ -39,7 +41,7 @@ export class Soldier {
   get eyeY() { return this.y + this.eye; }
 
   spawn(x, y, z, yaw, now) {
-    Object.assign(this, { x, y, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, kp: 0, ky: 0, rp: 0, ry: 0, alive: true, hp: 100, armor: 0, eye: EYE[0], stance: 0, slideT: 0, mantle: null, grounded: true, sprinting: false, sprintLeft: 4.5, sprintOutT: 0, ads: 0, fireT: 0, burstLeft: 0, burstWait: 0, bloom: 0, reloadT: 0, reloadLen: 0, reloadEmpty: false, raiseT: .35, meleeT: 0, meleeHit: false, throwT: 0, throwing: null, cook: 0, hurtT: -99, flashT: 0, stunT: 0, stepAcc: 0, lean: 0, spawnT: now, dmgBy: new Map(), useT: 0, flinch: 0, slideCool: 0, moving: 0, airT: 0, tagged: false, swayT: Math.random() * 9, holdT: 0, planting: false, lastShotT: -99, prone: 0, viewY: y, mount: null, back: null, canMount: null });
+    Object.assign(this, { x, y, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, kp: 0, ky: 0, rp: 0, ry: 0, alive: true, hp: 100, armor: 0, eye: EYE[0], stance: 0, slideT: 0, mantle: null, grounded: true, sprinting: false, sprintLeft: 4.5, sprintOutT: 0, ads: 0, fireT: 0, burstLeft: 0, burstWait: 0, bloom: 0, reloadT: 0, reloadLen: 0, reloadEmpty: false, raiseT: .35, meleeT: 0, meleeHit: false, throwT: 0, throwing: null, cook: 0, hurtT: -99, flashT: 0, stunT: 0, stepAcc: 0, lean: 0, spawnT: now, dmgBy: new Map(), useT: 0, flinch: 0, slideCool: 0, moving: 0, airT: 0, tagged: false, swayT: Math.random() * 9, holdT: 0, planting: false, lastShotT: -99, prone: 0, viewY: y, mount: null, back: null, canMount: null, cq: null, mP: 0, hP: 0, chk: false, chT: 0, chN: 0 });
     this.in.want = 0; this.life = 0; this.specGiven = 0; if (this.nextLo) { this.setLoadout(this.nextLo); this.nextLo = null; } this.hp = this.maxHp; this.resetGuns(); this.hitDirT = -9;
   }
 
@@ -48,12 +50,15 @@ export class Soldier {
     const i = this.in, p = this.prev, m = this.match, w = m.world, now = m.time;
     const press = k => i[k] && !p[k];
     const locked = m.frozen || !!m.mode.hold?.(m, this);
-    if (this.g.hands) i.melee = i.fire = i.ads = false; else if (this.g.blade) { if (i.fire) i.melee = true; i.fire = i.ads = false; }
+    if (this.g.hands) i.melee = i.fire = i.ads = false; else if (this.g.blade && !this.g.sword) { if (i.fire) i.melee = true; i.fire = i.ads = false; }
     if (m.mode.noguns && m.mode.holding(m, this)) { if (i.swap && !p.swap && !locked) m.toss(this); if (i.fire) i.melee = true; i.fire = i.ads = i.swap = i.alt = i.reload = i.lethal = i.tactical = false; this.reloadT = 0; this.raiseT = Math.max(this.raiseT, .3); }
     // --- timers
     this.fireT -= dt; this.raiseT -= dt; this.slideCool -= dt; this.flashT = Math.max(0, this.flashT - dt); this.stunT = Math.max(0, this.stunT - dt); this.sprintOutT -= dt;
     const Q = m.rules; if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) * (Q?.regenWait || 1) && this.hp < this.maxHp && !this.kind && !this.down) this.hp = Math.min(this.maxHp, this.hp + dt * 70 * (Q?.regen || 1)); if (this.down) { i.want = 2; i.sprint = i.jump = i.slide = i.melee = i.lethal = i.tactical = i.swap = i.alt = false; }
     const g = this.g, stun = this.stunT > 0 ? .5 : 1;
+    // --- close combat
+    if (this.pinT > m.time) { i.mx = i.mz = 0; i.jump = i.sprint = i.slide = false; if (this.g.sword && i.fire) this.pinT = 0; }
+    if (m.close) { controls(this, locked, dt); if (this.cq && inMove(this) && !this.mantle) { closeBody(this, dt); return; } if (this.cq && this.ads < .3) i.fire = false; }
     // --- mantle
     if (this.mantle) {
       const q = this.mantle; q.t += dt; const t = clamp(q.t / q.dur, 0, 1), up = smooth(Math.min(1, t * 1.55)), fw = smooth(clamp((t - .35) / .65, 0, 1));
@@ -63,6 +68,7 @@ export class Soldier {
     }
     if (this.mount) this.resting(dt, i, press, locked); else if (this.back) this.stepBack(dt, i);
     // --- stance
+    if (i.slide && this.runs && this.grounded && !locked && this.slideCool <= 0 && Math.hypot(i.mx, i.mz) > .4 && act(m, this, 'roll', i.mx, i.mz)) { this.slideCool = 1; i.slide = false; if (this.cq) { closeBody(this, dt); return; } }
     if (i.slide && this.sprinting && this.grounded && this.slideCool <= 0 && !locked) { this.slideT = .78; this.slideCool = 1.1; const s = Math.hypot(this.vx, this.vz) || 1, v = 8.7 * this.fleet; this.vx *= v / s; this.vz *= v / s; this.stance = 1; i.want = 1; this.sprinting = false; this.sprintOutT = g.sprintOut * .6; m.ev('slide', this); m.noise(this, 12, 'slide'); }
     i.slide = false;
     if (this.slideT <= 0 && i.want !== this.stance) { if (i.want > this.stance || this.y + HEIGHT[i.want] <= w.ceiling(this.x, this.y + HEIGHT[this.stance], this.z, .28)) { this.stance = i.want; m.ev('stance', this); } }
@@ -71,12 +77,12 @@ export class Soldier {
     // --- wish
     let mx = locked ? 0 : i.mx, mz = locked ? 0 : i.mz; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const busy = this.meleeT > 0 || this.throwing || i.fire || i.ads || this.planting;
-    const canSprint = i.sprint && mz > .55 && Math.abs(mx) < .75 && !busy && this.stunT <= 0 && this.slideT <= 0 && this.grounded | this.sprinting;
+    const canSprint = i.sprint && !this.runs && mz > .55 && Math.abs(mx) < .75 && !busy && this.stunT <= 0 && this.slideT <= 0 && this.grounded | this.sprinting;
     if (canSprint && (this.sprinting || this.sprintLeft > .4)) { if (!this.sprinting && this.stance) { i.want = 0; } if (this.stance === 0) this.sprinting = true; } else if (this.sprinting) { this.sprinting = false; this.sprintOutT = g.sprintOut; }
-    if (this.sprinting) { if (!this.perks.has('endurance') && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
-    let sp = this.sprinting ? SPRINT : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
+    if (this.sprinting) { if (!this.perks.has('endurance') && !this.ninja && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
+    let sp = this.sprinting ? SPRINT : this.runs ? JOG : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
     if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2;
-    sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0) sp *= .88; if (this.planting) sp = 0;
+    sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0) sp *= .88; if (this.cq) sp *= this.perks.has('stalk') ? .72 : .46; if (this.planting) sp = 0;
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), wx = (-sy * mz + cy * mx) * sp, wz = (-cy * mz - sy * mx) * sp;
     if (this.slideT > 0) {
       this.slideT -= dt; const k = Math.exp(-dt * 1.75); this.vx = this.vx * k + wx * dt * 1.2; this.vz = this.vz * k + wz * dt * 1.2;
@@ -87,13 +93,13 @@ export class Soldier {
     if (press('jump') && !locked && !this.planting) {
       if (this.tryMantle(mz > .1)) { this.save(); this.common(dt); return; }
       if (this.stance === 2) i.want = 1; else if (this.stance === 1 && this.slideT <= 0) i.want = 0;
-      else if (this.grounded && !(this.jumpLock > now)) { this.vy = JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
+      else if (this.grounded && !(this.jumpLock > now) && !(this.ninja && mz < -.5 && m.close && act(m, this, 'flip'))) { this.vy = this.ninja ? 8.1 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
     } else if (i.jump && !this.grounded && mz > .3 && this.vy < 3 && this.tryMantle(true)) { this.save(); this.common(dt); return; }
     // --- move
     const ox = this.x, oz = this.z, oy = this.y;
     const n = Math.max(1, Math.ceil(Math.hypot(this.vx, this.vz) * dt / .2));
     for (let k = 0; k < n; k++) { this.x += this.vx * dt / n; this.z += this.vz * dt / n; w.push(this, RADIUS, h, this.grounded ? STEP : .12); } if (m.stores) for (const q of m.stores) { const dx = this.x - q.x, dz = this.z - q.z, d = Math.hypot(dx, dz); if (d < .8 && d > 1e-4 && Math.abs(q.y - this.y) < 1.2) { this.x += dx / d * (.8 - d); this.z += dz / d * (.8 - d); } }
-    for (const o of m.soldiers) if (o !== this && o.alive && Math.abs(o.y - this.y) < 1.2 && !(o.team === this.team && (this.slip > m.time || o.slip > m.time))) { const dx = this.x - o.x, dz = this.z - o.z, d = dx * dx + dz * dz; if (d < .36 && d > 1e-6) { const q = Math.sqrt(d), k = (.6 - q) * Math.min(1, dt * 9); this.x += dx / q * k; this.z += dz / q * k; } }
+    for (const o of m.soldiers) if (o !== this && o.alive && Math.abs(o.y - this.y) < 1.2 && !(this.cq && this.cq.o === o || o.cq?.k === 'thrown') && !(o.team === this.team && (this.slip > m.time || o.slip > m.time))) { const dx = this.x - o.x, dz = this.z - o.z, d = dx * dx + dz * dz; if (d < .36 && d > 1e-6) { const q = Math.sqrt(d), k = (.6 - q) * Math.min(1, dt * 9); this.x += dx / q * k; this.z += dz / q * k; } }
     this.x = clamp(this.x, w.minX + 3.3, w.maxX - 3.3); this.z = clamp(this.z, w.minZ + 3.3, w.maxZ - 3.3);
     if (dt > 0) { const rx = (this.x - ox) / dt, rz = (this.z - oz) / dt; if (this.grounded && this.slideT <= 0) { if (Math.abs(rx) < Math.abs(this.vx)) this.vx = rx; if (Math.abs(rz) < Math.abs(this.vz)) this.vz = rz; } }
     const f = w.floor(this.x, this.y, this.z, .2, this.grounded ? STEP : .12);
@@ -103,7 +109,7 @@ export class Soldier {
       if (this.vy > 0) { const c = w.ceiling(this.x, this.y + h - .1, this.z); if (ny + h > c) { ny = c - h; this.vy = 0; } }
       if (ny <= f && this.vy <= 0) {
         const v = -this.vy; this.y = f; this.grounded = true; this.vy = 0; this.airT = 0; m.ev('land', this, v); m.noise(this, 6 + v, 'land');
-        if (v > 10.5) m.damage(this, null, (v - 10.5) * 26, 'fall'); if (!this.alive) return;
+        if (v > 10.5 && !this.ninja && !this.hops) m.damage(this, null, (v - 10.5) * 26, 'fall'); if (!this.alive) return;
         this.landDip = Math.min(1, v / 9);
       } else this.y = ny;
     }
@@ -195,6 +201,7 @@ export class Soldier {
   aimState(dt, want) { const g = this.g; this.ads = clamp(this.ads + (want ? dt / g.ads : -dt / (g.ads * .8)), 0, 1); }
 
   spread(g) { // cone half angle in radians
+    if (this.cq?.k === 'hold') return g.cls === 'Shotgun' ? g.hip[0] * DEG : (g.side ? .5 : this.perks.has('steady') ? .8 : 1.7) * (1.6 - this.ads * .6) * DEG + this.bloom * .3 * DEG; // one arm around a neck
     if (g.cls === 'Shotgun') return ((g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1)) * (1 - this.ads) + g.adsCone * this.ads) * DEG;
     if (g.noads) return lerp1((g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1)), .95, this.ads) * (this.stance ? .8 : 1) * DEG; if (this.ads > .92) return g.cls === 'LMG' ? .06 * DEG : 0;
     let h = g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1); if (this.stance === 1) h *= .8; else if (this.stance === 2) h *= .65; if (!this.grounded) h *= 1.5;

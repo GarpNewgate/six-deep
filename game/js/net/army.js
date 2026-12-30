@@ -37,7 +37,7 @@ export function board(m, L) { if (!Array.isArray(L)) return; for (const a of L.s
 // what a guest may ask for between two lives, and their gadgets
 export function wish(m, s, k, a, b, c) {
   if (!m.mode.big) return false; if (k === 'up') { const i = m.tags.findIndex(t => t.owner === s && !(t.prog > 0)); if (!s.alive && i >= 0) m.tags.splice(i, 1); return true; }
-  if (k === 'kit') { const v = own(KITS, a); if (v) { if (s.alive) s.kitN = v; else { s.kit = v; s.kitN = null; } } return true; }
+  if (k === 'kit') { const v = own(KITS, a); if (v && (v !== 'blade' || m.o.blades)) { if (s.alive) s.kitN = v; else { s.kit = v; s.kitN = null; } } return true; }
   if (k === 'dep') { if (!s.alive && typeof a === 'string') { const o = m.mode.options(m, s).find(o => o.k === a && (o.id ?? null) === (b ?? null)); s.dep = o ? { k: o.k, id: o.id } : null; } return true; }
   if (k === 'gad' && (a === 0 || a === 1) && s.gads && typeof b === 'number' && typeof c === 'number') { const q = s.gads[a]; if (q.t > m.time && q.t - m.time < .5) q.t = m.time; s.yaw = b % 6.2832; s.pitch = Math.max(-1.5, Math.min(1.5, c)); m.mode.useGad(m, s, a); return true; } return false;
 }

@@ -1,5 +1,5 @@
 // The host's side of a match. This device runs the whole game; friends steer their own soldier on theirs and tell us where they are and what they hit.
-import { HZ, packS, packE, dec, PART, Track, Clock } from './wire.js'; import { Bot } from '../sim/bots.js'; import { loadout, scrub } from './gate.js'; import { WEAPONS } from '../sim/data.js'; import { clamp } from '../sim/util.js'; import { asked, rounds } from './coop.js'; import { Army, wish } from './army.js';
+import { HZ, packS, packE, dec, PART, Track, Clock } from './wire.js'; import { Bot } from '../sim/bots.js'; import { plain } from '../sim/rival.js'; import { loadout, scrub } from './gate.js'; import { WEAPONS } from '../sim/data.js'; import { clamp } from '../sim/util.js'; import { asked, rounds } from './coop.js'; import { Army, wish } from './army.js'; import { act, ASKS } from '../sim/cqc.js';
 const QUIET = new Set(['impact', 'sweep', 'reloaded', 'dry', 'chat', 'arm', 'raise']); export const OWN = new Set(['shot', 'trace', 'step', 'jump', 'land', 'slide', 'mantle', 'stance', 'reload', 'swap', 'alt', 'melee', 'windup', 'throw', 'stab', 'scrape']);
 const N = v => typeof v === 'number' && isFinite(v), I = (v, n) => Number.isInteger(v) && v >= 0 && v < n, opt = v => N(v) ? clamp(v, -999, 999) : undefined, MELEE = 135, PARTS = ['head', 'chest', 'legs'], THROWN = new Set(['frag', 'sticky', 'mine', 'knife', 'flash', 'stun', 'smoke', 'sensor', 'trophy', 'nade40', 'stick40', 'rocket']);
 
@@ -18,7 +18,7 @@ export class HostNet {
   // everyone is ready, or we have waited long enough
   again() { this.room.link.send(this.full()); }
   go() { if (this.live) return; this.live = true; this.room.link.send(this.full()); for (const s of this.m.soldiers) if (s.net && !this.loaded.has(s.peer)) this.leave(s.peer); }
-  full() { const m = this.m, o = { m: 'go', T: Math.round(m.time * 1000), S: m.soldiers.map(packS), L: m.soldiers.map(s => [s.team, s.lives, s.human ? 1 : 0, m.big && (s.lo === s.def.loadout || JSON.stringify(s.lo) === JSON.stringify(s.def.loadout)) ? 0 : s.lo, ...(m.mode.coop ? [s.kind, s.boss ? s.boss.id : -1, s.cur] : [])]) }; for (const k in PART) { const v = this.army ? this.army.full(k, PART[k]) : PART[k].put(m); if (v !== null) o[k] = v; } return o; }
+  full() { const m = this.m, o = { m: 'go', T: Math.round(m.time * 1000), S: m.soldiers.map(packS), L: m.soldiers.map(s => [s.team, s.lives, s.human ? 1 : 0, (s.was || m.big) && (s.was || s.lo === s.def.loadout || JSON.stringify(s.lo) === JSON.stringify(s.def.loadout)) ? 0 : s.lo, ...(m.mode.coop ? [s.kind, s.boss ? s.boss.id : -1, s.cur] : [])]) }; for (const k in PART) { const v = this.army ? this.army.full(k, PART[k]) : PART[k].put(m); if (v !== null) o[k] = v; } return o; }
   join(peer) { // back after a drop, or done loading
     this.loaded.add(peer); this.gone.delete(peer); if (!this.live || !this.m) return; const s = this.m.soldiers.find(q => q.peer === peer); if (!s) return; if (!s.net) { s.human = true; s.bot = null; s.planting = false; s.net = new Puppet(this, s, peer); this.who(s); this.room.note?.(`${s.name} is ${s.fresh ? 'in' : 'back'}`); s.fresh = false; } const f = () => { if (this.live && this.m) this.room.link.send(this.full(), peer); }; this.room.soon ? this.room.soon('join' + peer, 4000, f) : f();
   }
@@ -26,7 +26,7 @@ export class HostNet {
   // a bot takes over, and gives the seat back if they return
   leave(peer) { const m = this.m, s = m?.soldiers.find(q => q.peer === peer && q.net); if (!s) return; s.net = null; s.human = false; s.mantle = null; s.throwing = null; s.vy = 0; s.kp = s.ky = s.rp = s.ry = 0; for (const k in s.in) s.in[k] = typeof s.in[k] === 'boolean' ? false : 0; s.in.want = s.stance; if (s.alive) s.y = m.world.floor(s.x, s.y + .3, s.z); const k = this.room.c.skill?.[s.team]; s.bot = new Bot(m, s, typeof k === 'number' ? k : .55); s.bot.onSpawn(); this.who(s); this.room.note?.(`A bot is playing for ${s.name}`); }
   // a person takes over this soldier: their name now, their guns at once if nothing has started, else from their next life
-  dress(s, who) { s.def = who; s.name = who.name; s.fresh = true; if (this.m.mode.bonus || this.m.mode.coop) return; if (this.m.frozen || !s.alive) { s.setLoadout(who.loadout); s.nextLo = null; } else s.nextLo = who.loadout; }
+  dress(s, who) { if (s.was) plain(this.m, s); s.def = who; s.name = who.name; s.fresh = true; if (this.m.mode.bonus || this.m.mode.coop) { if (this.m.mode.enter) this.m.mode.enter(this.m, s); return; } if (this.m.frozen || !s.alive) { s.setLoadout(who.loadout); s.nextLo = null; } else s.nextLo = who.loadout; }
   lost(peer) { this.gone.set(peer, performance.now()); }
 
   take(peer, o) {
@@ -51,9 +51,10 @@ export class HostNet {
       case 'step': m.footstep(s); break; case 'jump': case 'stance': case 'scrape': echo(k, s); break; case 'land': echo('land', s, +a || 0); m.noise(s, 6 + (+a || 0), 'land'); break; case 'slide': echo('slide', s); m.noise(s, 12, 'slide'); break; case 'mantle': echo('mantle', s); m.noise(s, 9, 'mantle'); break;
       case 'reload': s.reloadEmpty = !!a; s.reloadLen = s.reloadT = s.g.reload[a ? 1 : 0]; echo('reload', s); m.noise(s, 8, 'reload'); break; case 'swap': if (I(a, s.guns.length)) s.cur = a; s.raiseT = s.g.swap; s.reloadT = 0; echo('swap', s); break; case 'alt': if (s.gun.alt) s.flip(s.gun); s.raiseT = .85; echo('alt', s); break;
       case 'melee': s.meleeT = .68; s.reloadT = 0; echo('melee', s); break; case 'stab': if (I(a, m.soldiers.length)) echo('stab', s, m.soldiers[a]); break;
+      case 'cq': if (ASKS.includes(a) && N(b) && N(c) && s.cqc) act(m, s, a, clamp(b, -1, 1), clamp(c, -1, 1)); break;
       case 'streak': { const i = s.ready.lastIndexOf(a); if (i >= 0) m.useStreak(s, i, b && N(b.x) && N(b.z) ? { x: b.x, z: b.z } : undefined); break; }
       case 'up': case 'kit': case 'dep': case 'gad': wish(m, s, k, a, b, c); break; case 'shop': case 'ready': case 'grab': asked(m, s, k, a); break;
-      case 'class': if (a && !m.mode.bonus && !m.mode.coop) { s.nextLo = loadout(a); if (m.frozen && s.alive) { s.setLoadout(s.nextLo); s.nextLo = null; } } break;
+      case 'class': if (a?.primary === 'katana' && !m.o.blades) break; if (a && !m.mode.bonus && !m.mode.coop) { s.nextLo = loadout(a); if (m.frozen && s.alive) { s.setLoadout(s.nextLo); s.nextLo = null; } } break;
       case 'order': if (a && N(a.x) && N(a.z)) m.order(s, { kind: a.kind === 'push' ? 'push' : 'follow', x: a.x, y: opt(a.y) || 0, z: a.z, until: m.time + 23 }); break;
     }
     for (let i = n0; i < m.events.length; i++) { const v = m.events[i]; if ((OWN.has(v.type) || v.type === 'gad' || v.type === 'hit' && v.c !== 'helo') && v.a === s) v.skip = u.peer; }

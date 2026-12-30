@@ -271,4 +271,10 @@ function sights(m, s, id, att, w, c, info, met) {
   }
 }
 export function buildKnife() { const m = new Mesh(); m.mat('carpet', '#2a2422').ext([[-.06, .012], [.05, .013], [.055, -.011], [-.02, -.012], [-.06, -.016]], .02, .006); m.mat('panel', '#c5cbd0').ext([[.052, .014], [.2, .014], [.262, .006], [.296, -.008], [.285, -.016], [.25, -.027], [.2, -.033], [.062, -.035]], .0032, .0012); m.mat('metal', '#8a8f94').box(.053, -.022, 0, .008, .034, .024, .003); for (const x of [-.04, 0, .035]) m.box(x, -.004, 0, .006, .006, .021); return { mesh: m, info: { id: 'blade', sh: .06, muzzle: [.25, 0, 0], grip: [-.01, 0, 0], fore: [0, 0, 0], magKind: 'none', bolt: 'none', sight: 'iron', knife: true, optX: 0 } }; }
+// the swordsman's blade: long, slightly curved, with a thin bright edge
+export function buildSword() {
+  const m = new Mesh(), arc = x => Math.max(0, x - .06) ** 2 * .085; m.mat('carpet', '#17181b', 1).ext([[-.2, .014], [.05, .014], [.05, -.014], [-.2, -.016]], .024, .008); for (let i = 0; i < 7; i++) m.mat('panel', '#3b4148').box(-.18 + i * .034, 0, 0, .008, .03, .027, .004); m.mat('metal', '#8a9096').box(-.207, 0, 0, .014, .036, .032, .005); m.mat('metal', '#555c63').box(.058, 0, 0, .01, .062, .05, .006);
+  const top = [], edge = [], mid = []; for (let i = 0; i <= 12; i++) { const x = .064 + i / 12 * .74, k = i === 12 ? .15 : 1; top.push([x, arc(x) + .013]); mid.push([x, arc(x) - .004 * k]); edge.push([x + (i === 12 ? -.03 : 0), arc(x) - .017 * k]); } m.mat('panel', '#aeb6bd'); for (let i = 0; i < 12; i++) m.ext([top[i], top[i + 1], mid[i + 1], mid[i]], .0055, .0012); m.mat('panel', '#e9f3fa', 1); m.glow = .12; for (let i = 0; i < 12; i++) m.ext([mid[i], mid[i + 1], edge[i + 1], edge[i]], .003, .001); m.glow = 0;
+  return { mesh: m, info: { id: 'katana', sh: .06, muzzle: [.78, .05, 0], grip: [-.02, 0, 0], fore: [-.15, 0, 0], mag: [0, 0, 0], magKind: 'none', bolt: 'none', sight: 'iron', knife: true, sword: true, optX: 0 } };
+}
 export const GUN_IDS = Object.keys(S);

@@ -6,6 +6,7 @@ export const KITS = {
   support: { name: 'Support', gads: ['ammobag', 'trophy'], desc: 'Feeds the line and holds it.', perk: 'Carries twice the ammunition.' },
   recon: { name: 'Recon', gads: ['flare', 'beacon'], desc: 'Finds them, and gets the squad in close.', perk: 'Enemies you hit show up on everyone\'s map.' },
 };
+KITS.blade = { name: 'White Blade', gads: ['cloud', 'flare'], desc: 'A sword, a silenced pistol and throwing knives.', perk: 'Brings his own gear instead of your loadout. Stops bullets with the blade, jumps onto roofs and never minds the fall.', own: true };
 export const GADS = {
   rocket: { name: 'Rocket', wait: 45, desc: 'One rocket, straight ahead.' }, vest: { name: 'Vest plates', wait: 60, desc: 'Half a body of extra armor.' }, medbag: { name: 'Medical crate', wait: 28, life: 26, r: 5.5, desc: 'Heals everyone close to it.' }, cloud: { name: 'Smoke', wait: 24, desc: 'A smoke grenade to cover a revive.' },
   ammobag: { name: 'Ammo crate', wait: 28, life: 30, r: 5.5, desc: 'Refills guns and equipment close to it.' }, trophy: { name: 'Trophy system', wait: 50, desc: 'Shoots down two things that fly at it.' }, flare: { name: 'Spotting flare', wait: 38, life: 7, r: 32, desc: 'Marks every enemy around the place you aim at.' }, beacon: { name: 'Spawn beacon', wait: 60, life: 150, r: 1, desc: 'Your squad can come back at it.' },

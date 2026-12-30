@@ -6,7 +6,7 @@ import { WALK, CLIMB, VAULT, DROP, LEAP, HIGH } from './nav.js';
 import { TEMPERS, PACKAGES } from './data.js';
 import { GEAR, AIMED, RIDES } from './streaks.js';
 import { HEIGHT, EYE } from './soldier.js';
-import { coarse } from './big.js'; import { stepHider, stepKiller } from './stalk.js'; import { hunt, sneak } from './adapt.js';
+import { coarse } from './big.js'; import { stepHider, stepKiller } from './stalk.js'; import { hunt, sneak } from './adapt.js'; import { brain } from './cqc.js';
 
 // ------------------------------------------------------------------------------------------------
 // What one squad believes. Each enemy is a cloud of probability over the map: it spreads as time passes, vanishes where we look and see
@@ -114,7 +114,7 @@ export class Bot {
   // ---------- main ----------
   step(dt) {
     { const G = this.s.gun, c = this.tgt && this.con.get(this.tgt); this.flipIt = false; if (G.alt && this.m.time > (this.altT || 0)) { const d = c && this.m.time - c.seenT < 3 ? dist2(c.x, c.z, this.s.x, this.s.z) : -1, far = G.g.cls === 'Sniper'; if ((d > 36 && !far) || (far && ((d > 0 && d < 17 && !c.vis) || (d < 0 && this.T.camp < .5)))) { this.altT = this.m.time + 6; this.flipIt = true; } } }
-    const s = this.s, m = this.m, now = m.time, i = s.in; if (s.down) return this.floored(dt); i.fire = i.ads = i.jump = i.reload = i.swap = i.alt = i.melee = i.use = i.slide = i.hold = i.rest = false; if (this.flipIt) i.alt = true; i.mx = i.mz = 0; i.sprint = false; if (!this.nade) i.lethal = i.tactical = false;
+    const s = this.s, m = this.m, now = m.time, i = s.in; if (s.down) return this.floored(dt); if (m.close && brain(this, dt)) return; i.fire = i.ads = i.jump = i.reload = i.swap = i.alt = i.melee = i.use = i.slide = i.hold = i.rest = false; if (this.flipIt) i.alt = true; i.mx = i.mz = 0; i.sprint = false; if (!this.nade) i.lethal = i.tactical = false;
     this.seeT -= dt; if (this.seeT <= 0) { const every = m.big ? s.far ? .15 : .09 : .066; this.see(every - this.seeT); this.seeT = every; } this.track(dt);
     if (m.mode.id === 'boogey') { (s.team === 1 ? stepKiller : stepHider)(this, dt); this.unstick(dt); return; }
     if (m.frozen) { if (!this.goal) this.chooseGoal(); this.gazeAlong(dt); this.aimAt(this.gaze.yaw, 0, dt, .35); return; }
