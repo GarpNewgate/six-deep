@@ -1,18 +1,21 @@
 // Invidia on screen: three bodies made elsewhere, each cut into pieces the usual skinning can carry, and the moves that came with them.
 import { T, mat, depthMat } from './gfx.js'; import { layerOf } from './geo.js'; import { clamp, wrap } from '../sim/util.js'; import { BLOW } from '../sim/invidia.js';
-const FPS = 15, M4 = () => new T.Matrix4(); let D = null, busy = null;
-export const loadInvidia = () => D ? Promise.resolve(D) : busy ||= (async () => {
-  const r = await fetch('assets/foe/invidia.bin'); if (!r.ok) throw new Error('invidia.bin ' + r.status); const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = Math.ceil((4 + n) / 4) * 4, V = (C, [o, l]) => new C(buf, base + o, l), L = layerOf('plaster');
+const FPS = 15, M4 = () => new T.Matrix4(), FILES = {}, busy = {}; let D = null;
+export const loadInvidia = async () => D = await loadFoe('invidia');
+// any body made elsewhere, by its file name
+export const foeFile = k => FILES[k];
+export const loadFoe = k => FILES[k] ? Promise.resolve(FILES[k]) : busy[k] ||= (async () => {
+  const r = await fetch(`assets/foe/${k}.bin`); if (!r.ok) throw new Error(k + '.bin ' + r.status); const buf = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), n = new DataView(buf).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), base = Math.ceil((4 + n) / 4) * 4, V = (C, [o, l]) => new C(buf, base + o, l), L = layerOf('plaster');
   for (const f of H.forms) {
     f.IBM = []; const ib = V(Float32Array, f.ibm); for (let j = 0; j < f.par.length; j++) f.IBM.push(M4().fromArray(ib, j * 16)); f.T = V(Float32Array, f.rest); for (const k in f.anims) { const a = f.anims[k]; a.R = V(Int16Array, a.r); a.H = V(Float32Array, a.h); }
     // every triangle gets its own three corners, so the light falls on flat faces
     f.geo = f.parts.map(p => { const P = V(Uint16Array, p.p), C = V(Uint8Array, p.c), B = V(Uint8Array, p.b), I = V(Uint16Array, p.i), N = I.length, pos = new Float32Array(N * 3), nor = new Int8Array(N * 4), col = new Uint8Array(N * 4), bo = new Float32Array(N * 4), uv = new Float32Array(N * 2), ly = new Uint8Array(N).fill(L), s = f.size / 65535, a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(); for (let i = 0; i < N; i++) { const v = I[i]; for (let k = 0; k < 3; k++) { pos[i * 3 + k] = f.lo[k] + P[v * 3 + k] * s; col[i * 4 + k] = C[v * 3 + k]; } bo[i * 4] = B[v * 3]; bo[i * 4 + 1] = B[v * 3 + 1]; bo[i * 4 + 2] = B[v * 3 + 2] / 255; uv[i * 2] = pos[i * 3] * .3 + pos[i * 3 + 2] * .17; uv[i * 2 + 1] = pos[i * 3 + 1] * .3; }
       for (let i = 0; i < N; i += 3) { a.fromArray(pos, i * 3); b.fromArray(pos, i * 3 + 3).sub(a); c.fromArray(pos, i * 3 + 6).sub(a); b.cross(c).normalize(); for (let k = 0; k < 3; k++) { nor[(i + k) * 4] = b.x * 127; nor[(i + k) * 4 + 1] = b.y * 127; nor[(i + k) * 4 + 2] = b.z * 127; } } const g = new T.BufferGeometry(), A = (k, v, n, q) => g.setAttribute(k, new T.BufferAttribute(v, n, q)); A('position', pos, 3); A('normal', nor, 4, true); A('uv', uv, 2); A('aC', col, 4, true); A('aLy', ly, 1); A('aB', bo, 4); return g; });
-  } D = H; return D;
-})().catch(e => { busy = null; throw e; });
+  } FILES[k] = H; return H;
+})().catch(e => { delete busy[k]; throw e; });
 const qa = new T.Quaternion(), qb = new T.Quaternion(), one = new T.Vector3(1, 1, 1), p1 = new T.Vector3(), p2 = new T.Vector3(), root = M4(), loc = M4();
-class Form {
-  constructor(fx, n) { const f = this.f = D.forms[n - 1]; this.n = n; this.fx = fx; this.W = f.par.map(M4); this.q = f.par.map(() => new T.Quaternion()); this.h = new T.Vector3(); this.amb = new T.Vector3(.5, .5, .5); this.parts = f.parts.map((p, i) => { const b = p.bones.map(M4); while (b.length < 24) b.push(M4()); const m = new T.Mesh(f.geo[i], mat({ BONES: 1, AMB: 1 }, { uB: { value: b }, uAmb: { value: this.amb }, uRim: { value: .3 } }, { side: T.DoubleSide })), s = new T.Mesh(f.geo[i], depthMat(true, { uB: { value: b } })); m.frustumCulled = s.frustumCulled = false; return { b, m, s, L: p.bones }; }); this.on = false; this.first = true; }
+export class Form {
+  constructor(fx, n, data = D) { const f = this.f = data.forms[n - 1]; this.n = n; this.fx = fx; this.W = f.par.map(M4); this.q = f.par.map(() => new T.Quaternion()); this.h = new T.Vector3(); this.amb = new T.Vector3(.5, .5, .5); this.parts = f.parts.map((p, i) => { const b = p.bones.map(M4); while (b.length < 24) b.push(M4()); const m = new T.Mesh(f.geo[i], mat({ BONES: 1, AMB: 1 }, { uB: { value: b }, uAmb: { value: this.amb }, uRim: { value: .3 } }, { side: T.DoubleSide })), s = new T.Mesh(f.geo[i], depthMat(true, { uB: { value: b } })); m.frustumCulled = s.frustumCulled = false; return { b, m, s, L: p.bones }; }); this.on = false; this.first = true; }
   show(on) { if (on === this.on) return; this.on = on; for (const p of this.parts) { on ? this.fx.scene.add(p.m) : this.fx.scene.remove(p.m); on ? this.fx.shadow.add(p.s) : this.fx.shadow.remove(p.s); } }
   // name, seconds in, then easing over from whatever he was doing before
   pose(name, t, loop, x, y, z, yaw, dt, ease = 8) {

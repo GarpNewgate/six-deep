@@ -147,13 +147,14 @@ export class World {
     for (let it = 0; it < 3; it++) {
       let moved = false; const n = this.gather(p.x, p.z, r + 0.1);
       for (let i = 0; i < n.length; i++) {
-        const b = n[i]; if (b.y0 >= p.y + h || b.top <= p.y + step) continue;
+        const b = n[i]; if (b.y0 >= p.y + h - .03 || b.top <= p.y + step) continue;
         const px = p.x - b.x, pz = p.z - b.z, lx = px * b.c - pz * b.s, lz = px * b.s + pz * b.c;
         const qx = lx < -b.hx ? -b.hx : lx > b.hx ? b.hx : lx, qz = lz < -b.hz ? -b.hz : lz > b.hz ? b.hz : lz;
         let ex = lx - qx, ez = lz - qz; const d2 = ex * ex + ez * ez;
         if (d2 >= r * r) continue;
         if (b.sloped && this.topAt(b, p.x, p.z) <= p.y + step) continue;
         if (b.th) { const under = this.botAt(b, p.x, p.z), k = (b.y1b - b.y1) / (2 * b.hx); if (under >= p.y + h) continue; if (d2 <= 1e-8 && under > p.y + .5) { const mv = (p.y + h - under) / Math.abs(k) * Math.sign(k); p.x += mv * b.c; p.z += -mv * b.s; moved = touched = true; continue; } } // under the stairs: back to where there is head room
+        if (b.sloped && d2 <= 1e-8) { const t = this.topAt(b, p.x, p.z); if (t <= p.y + .7) { p.y = t; continue; } } // landing on a flight of stairs at speed: onto it, not out through the wall beside it
         if (d2 > 1e-8) { const d = Math.sqrt(d2), k = (r - d) / d; ex *= k; ez *= k; }
         else { const dx = b.hx - Math.abs(lx), dz = b.hz - Math.abs(lz); if (dx < dz) { ex = (dx + r) * (lx < 0 ? -1 : 1); ez = 0; } else { ez = (dz + r) * (lz < 0 ? -1 : 1); ex = 0; } }
         p.x += ex * b.c + ez * b.s; p.z += -ex * b.s + ez * b.c; moved = touched = true;

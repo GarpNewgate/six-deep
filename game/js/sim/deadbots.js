@@ -1,0 +1,88 @@
+// What a bot does in Zombies: stay close, keep shooting, spend its points well, put boards back, and lend a hand with the way out.
+import { dist2 } from './util.js'; import { WEAPONS } from './data.js'; import { BULLET } from './world.js'; import { PERK, WALLPAY, LOCKER, FORGE, PLANKS, STEPS, LOCKED } from './deaddata.js'; import { now9, place, aboard, car } from './deadstory.js'; import { act } from './cqc.js'; import { arm, armReady } from './heroes.js';
+const up = s => s.alive && !s.down;
+// the first shut door on the way from one room to another, when there is a way at all
+export function doorTo(m, from, to, ok = () => true) {
+  const Z = m.dead, Q = [[from, null]], seen = new Set([from]); while (Q.length) { const [r, first] = Q.shift(); if (r === to) return first; for (const d of Z.doors) { const i = d.rooms.indexOf(r); if (i < 0) continue; const o = d.rooms[1 - i]; if (seen.has(o) || !d.open && !ok(d)) continue; seen.add(o); Q[d.open ? 'unshift' : 'push']([o, first || (d.open ? null : d)]); } } return null;
+}
+const canOpen = Z => d => d.id === 'carA' || d.id === 'carB' ? false : d.id === 'cell' || d.id === 'lock' || d.id === 'lair' ? d.open : !d.by || !!Z.done[LOCKED[d.id]?.[0]];
+// how much this gun is worth to have
+const SELF = new Set(['katana', 'saa', 'vks']), CLS = { Sidearm: 1, Shotgun: 3, SMG: 4, Marksman: 4, Sniper: 2, Assault: 5, LMG: 6, Launcher: 1 }, worth = a => (SELF.has(a.id) ? 8 : CLS[WEAPONS[a.id].cls] || 0) + (a.up ? 5 : 0);
+function wants(m, s, room) {
+  const Z = m.dead, M = m.map, L = [], n = m.nav, me = n.nodeFrom(s.x, s.y, s.z), near = o => { const f = .9, x = o.x - Math.sin(o.yaw) * f, z = o.z - Math.cos(o.yaw) * f, k = n.nodeAt(x, o.y, z); return n.joined(me, k) ? k : -1; }, add = (id, v, pay, o, k = near(o)) => { if (k >= 0 && s.cash >= pay) L.push({ id, v: v - dist2(o.x, o.z, s.x, s.z) * .03, node: k, o }); }, A = s.lo.arms, best = Math.max(...A.map(worth)), G = s.guns, dry = G.every(g => g.spare < g.g.mag * 1.2);
+  if (Z.power) for (const q of M.perks) if (!s.got.has(q.id)) add('perk:' + q.id, { skin: 9, aid: 5, hands: 5.5, twitch: 6, legs: 4 }[q.id], PERK[q.id].pay, q);
+  for (const q of M.racks) { const i = A.findIndex(a => a.id === q.id), full = WALLPAY[q.id] * (Z.done.moss ? .7 : 1); if (i >= 0) { const g = G[i]; if (g && g.spare < g.g.spare * .3) add('rack:' + q.id, 8 + (dry ? 4 : 0), A[i].up ? 2500 : full / 2, q); } else { const v = CLS[WEAPONS[q.id].cls]; if (v > best || A.length < 2 && best > 1 && v > 2 || dry) add('rack:' + q.id, 5 + (v - best) + (dry ? 5 : 0), full, q); } }
+  const B = Z.locker, bx = M.lockers[B.i]; if (!B.gone) { if (B.st === 'out' && B.by === s && (CLS[WEAPONS[B.id].cls] || 0) >= Math.min(...A.map(worth))) add('locker', 20, 0, bx); else if (!B.st && best < 6 && s.cash > 2200) add('locker', 5.2, LOCKER, bx); }
+  if (best >= 4 && best < 9 && M.spots.forge) add('forge', 7, FORGE * (Z.done.moss ? .8 : 1), M.spots.forge, n.nodeAt(M.spots.forge.x, M.spots.forge.y, M.spots.forge.z)); return L.sort((a, b) => b.v - a.v);
+}
+function walk(m, b, node, id, max = 20) {
+  const s = b.s; if (!b.go(node, .25)) return false; b.goal = { kind: 'chase', zuse: id, until: m.time + max, obj: null }; b.zNode = node; return true;
+}
+// stand still and do it. The mode itself presses the button
+function use(m, b, id, t = 3) { b.path = null; b.goal = { kind: 'hold', zuse: id, until: m.time + t, st: 0 }; return true; }
+export function think(m, b) {
+  const s = b.s, Z = m.dead, now = m.time, n = m.nav, r = b.r; if (!up(s)) return false; const H = m.soldiers.filter(q => q.seat && up(q)), boss = H.find(q => q.human) || null, me = n.nodeFrom(s.x, s.y, s.z), hot = m.dogs.filter(d => d.g && d.inn && dist2(d.x, d.z, s.x, s.z) < 9 && Math.abs(d.y - s.y) < 2).length;
+  // the carriage waits for nobody, so get in when it is called
+  const inn = aboard(m, s), own = m.o.lead === 'own' || !m.soldiers.some(q => q.human && !q.off); if (Z.ride) return hold(m, b, s, 3); const N9 = now9(m), here = o => (o.y < 6.5 ? 'B' : 'A') === Z.side, far = N9.filter(q => !q.ride && !q.wait && place(m, q)), line = N9.find(q => q.ride) || (Z.done.line && !Z.brew && !Z.boss && far.length && !far.some(q => here(place(m, q))) && !N9.some(q => q.id === 'cure' || q.id === 'boss') ? { id: 'again' } : null), chief = own ? H[0] : null;
+  if (now < (Z.call ?? -99) || own && line && !m.tags.length) {
+    if (!inn) { const c = car(m, Z.side), k = n.nodeAt(c.x + (r.next() - .5) * 2, c.y, c.z + (r.next() - .5) * 7); if (n.joined(me, k) && walk(m, b, k, '', 14)) return true; } else if (own && line && s === H[0]) { const P = m.map.spots['lever' + Z.side], id = 'step:' + (line?.id || 'again'); if (dist2(P.x, P.z, s.x, s.z) < 1.4) return use(m, b, id, 2.5); if (walk(m, b, n.nodeAt(P.x, P.y, P.z), id, 6)) return true; } else return hold(m, b, s, 2.5, 3);
+  }
+  // something lying around that is worth a run
+  for (const o of Z.ups) if (hot < 4 && dist2(o.x, o.z, s.x, s.z) < 18 && !H.some(q => q !== s && dist2(q.x, q.z, o.x, o.z) < dist2(s.x, s.z, o.x, o.z) - 1)) { const k = n.nodeAt(o.x, o.y, o.z); if (n.joined(me, k) && walk(m, b, k, '', 6)) return true; }
+  if (s.can && b.goal?.zuse === s.can.id && !s.can.no) return use(m, b, s.can.id);
+  if (hot < 3) {
+    if (now > (b.buyT || 0)) { b.buyT = now + r.range(1.5, 3); const L = wants(m, s), w = L[0]; if (w) { if (w.id === 'forge') { const i = s.lo.arms.reduce((a, q, i) => worth(q) > worth(s.lo.arms[a]) ? i : a, 0); if (i !== s.cur) { s.cur = i; s.raiseT = s.g.swap; } } else if (w.id.startsWith('rack:') || w.id === 'locker') { const i = s.lo.arms.length > 1 ? s.lo.arms.reduce((a, q, i) => worth(q) < worth(s.lo.arms[a]) ? i : a, 0) : 0; if (i !== s.cur) { s.cur = i; s.raiseT = s.g.swap; } } if (s.can?.id === w.id && !s.can.no) return use(m, b, w.id); if ((!boss || dist2(w.o.x, w.o.z, boss.x, boss.z) < 34) && walk(m, b, w.node, w.id, 16)) return true; } }
+    const q = task(m, b, H, boss, own, me); if (q) return true;
+    if (now > (b.wood || 0) && r.chance(.6)) { b.wood = now + r.range(2, 5); let g = -1, gd = 13; m.map.gates.forEach((o, i) => { if (o.kind !== 'win' || Z.planks[i] > PLANKS - 2 || m.dogs.some(d => d.g === o && !d.inn)) return; const d = dist2(o.x, o.z, s.x, s.z) + Math.abs(o.y - s.y) * 4; if (d < gd && n.joined(m.gateNode[i], me) && !H.some(q => q !== s && q.bot?.goal?.zuse === 'plank:' + i)) { gd = d; g = i; } }); if (g >= 0) { if (s.can?.id === 'plank:' + g) return use(m, b, 'plank:' + g, 4); if (walk(m, b, m.gateNode[g], 'plank:' + g, 8)) return true; } }
+  }
+  const an = own && (Z.brew > 0 ? m.map.spots.bench : N9.some(q => q.id === 'walk' || q.id === 'friend') ? Z.keys : Z.boss) || null; return hold(m, b, an || boss || (chief !== s ? chief : null) || s, r.range(2.5, 5), an ? 6 : boss ? 7 : 9);
+}
+function hold(m, b, who, t, R = 6) { const s = b.s; let k = -1; for (let j = 0; j < 4 && k < 0; j++) { k = b.nearSpot(who.x, who.y, who.z, R); const t = m.nav.t[k]; if (k >= 0 && m.map.gates.some(g => dist2(g.x, g.z, m.nav.x[t], m.nav.z[t]) < 2.6 && Math.abs(g.y - m.nav.y[t]) < 1)) k = -1; } if (k < 0) k = b.nearSpot(who.x, who.y, who.z, R * 2); if (k < 0 || !b.go(m.nav.t[k], .5)) { b.path = null; b.goal = { kind: 'hold', until: m.time + 1, st: 0 }; return true; } b.goal = { kind: 'post', post: true, open: true, st: 0, until: m.time + t, gone: () => who !== s && who.alive !== false && dist2(who.x, who.z, s.x, s.z) > R * 1.8 }; return true; }
+// the next step of the way out. With a player around they only help with what the player is standing at, unless you told them to go ahead
+function task(m, b, H, boss, own, me) {
+  const Z = m.dead, s = b.s, n = m.nav, room = o => { for (const z of m.map.zones) if (o.x > z.x0 && o.x < z.x1 && o.z > z.z0 && o.z < z.z1 && o.y > z.y - .7 && o.y < z.y + z.h) return z.id; return ''; };
+  if (!own) { // chip in for a door somebody is waiting at
+    if (!boss) return false; for (const d of Z.doors) if (!d.open && !d.by && dist2(d.x, d.z, boss.x, boss.z) < 3.4 && Math.abs(d.y - boss.y) < 1.5) { if (boss.cash >= d.pay) { d.waitT = 0; continue; } d.waitT ||= m.time; if (m.time - d.waitT > 1.5 && s.cash >= d.pay && !H.some(q => q !== s && q.bot?.goal?.zuse === 'door:' + d.id)) return at(m, b, d, 'door:' + d.id, me); } return false;
+  }
+  const others = id => H.some(q => q !== s && q.bot?.goal?.zuse === id), L = now9(m).filter(q => !q.ride && !q.wait).sort((a, b) => (a.main || 6) - (b.main || 6)); for (const q of L) { const p = place(m, q), id = 'step:' + q.id; if (!p || q.keys && (p.st !== 'kneel' || p.friend) || others(id)) continue; if (at(m, b, p, id, me)) return true; const to = q.id === 'moss' ? 'cellar' : room(p), d = doorTo(m, room(s), to, canOpen(Z)); if (d && !others('door:' + d.id) && (d.by || s.cash >= d.pay) && at(m, b, d, 'door:' + d.id, me)) return true; }
+  for (const id of ['lair', 'genlab', 'labin', 'stairs', 'plat', 'grate']) { const d = Z.doors.find(d => d.id === id); if (d && !d.open && canOpen(Z)(d) && !L.length && !others('door:' + d.id) && s.cash >= (d.pay || 0) && at(m, b, d, 'door:' + d.id, me)) return true; } return false;
+}
+function at(m, b, p, id, me) {
+  const s = b.s, n = m.nav; if (s.can?.id === id && !s.can.no) return use(m, b, id, 4); let best = -1, bd = 1e9; for (const [x, z] of [[0, 0], [1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3], [.9, .9], [-.9, -.9], [.9, -.9], [-.9, .9]]) { const k = n.nodeAt(p.x + x, p.y, p.z + z); if (k < 0 || n.shut?.[k] || !n.joined(me, k) || Math.abs(n.y[k] - p.y) > 1) continue; const d = dist2(n.x[k], n.z[k], p.x, p.z); if (d < 1.75 && d < bd) { bd = d; best = k; } } return best >= 0 && walk(m, b, best, id, 24);
+}
+// where can I still get to before any of them does? Everything they can reach is filled first, each at its own pace, then everything I can reach ahead of that
+const T9 = 4.4, B9 = 88; let F9 = null;
+export function escape(m, b, L) {
+  const N = m.nav, s = b.s, n0 = N.nodeAt(s.x, s.y, s.z); if (!F9 || F9.tz.length < N.n) F9 = { tz: new Float32Array(N.n), tb: new Float32Array(N.n), sz: new Int32Array(N.n), sb: new Int32Array(N.n), fr: new Int32Array(N.n), st: 0, q: Array.from({ length: B9 + 1 }, () => []) }; const { tz, tb, sz, sb, fr, q } = F9, st = ++F9.st, shut = N.shut, sh2 = N.shutE, { lo, to, co, ty } = N;
+  const fill = (tt, ss, sp, ok) => { for (let k = 0; k <= B9; k++) { const Q = q[k]; for (let i = 0; i < Q.length; i++) { const [n, v, t] = Q[i]; if (tt[n] < t - 1e-4) continue; for (let e = lo[n]; e < lo[n + 1]; e++) { const c = to[e]; if (ty[e] > 3 || shut && (shut[c] || sh2[e])) continue; const u = t + co[e] / v; if (u >= T9 || ss[c] === st && tt[c] <= u + 1e-4 || ok && !ok(c, u)) continue; tt[c] = u; ss[c] = st; if (ok) fr[c] = n; q[Math.min(B9, u / T9 * B9 | 0)].push([c, v, u]); } } Q.length = 0; } };
+  for (const d of L) { const n = N.nodeAt(d.x, d.y, d.z), v = Math.max(1.4, (d.sp || d.K.sp || 2) * 1.05); if (sz[n] === st && tz[n] === 0) continue; tz[n] = 0; sz[n] = st; q[0].push([n, v, 0]); } fill(tz, sz, 0, null);
+  tb[n0] = 0; sb[n0] = st; fr[n0] = -1; q[0].push([n0, 5.6, 0]); let best = -1, bv = -1e9, P = b.escTo; const see = (n, t) => { const z = sz[n] === st ? tz[n] : T9 + .6; if (t + .2 > z) return false; let v = Math.min(z - t, 2.4) + Math.min(t, 3) * .55 - (N.clr[n] < 2 ? .15 : 0); if (P) v -= Math.min(.7, dist2(P.x, P.z, N.x[n], N.z[n]) * .07); if (t > .55 && v > bv) { bv = v; best = n; } return true; }; fill(tb, sb, 0, see);
+  if (best < 0) { b.escTo = null; return null; } b.escTo = { x: N.x[best], z: N.z[best] }; let c = best; while (fr[c] !== n0 && fr[c] >= 0 && tb[c] > .3) c = fr[c]; const x = N.x[c] - s.x, z = N.z[c] - s.z, d = Math.hypot(x, z) || 1; return { x: x / d, z: z / d, t: tb[best], up: N.y[c] - s.y };
+}
+// one at a time, the closest first, and stay on it until it drops. The good ones go for the head
+function shoot(m, b, dt, L) {
+  const s = b.s, k = b.k, g = s.g, G = s.gun, now = m.time, i = s.in; if (s.reloadT > 0 || s.raiseT > 0 || G.mag < 1 || s.planting || s.mantle || g.launch || g.sword) return false; const D = o => dist2(o.x, o.z, s.x, s.z), see = o => { const S = o.K.spots[1]; return m.world.clear(s.x, s.eyeY, s.z, o.x, o.y + S[2], o.z, BULLET); };
+  let o = b.zo; if (o && (o.hp <= 0 || o.gone || o.idle || now > (b.zoT || 0))) o = null; if (!o) { let bv = 1e9; for (const d of L) { const v = D(d) - (d.target === s ? 1.5 : 0) - (d === b.zo ? 1.2 : 0); if (v < bv && see(d)) { bv = v; o = d; } } if (o && now - (b.zoL || -9) > 1.5) b.zoA = now + k.react * .7; b.zo = o; b.zoT = now + .4; b.zoH = b.r.next() < .2 + k.sense * .65; } if (!o) return false; b.zoL = now; const S = (o.low ? o.K.low : o.K.spots)[b.zoH && o.hp > 60 ? 0 : 1], fx = -Math.sin(o.yaw) * S[1], fz = -Math.cos(o.yaw) * S[1], x = o.x + fx, z = o.z + fz, y = o.y + S[2], d = Math.max(.5, dist2(x, z, s.x, s.z));
+  const e = b.aimAt(Math.atan2(s.x - x, s.z - z) - s.ky * .8, Math.atan2(y - s.eyeY, d) - s.kp * .8, dt, 1.25); i.sprint = false; i.ads = d > 5.5; b.lookT = .2; b.press -= dt; if (now < (b.zoA || 0)) return true; if (e < S[3] / Math.hypot(d, y - s.eyeY) + .015 && (!i.ads || s.ads > .7)) { if (!(g.semi || g.burst || g.bolt)) i.fire = true; else if (b.press <= 0 && s.fireT <= 0) { i.fire = true; b.press = .13 + (1 - k.sense) * .1; } } return true;
+}
+// the arm: what suits how many there are and how near
+function limb(m, b) {
+  const s = b.s, now = m.time; if (now < (b.limT || 0) || s.cq || !up(s) || s.throwing || s.reviving) return; b.limT = now + .3; const L = m.dogs.filter(d => d.bk && d.team !== s.team && !d.friend && d.hp > 0 && d.inn !== false && Math.abs(d.y - s.y) < 2 && Math.abs(Math.atan2(Math.sin(Math.atan2(s.x - d.x, s.z - d.z) - s.yaw), Math.cos(Math.atan2(s.x - d.x, s.z - d.z) - s.yaw))) < .5), n = r => L.filter(d => dist2(d.x, d.z, s.x, s.z) < r).length;
+  if (n(3) > 1 && armReady(s, 2, now)) arm(m, s, 2); else if (n(5.5) > 1 && armReady(s, 1, now)) arm(m, s, 1); else if (n(20) && !n(5) && armReady(s, 0, now)) arm(m, s, 0);
+}
+// they are close: keep backing off to wherever there is room, and keep shooting while you do. Standing still is how people die here
+export function fend(m, b, dt) {
+  const s = b.s, i = s.in, now = m.time, L = []; let q1 = 99, n2 = 0, n4 = 0, q0 = null; if (s.hero === 'alligator') limb(m, b); for (const d of m.dogs) { if (!d.bk || d.team === s.team || d.hp <= 0 || d.idle || d.inn === false && d.st !== 'climb' || Math.abs(d.y - s.y) > 2.6) continue; const q = dist2(d.x, d.z, s.x, s.z) - (d.K.boss ? 1.4 : 0); if (q < 13) L.push(d); if (Math.abs(d.y - s.y) > 1.6) continue; if (q < q1) { q1 = q; q0 = d; } if (q < 2.4) n2++; if (q < 4.5) n4++; }
+  if (s.g.sword && q0 && !b.goal?.save && s.useP <= 0 && !m.dead.ride && (s.hp > s.maxHp * .5 || q1 < 1.4) && n4 < 9 && q1 < 9 && (q1 < 2.6 || m.nav.straight(s.x, s.y, s.z, q0.x, q0.y, q0.z))) { b.path = null; b.escTo = null; b.aimAt(Math.atan2(s.x - q0.x, s.z - q0.z), 0, dt, 1.6); i.fire = i.ads = i.melee = false; if (q1 < 2.3) { act(m, s, 'slash', q0.x - s.x, q0.z - s.z); if (q1 < 1.5) b.moveDir(s.x - q0.x, s.z - q0.z, 1); } else { b.moveDir(q0.x - s.x, q0.z - s.z, 1); i.sprint = q1 > 4; } return true; }
+  const fast = L.some(d => (d.sp || 0) > 3.4), busy = b.goal?.save && q1 > 2.2 && n2 < 2, press = s.useP > 0 && q1 > 2.4 && n4 < 3; if (!L.length || q1 > (fast ? 5.5 + Math.min(3, L.length * .4) : L.length > 3 ? 5 : 3.6) || busy || press || m.dead.ride || s.mantle) { b.fdT = 0; b.escTo = null; if (!L.length || busy || press || b.path || m.dead.ride || s.mantle) return false; return shoot(m, b, dt, L); }
+  if (now > (b.fdT || 0)) { b.fdT = now + .15; b.fd = escape(m, b, L); } const E = b.fd, shot = shoot(m, b, dt, L); b.path = null; if (b.goal && !b.goal.save) b.goal.until = Math.min(b.goal.until, now + .4); if (q1 < 1.65 && n2 < 3 && s.meleeT <= 0 && q0.hp < 280) { b.aimAt(Math.atan2(s.x - q0.x, s.z - q0.z), 0, dt, 1.6); i.melee = true; }
+  if (s.can?.id?.startsWith('plank') && b.goal?.zuse) b.goal = null; if (!E) { if (q1 < 1.7 && s.meleeT <= 0) i.melee = true; i.ads = false; const x = s.x - q0.x, z = s.z - q0.z; b.moveDir(x, z, 1); return true; }
+  // turn and run when they are about to touch, or when there is nothing to shoot with. Otherwise walk backwards and work
+  if (!i.melee && (n2 > 1 || n4 > 4 && q1 < 2.6 || s.reloadT > 0 && q1 < 1.6 || s.hp < s.maxHp * .45 && q1 < 4.5 && s.reloadT <= 0)) { b.aimAt(Math.atan2(-E.x, -E.z), 0, dt, 1.6); i.fire = i.ads = false; i.sprint = true; } else { i.sprint = !shot && s.reloadT <= 0 && !i.melee; if (q1 < 5) i.ads = false; } b.moveDir(E.x, E.z, 1); return true;
+}
+// the best gun that still has something in it, and a reload while there is room for one
+export function care(m, b) {
+  const s = b.s, G = s.gun, i = s.in, L = s.lo.arms; if (s.down || s.raiseT > 0 || !G || s.planting) return; let near = 99; for (const d of m.dogs) if (d.team !== s.team && !d.idle && d.inn !== false && Math.abs(d.y - s.y) < 2) near = Math.min(near, dist2(d.x, d.z, s.x, s.z)); const has = g => g && (g.g.sword || g.mag + g.spare > 0); if (G.g.sword) return; if (s.reloadT > 0) { const o = s.guns[s.cur ^ 1]; if (near < 3.4 && s.reloadT > .5 && o && o.mag > Math.min(3, o.g.mag * .3)) i.swap = true; return; }
+  if (s.guns.length > 1 && L[s.cur ^ 1] && !b.goal?.zuse) { const o = s.guns[s.cur ^ 1], a = worth(L[s.cur]), c = worth(L[s.cur ^ 1]); if (has(o) && (G.mag < 1 && o.mag > 0 && near < 5.5 || !has(G) || o.g.sword || c > a && (o.mag > 0 || near > 6) || c >= a && G.mag < 1 && o.mag > o.g.mag * .3 && near < 5)) { i.swap = true; return; } }
+  const f = G.mag / G.g.mag; if (G.spare > 0 && (f <= 0 || f < .35 && near > 4 || f < .7 && near > 9 || f < 1 && near > 20)) i.reload = true;
+}

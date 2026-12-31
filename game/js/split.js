@@ -17,7 +17,7 @@ const make = Session => class extends Session {
   // A: the first player's session, loaded. s: the soldier this one plays
   constructor(A, s, chair) {
     const app = Object.create(A.app); super(app, A.c); this.A = A; this.two = true; this.set = { ...A.set, killcam: false }; app.set = this.set; app.input = this.input = chair; app.persist = none; app.ui = this.ui2 = new UI(app, SCREENS, document.getElementById('ui2')); this.hud = new Hud(document.getElementById('hud2')); app.hud = this.hud;
-    for (const k of ['m', 'L', 'map', 'nav', 'dyn', 'sd', 'bodies', 'rb', 'masks', 'S', 'big', 'coop', 'boo', 'pool', 'tint', 'net']) this[k] = A[k]; this.h = s; if (s.cqc) this.cqv = 'third'; this.vm = new ViewModel(this.L.scene); this.fx = dumb({ q: 0, lit: () => [0, 0, 0] }); this.comms = dumb({ cool: {}, near: () => null, pick: () => null }); this.prog = { news: [], event: none, worth: (n, t) => A.prog.worth(n, t) }; this.ui2.hide(); this.hud.begin(this); chair.take?.(this);
+    for (const k of ['m', 'L', 'map', 'nav', 'dyn', 'sd', 'bodies', 'rb', 'masks', 'S', 'big', 'dead', 'coop', 'boo', 'pool', 'tint', 'net']) this[k] = A[k]; this.h = s; if (s.cqc) this.cqv = 'third'; this.vm = new ViewModel(this.L.scene); this.fx = dumb({ q: 0, lit: () => [0, 0, 0] }); this.comms = dumb({ cool: {}, near: () => null, pick: () => null }); this.prog = { news: [], event: none, worth: (n, t) => A.prog.worth(n, t) }; this.ui2.hide(); this.hud.begin(this); chair.take?.(this);
   }
   // what is on the bodies and the floor has been done by the first half already. This is only what the second player feels and reads
   dress() { } auras() { } suit() { this.vipS = this.m.vip?.who || null; } record() { }

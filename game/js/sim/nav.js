@@ -43,15 +43,15 @@ export class Nav {
       for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) for (const n of cell[j * this.nx + i]) { const y = Y[n]; if (y < .5) continue; let rim = false; for (let d = 0; d < 4 && !rim; d++) rim = drops(X[n] + D[d][0] * .75, y, Z[n] + D[d][1] * .75); if (!rim) continue; const near = new Map();
         for (let b = -8; b <= 8; b++) for (let a = -8; a <= 8; a++) { const l = Math.hypot(a, b) * CELLN; if (l < 1.2 || l > 4) continue; const s = Math.round(Math.atan2(b, a) / .7854), q = near.get(s); if (q && q[1] <= l) continue; const u = at(i + a, j + b, y, -2.6, 2.3); if (u < 0) continue; const dy = Y[u] - y, dx = (X[u] - X[n]) / l, dz = (Z[u] - Z[n]) / l; if (!drops(X[n] + dx * .8, y, Z[n] + dz * .8)) continue;
           const up = dy > .7, land = (v, g0) => { for (let t = 0; t < 1.2; t += .03) { const g = v * t + g0, h = y + 5.35 * t - 8 * t * t, x = X[n] + dx * g, z = Z[n] + dz * g; if (up && g > l - 1.05) return h > Y[u] - 1.7 && t > .15 ? 1 : 0; if (!up && t > .33 && h <= Y[u] + .02) return Math.abs(w.floor(x, Y[u] + .1, z, .2, .1) - Y[u]) < .3 && g > l - .7 && g < l + 2 ? 1 : 0; if (!air(x, h, z)) return 0; } return 0; };
-          if (!land(3.6, .1) || !land(5.5, .4)) continue; if (up && dy < .9 && Math.abs(w.floor(X[u] + dx * 1.1, Y[u] + .1, Z[u] + dz * 1.1, .2, .1) - Y[u]) > .3) continue; if (up && !(w.ceiling(X[u], Y[u] + .5, Z[u], .25) > Y[u] + 1.4)) continue; near.set(s, [u, l]); }
+          if (!land(3.6, .1) || !land(5.5, .4)) continue; if (up && dy < .9 && Math.abs(w.floor(X[u] + dx * 1.1, Y[u] + .1, Z[u] + dz * 1.1, .2, .1) - Y[u]) > .3) continue; if (up && (!(w.ceiling(X[u], Y[u] + .5, Z[u], .25) > Y[u] + 1.4) || !w.clear(X[u] - dx * 1.1, Y[u] + .6, Z[u] - dz * 1.1, X[u], Y[u] + .6, Z[u], SOLID))) continue; near.set(s, [u, l]); }
         for (const [u, l] of near.values()) if (!links[n].some(q => q[0] === u)) links[n].push([u, 2.5 + l + Math.max(0, Y[u] - y) * 1.6, LEAP]); } }
     // keep only what can be reached from the seeds and can get back
     const flood = (from, adj) => { const s = new Uint8Array(N), q = []; for (const n of from) if (n >= 0 && !s[n]) { s[n] = 1; q.push(n); } while (q.length) { const n = q.pop(); for (const l of adj[n]) if (!s[l[0]]) { s[l[0]] = 1; q.push(l[0]); } } return s; };
     const rev = Array.from({ length: N }, () => []); for (let n = 0; n < N; n++) for (const l of links[n]) rev[l[0]].push([n]);
     const find = (x, y, z) => at(Math.floor((x - this.ox) / CELLN), Math.floor((z - this.oz) / CELLN), y, -1, 1);
     this.badSeeds = seeds.filter(s => find(s.x, s.y || 0, s.z) < 0);
-    const first = seeds.map(s => find(s.x, s.y || 0, s.z)).filter(n => n >= 0); const f = flood([first[0]], links), r = flood([first[0]], rev), map = new Int32Array(N).fill(-1); let c = 0;
-    const soft = links.map(l => l.filter(q => q[2] < LEAP)), sr = Array.from({ length: N }, () => []); for (let n = 0; n < N; n++) for (const l of soft[n]) sr[l[0]].push([n]); const f0 = w.big ? f : flood([first[0]], soft), r0 = w.big ? r : flood([first[0]], sr), roof = []; this.cutSeeds = seeds.filter(s => { const n = find(s.x, s.y || 0, s.z); return n >= 0 && !(f[n] && r[n]); });
+    const first = seeds.map(s => find(s.x, s.y || 0, s.z)).filter(n => n >= 0); const isles = (w.isles || []).map(s => find(s.x, s.y, s.z)).filter(n => n >= 0), over = (from, ...A) => { const L = A.map(a => flood([from], a)); return L[0].map((v, i) => v & L[1][i]); }, f = flood([first[0]], links), r = flood([first[0]], rev), map = new Int32Array(N).fill(-1); let c = 0;
+    const soft = links.map(l => l.filter(q => q[2] < LEAP)), sr = Array.from({ length: N }, () => []); for (let n = 0; n < N; n++) for (const l of soft[n]) sr[l[0]].push([n]); const f0 = w.big ? f : flood([first[0]], soft), r0 = w.big ? r : flood([first[0]], sr), roof = []; for (const q of isles) { const A = over(q, links, rev), S = over(q, soft, sr); for (let n = 0; n < N; n++) { if (A[n]) f[n] = r[n] = 1; if (S[n]) f0[n] = r0[n] = 1; } } this.cutSeeds = seeds.filter(s => { const n = find(s.x, s.y || 0, s.z); return n >= 0 && !(f[n] && r[n]); });
     for (let n = 0; n < N; n++) if (f[n] && r[n]) { map[n] = c++; roof.push(f0[n] && r0[n] ? 0 : 1); } this.roof = Uint8Array.from(roof);
     this.n = c; this.x = new Float32Array(c); this.y = new Float32Array(c); this.z = new Float32Array(c); this.lo = new Int32Array(c + 1); const to = [], co = [], ty = [];
     for (let n = 0; n < N; n++) { const k = map[n]; if (k < 0) continue; this.x[k] = X[n]; this.y[k] = Y[n]; this.z[k] = Z[n]; this.lo[k] = to.length; for (const l of links[n]) if (map[l[0]] >= 0) { to.push(map[l[0]]); co.push(l[1]); ty.push(l[2]); } }
@@ -69,6 +69,16 @@ export class Nav {
     this.shy = 0; // what it is worth to somebody to stay off the roofs
     this.block = new Float32Array(c); // temporary extra cost where a bot got stuck
   }
+  // doors that are shut right now. boxes: [{ x, y, z, hx, hz, h }] on the map. No route goes through them, and everything behind one counts as somewhere else
+  doors(L) {
+    const s = this.shut ||= new Uint8Array(this.n); s.fill(0); for (const d of L) { const i0 = Math.floor((d.x - d.hx - .4 - this.ox) / CELLN), i1 = Math.floor((d.x + d.hx + .4 - this.ox) / CELLN), j0 = Math.floor((d.z - d.hz - .4 - this.oz) / CELLN), j1 = Math.floor((d.z + d.hz + .4 - this.oz) / CELLN); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) continue; for (let n = this.at[j * this.nx + i], e = this.at[j * this.nx + i + 1]; n < e; n++) if (this.y[n] > d.y - .6 && this.y[n] < d.y + d.h && Math.abs(this.x[n] - d.x) < d.hx + .3 && Math.abs(this.z[n] - d.z) < d.hz + .3) s[n] = 1; } }
+    // a jump, a climb or a drop can reach over the places right at a door
+    const X = this.shutE ||= new Uint8Array(this.to.length); X.fill(0); for (const d of L) for (let n = 0; n < this.n; n++) { if (Math.abs(this.x[n] - d.x) > d.hx + 4.5 || Math.abs(this.z[n] - d.z) > d.hz + 4.5 || Math.abs(this.y[n] - d.y) > d.h + 1) continue; for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { if (this.ty[e] === WALK) continue; const t = this.to[e], ax = this.x[n] - d.x, az = this.z[n] - d.z, bx = this.x[t] - d.x, bz = this.z[t] - d.z, thin = d.hx < d.hz, k = thin ? ax * bx < 0 && Math.abs(az + (bz - az) * ax / (ax - bx)) < d.hz + .3 : az * bz < 0 && Math.abs(ax + (bx - ax) * az / (az - bz)) < d.hx + .3; if (k) X[e] = 1; } }
+    const C = this.comp ||= new Int32Array(this.n); C.fill(-1); if (!this.back) { const c = new Int32Array(this.n + 1); for (const t of this.to) c[t + 1]++; for (let i = 0; i < this.n; i++) c[i + 1] += c[i]; const at = c.slice(), b = []; for (let n = 0; n < this.n; n++) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) b[at[this.to[e]]++] = [n, e]; this.back = [c, b]; } const [bl, bt] = this.back; let k = 0;
+    for (let a = 0; a < this.n; a++) { if (C[a] >= 0 || s[a]) continue; const q = [a]; C[a] = k; while (q.length) { const n = q.pop(); for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const t = this.to[e]; if (C[t] < 0 && !s[t] && !X[e]) { C[t] = k; q.push(t); } } for (let e = bl[n]; e < bl[n + 1]; e++) { const t = bt[e][0]; if (C[t] < 0 && !s[t] && !X[bt[e][1]]) { C[t] = k; q.push(t); } } } k++; }
+  }
+  // can somebody at a get to b as the doors are now? Two places on the grid
+  joined(a, b) { return a >= 0 && b >= 0 && (!this.comp || this.comp[a] === this.comp[b] && this.comp[a] >= 0 || this.shut[a] || this.shut[b]); }
   nodeAt(x, y, z) {
     const i = clamp(Math.floor((x - this.ox) / CELLN), 0, this.nx - 1), j = clamp(Math.floor((z - this.oz) / CELLN), 0, this.nz - 1); let best = -1, bd = 1e9;
     for (let r = 0; r < 7; r++) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (let n = this.at[v * this.nx + u], n9 = this.at[v * this.nx + u + 1]; n < n9; n++) { const dy = Math.abs(this.y[n] - y), d = Math.hypot(this.x[n] - x, this.z[n] - z) + dy * (dy > .9 ? 3 : 1); if (d < bd) { bd = d; best = n; } } } if (best >= 0 && bd < (r + 1) * CELLN + .4) break; }
@@ -81,7 +91,7 @@ export class Nav {
   }
   // A* with optional per-tac-node danger and a personal seed that makes each bot favour different routes.
   path(from, to, danger = null, seed = 0, noise = 0, limit = 26000) {
-    if (from < 0 || to < 0) return null; const { G, F, E, S, x, y, z, heap, hk, lo, to: T, co, ty, clr, tac, block } = this; const st = ++this.stamp; let hn = 0;
+    if (from < 0 || to < 0 || !this.joined(from, to)) return null; const shut = this.shut, sh2 = this.shutE, { G, F, E, S, x, y, z, heap, hk, lo, to: T, co, ty, clr, tac, block } = this; const st = ++this.stamp; let hn = 0;
     const push = (n, k) => { let i = hn++; while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= k) break; heap[i] = heap[p]; hk[i] = hk[p]; i = p; } heap[i] = n; hk[i] = k; };
     const pop = () => { const r = heap[0]; const n = heap[--hn], k = hk[hn]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= hn) break; if (c + 1 < hn && hk[c + 1] < hk[c]) c++; if (hk[c] >= k) break; heap[i] = heap[c]; hk[i] = hk[c]; i = c; } heap[i] = n; hk[i] = k; return r; };
     const gx = x[to], gy = y[to], gz = z[to], hw = danger || noise ? 1.35 : 1, H = n => Math.hypot(x[n] - gx, (y[n] - gy) * .7, z[n] - gz) * hw;
@@ -90,7 +100,7 @@ export class Nav {
       const n = pop(); if (n === to) { const out = []; let c = n; while (c >= 0) { out.push(c); c = F[c]; } out.reverse(); return out; }
       if (S[n] === closed) continue; S[n] = closed;
       for (let e = lo[n]; e < lo[n + 1]; e++) {
-        const m = T[e]; if (S[m] === closed) continue; const t = tac[m]; let c = co[e] * (clr[m] === 0 ? 1.7 : clr[m] === 1 ? 1.15 : 1) + block[m]; if (ty[e] > 3) c += this.shy;
+        const m = T[e]; if (S[m] === closed || shut && (shut[m] && m !== to || sh2[e])) continue; const t = tac[m]; let c = co[e] * (clr[m] === 0 ? 1.7 : clr[m] === 1 ? 1.15 : 1) + block[m]; if (ty[e] > 3) c += this.shy;
         if (danger) c += co[e] * danger[t]; if (noise) c += co[e] * noise * (((Math.imul((t >> 2) + 77, 2654435761) ^ Math.imul(seed + 13, 1597334677)) >>> 8 & 1023) / 1023);
         const g = G[n] + c; if (S[m] !== st || g < G[m]) { G[m] = g; F[m] = n; E[m] = ty[e]; S[m] = st; push(m, g + H(m)); }
       }
@@ -103,7 +113,7 @@ export class Nav {
   // Can someone walk straight from here to there without leaving the grid?
   straight(ax, ay, az, bx, by, bz) {
     const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .22); let y = ay;
-    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (let m = this.at[j * this.nx + i], m9 = this.at[j * this.nx + i + 1]; m < m9; m++) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0) return false; y = this.y[ok]; if (this.clr[ok] === 0 && k < n && Math.abs(x - this.x[ok]) + Math.abs(z - this.z[ok]) > .12 && !this.w.free(x, y + STEP + .03, z, .3, 1.2)) return false; }
+    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (let m = this.at[j * this.nx + i], m9 = this.at[j * this.nx + i + 1]; m < m9; m++) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0 || this.shut && this.shut[ok]) return false; y = this.y[ok]; if (this.clr[ok] === 0 && k < n && Math.abs(x - this.x[ok]) + Math.abs(z - this.z[ok]) > .12 && !this.w.free(x, y + STEP + .03, z, .3, 1.2)) return false; }
     return Math.abs(y - by) < .6;
   }
 

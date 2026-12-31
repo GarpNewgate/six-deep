@@ -119,7 +119,7 @@ export class Match {
       if (it) { this.hitItem(it, s); this.ev('trace', s, D, yaw, pitch); return; }
       if (!h) { this.ev('trace', s, 150, yaw, pitch); return; }
       const px = ox + dx * wt, py = oy + dy * wt, pz = oz + dz * wt, mat = wb ? wb.mat : surfaceAt(w, px, 0, pz); this.ev('impact', { x: px, y: py, z: pz, nx, ny, nz, mat }, s); end = D;
-      if (s.hero === 'bobcat' && nx !== undefined) { const b = bounce(this, s, px, py, pz, nx, ny, nz, dx, dy, dz); if (b) { this.ev('rico', s, { x: px, y: py, z: pz, X: b.x + b.dx * b.d, Y: b.y + b.dy * b.d, Z: b.z + b.dz * b.d }); this.damage(b.o, s, lerp(g.dmg[0], g.dmg[1], clamp((D + b.d - g.range[0]) / (g.range[1] - g.range[0]), 0, 1)) * SOFT * .72, 'gun', { part: 'chest', dist: D + b.d, g, bank: true, dx: b.dx, dz: b.dz, x: b.x + b.dx * b.d, y: b.y + b.dy * b.d, z: b.z + b.dz * b.d }); s.st.hits++; break; } }
+      if (s.hero === 'bobcat' && nx !== undefined) { const b = bounce(this, s, px, py, pz, nx, ny, nz, dx, dy, dz); if (b) { this.ev('rico', s, { x: px, y: py, z: pz, X: b.x + b.dx * b.d, Y: b.y + b.dy * b.d, Z: b.z + b.dz * b.d }); if (b.o.bk) { this.hitDog(b.o, s, lerp(g.dmg[0], g.dmg[1], clamp((D + b.d - g.range[0]) / (g.range[1] - g.range[0]), 0, 1)) * SOFT * .72, false, 'chest', [b.x + b.dx * b.d, b.y + b.dy * b.d, b.z + b.dz * b.d]); break; } this.damage(b.o, s, lerp(g.dmg[0], g.dmg[1], clamp((D + b.d - g.range[0]) / (g.range[1] - g.range[0]), 0, 1)) * SOFT * .72, 'gun', { part: 'chest', dist: D + b.d, g, bank: true, dx: b.dx, dz: b.dz, x: b.x + b.dx * b.d, y: b.y + b.dy * b.d, z: b.z + b.dz * b.d }); s.st.hits++; break; } }
       if (!wb) break; const thick = Math.max(.02, wx - wt), loss = thick * (MATS[mat]?.pen ?? 200) / (g.pen * 26); mul *= (1 - loss) * (MATS[mat]?.pen < 30 ? .95 : .62); if (loss >= 1 || mul < .2) break;
       ox = px + dx * (thick + .01); oy = py + dy * (thick + .01); oz = pz + dz * (thick + .01); gone = D + thick + .01; if (gone > 120) break; this.ev('impact', { x: ox, y: oy, z: oz, nx: -nx, ny: -ny, nz: -nz, mat, exit: true }, s);
     }
@@ -135,7 +135,7 @@ export class Match {
   hitDog(o, s, d, quiet, part, at) { if (o.bk) return this.hitBeast(o, s, d, quiet, part, at); o.hp -= d; o.hurtBy = s; if (!quiet) s && this.ev('hit', s, o, 'dog'); if (o.hp <= 0) { if (s) { this.mode.onDown?.(this, s, 'dog'); this.award(s, 100, 'Dog down'); } this.ev('dogdown', o); } }
   // one of the horde. s: who did it, if anybody
   hitBeast(o, s, d, quiet, part = 'chest', at) {
-    if (o.hp <= 0) return; o.hurt(d, part, s); const dead = o.hp <= 0; if ((!quiet || dead) && s) this.ev('hit', s, o, part === 'head' ? 'head' : 'dog', { dead, ...(at ? { x: at[0], y: at[1], z: at[2] } : {}) }); if (!dead) return;
+    if (o.hp <= 0) return; o.hurt(d, part, s); const dead = o.hp <= 0; this.mode.onBeast?.(this, o, s, dead, part, quiet); if ((!quiet || dead) && s) this.ev('hit', s, o, part === 'head' ? 'head' : 'dog', { dead, ...(at ? { x: at[0], y: at[1], z: at[2] } : {}) }); if (!dead) return;
     const l = s ? Math.max(.1, dist2(o.x, o.z, s.x, s.z)) : 1; this.ev('beastdown', { k: o.bk, x: o.x, y: o.y, z: o.z, yaw: o.yaw, seed: o.seed, low: o.low ? 1 : 0, dx: s ? (o.x - s.x) / l : 0, dz: s ? (o.z - s.z) / l : 0, head: part === 'head' ? 1 : 0, n: o.nid }); if (o.K.boss) this.horde.felled(o); else if (s) { this.award(s, o.K.pay + (part === 'head' ? 10 : 0), o.K.name); s.st.beasts = (s.st.beasts || 0) + 1; }
   }
   // somebody who is down can be finished off, so nobody picks them up

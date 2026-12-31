@@ -15,7 +15,7 @@ export function lift(m, v, by) { restore(m, v); v.hp = v.maxHp * .6; v.hurtT = m
 // o.lift: seconds to pick somebody up. o.self: seconds until they stand up alone. o.gone(v): they bled out
 export function downs(m, dt, S, o) {
   for (const v of S) { const D = v.down; if (!D || !v.alive) continue; const g = m.tags.find(g => g.owner === v), s = m.soldiers.find(q => q !== v && q.team === v.team && up(q) && q.in.use && !q.planting && Math.abs(q.y - v.y) < 2.7 && dist2(q.x, q.z, v.x, v.z) < (q.bot ? 2.6 : 2.1) && inReach(m.world, q.x, q.y, q.z, v)); if (g) { g.x = v.x; g.y = v.y; g.z = v.z; }
-    if (s) { s.planting = true; s.reviving = g; D.prog += dt / o.lift; if (g) g.prog = D.prog; if (D.prog >= 1) { s.reviving = null; lift(m, v, s); } continue; } D.prog = Math.max(0, D.prog - dt * .5); if (g) g.prog = D.prog; D.t -= dt;
+    if (s) { s.planting = true; s.reviving = g; D.prog += dt / o.lift * (o.fast?.(s) || 1); if (g) g.prog = D.prog; if (D.prog >= 1) { s.reviving = null; lift(m, v, s); } continue; } D.prog = Math.max(0, D.prog - dt * .5); if (g) g.prog = D.prog; D.t -= dt;
     if (D.self) { if (m.time - D.st > o.self) { v.self = 0; lift(m, v, null); } } else if (D.t <= 0) o.gone(v); }
   for (const s of m.soldiers) if (!s.planting) s.reviving = null;
 }

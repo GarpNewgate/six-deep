@@ -80,8 +80,10 @@ export function cut(m, s, n, dx = 0, dz = 0) { const l = Math.hypot(dx, dz), f =
 function reap(m, s, n) {
   const q = s.cq, own = s.tp && q?.k === 'slash', fx = own ? q.x : -Math.sin(s.yaw), fz = own ? q.z : -Math.cos(s.yaw), R = n === 3 ? 2.9 : 2.6, cos = n === 3 ? .4 : .1; m.noise(s, 8, 'step'); let got = false;
   for (const o of m.soldiers) { if (!up(o) || o.team === s.team || Math.abs(o.y - s.y) > 1.7) continue; const x = o.x - s.x, z = o.z - s.z, d = Math.hypot(x, z) || .01; if (d > R || d > .5 && (x * fx + z * fz) / d < cos || !m.world.clear(s.x, s.eyeY - .2, s.z, o.x, o.y + o.eye * .7, o.z, BULLET)) continue; if (guarded(s, o) || o.bot?.parry?.(s)) { m.ev('clang', { x: o.x - x / d * .3, y: o.y + 1.1, z: o.z - z / d * .3, v: o }, s); continue; } got = true; m.damage(o, s, (n === 3 ? 170 : 105) * (o.foe ? 1 : .6), 'katana', { dx: fx, dz: fz, x: o.x, y: o.y + o.eye * .7, z: o.z }); if (up(o) && !solid(o) && o.foe) { free(m, o); begin(m, o, 'stun', s, { d: .55, x: x / d, z: z / d }); } }
-  for (const o of m.dogs) if (o.alive && o.team !== s.team && dist2(o.x, o.z, s.x, s.z) < R && Math.abs(o.y - s.y) < 1.7) { m.hitDog(o, s, 150); got = true; } if (got) open(m, s);
+  for (const o of m.dogs) if (o.alive && o.team !== s.team && dist2(o.x, o.z, s.x, s.z) < R && Math.abs(o.y - s.y) < 1.7) { m.hitDog(o, s, 150 * rough(m, s)); got = true; } if (got) open(m, s);
 }
+// round after round they take more, so what a hero does by himself has to keep up. A blade that went through the press cuts deeper still
+export const rough = (m, s) => (m.dead ? 1 + Math.max(0, m.dead.round - 1) * .22 : 1) * (s.gun?.up ? 2 : 1);
 export function open(m, s) { s.chT = m.time + WINDOW * (s.perks.has('endurance') ? 1.4 : 1); }
 
 // everything that is going on, once per step, on the machine that decides
