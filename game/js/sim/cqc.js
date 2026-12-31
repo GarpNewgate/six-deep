@@ -1,19 +1,19 @@
 // Close combat for whoever plays that way: strikes that chain, grabs, holds, throws and wall slams.
 // Two people are always in it together: each one's `cq` says what they are doing, since when, and with whom. The host decides, guests ask and are shown.
-import { clamp, damp, dist2, wrap } from './util.js'; import { STEP, BULLET } from './world.js'; import { EYE, HEIGHT, RADIUS } from './soldier.js'; import { fly, hop } from './leap.js'; import { ARM, arm, arming, yanked, brainy } from './heroes.js';
-export const KINDS = ['hit', 'reach', 'hold', 'throw', 'take', 'finish', 'stun', 'held', 'thrown', 'floor', 'rise', 'slash', 'leap', 'lunge', 'cast', 'feed', 'spin', 'flip', 'roll', 'hop', 'log', 'arm', 'yank'], ASKS = ['arm', 'roll', 'flip', 'tap', 'slash', 'grab', 'choke', 'throw', 'take', 'go', 'hop', 'log', 'slit', 'ground', 'talk'];
+import { clamp, damp, dist2, wrap } from './util.js'; import { STEP, BULLET } from './world.js'; import { EYE, HEIGHT, RADIUS } from './soldier.js'; import { fly, hop } from './leap.js'; import { ARM, arm, arming, yanked, brainy } from './heroes.js'; import { covers, catches, frisked, knock, near, surrender } from './cover.js';
+export const KINDS = ['hit', 'reach', 'hold', 'throw', 'take', 'finish', 'stun', 'held', 'thrown', 'floor', 'rise', 'slash', 'leap', 'lunge', 'cast', 'feed', 'spin', 'flip', 'roll', 'hop', 'log', 'arm', 'yank', 'hands', 'frisk'], ASKS = ['arm', 'roll', 'flip', 'tap', 'slash', 'grab', 'choke', 'throw', 'take', 'go', 'hop', 'log', 'slit', 'ground', 'talk', 'frisk'];
 // what the hold is doing, added up: squeezing, cutting, down on one knee with them
 export const SQUEEZE = 1, CUT = 2, LOW = 4, TALK = 8;
-export const LEN = { hit: .44, reach: .24, throw: .62, take: .55, finish: .58, rise: .65, slash: .34, spin: .46, flip: .7, roll: .62, hop: .42, log: .55 }, GAP = .46, REACH = 2.15, CHOKE = 1.25, WINDOW = 1.5;
+export const LEN = { hit: .44, reach: .24, throw: .62, take: .55, finish: .58, rise: .65, slash: .34, spin: .46, flip: .7, roll: .62, hop: .42, log: .55, frisk: 1.3 }, GAP = .46, REACH = 2.15, CHOKE = 1.25, WINDOW = 1.5;
 export const up = s => s.alive && !s.down;
-const VICTIM = new Set(['stun', 'held', 'thrown', 'floor', 'rise', 'yank']); export const facing = (s, x, z) => { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1; return (-Math.sin(s.face) * dx - Math.cos(s.face) * dz) / d; };
+const VICTIM = new Set(['stun', 'held', 'thrown', 'floor', 'rise', 'yank', 'hands']); export const facing = (s, x, z) => { const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz) || 1; return (-Math.sin(s.face) * dx - Math.cos(s.face) * dz) / d; };
 // Not aiming, not fighting: the body is its own master. It turns into the run, and where the eyes look is no business of the legs
-export const loose = s => !!s.tp && !s.cq && s.ads < .3 && !s.in.ads && !s.down && s.stance < 2 && !(s.slideT > 0) && !s.throwing && !s.mount && !s.planting && !(s.meleeT > 0) && s.match.time - s.lastShotT > .3;
+export const loose = s => !!s.tp && !s.cq && s.ads < .3 && !s.in.ads && !s.down && !s.wall && !(s.slideT > 0) && !s.throwing && !s.mount && !s.planting && !(s.meleeT > 0) && s.match.time - s.lastShotT > .3;
 // where the body points while it is not running freely. A loose one that is run by this machine has already been turned by its own steps
 export function heading(s, dt) {
   if (!s.tp) { s.head = undefined; return; } if (s.head === undefined) s.head = s.yaw; const q = s.cq, o = q?.o; let to = s.yaw, k = 17;
   if (loose(s)) { if (s.mine) return; const v = Math.hypot(s.vx, s.vz); if (v < .6) return; to = Math.atan2(-s.vx, -s.vz); k = 12; }
-  else if (q) { if (VICTIM.has(q.k)) k = 99; else if (q.k === 'slash' || q.k === 'throw' || q.k === 'lunge' || q.k === 'roll' || q.k === 'arm') { if (!q.x && !q.z) return; to = Math.atan2(-q.x, -q.z); k = 26; } else if (q.k === 'hold') k = 7; else if (o && o !== s) { to = Math.atan2(s.x - o.x, s.z - o.z); k = 20; } else return; }
+  else if (s.wall && !q && s.ads < .3 && !s.in.ads && !s.throwing) { to = Math.atan2(-s.wall.nx, -s.wall.nz); k = 11; } else if (q) { if (VICTIM.has(q.k)) k = 99; else if (q.k === 'slash' || q.k === 'throw' || q.k === 'lunge' || q.k === 'roll' || q.k === 'arm') { if (!q.x && !q.z) return; to = Math.atan2(-q.x, -q.z); k = 26; } else if (q.k === 'hold') k = 7; else if (o && o !== s) { to = Math.atan2(s.x - o.x, s.z - o.z); k = 20; } else return; }
   s.head = wrap(s.head + wrap(to - s.head) * (1 - Math.exp(-k * dt)));
 }
 export const helpless = s => !!s.cq && VICTIM.has(s.cq.k), busy = s => !!s.cq && s.cq.k !== 'hold', holding = s => s.cq?.k === 'hold' ? s.cq.o : null;
@@ -25,7 +25,7 @@ export function target(m, s, dx = 0, dz = 0, R = REACH) {
   const l = Math.hypot(dx, dz); if (l > .3) { dx /= l; dz /= l; } else { dx = -Math.sin(s.face); dz = -Math.cos(s.face); } let b = null, bv = 1e9;
   for (const o of m.soldiers) { if (!up(o) || o.team === s.team || o === s || Math.abs(o.y - s.y) > 1.2 || o.cq && (o.cq.k === 'held' || o.cq.k === 'thrown')) continue; const x = o.x - s.x, z = o.z - s.z, d = Math.hypot(x, z); if (d > R) continue; const c = d < .3 ? 1 : (x * dx + z * dz) / d; if (c < .35) continue; const w = m.world, h = o.cq?.k === 'floor' ? .3 : o.eye * .7; if (!w.clear(s.x, s.eyeY, s.z, o.x, o.y + h, o.z, BULLET) && !w.clear(s.x, s.y + .6, s.z, o.x, o.y + .5, o.z, BULLET)) continue; const v = d + (1 - c) * 1.6 + (o.cq?.o === s ? -.8 : 0) + (o.cq?.k === 'floor' ? .5 : 0); if (v < bv) { bv = v; b = o; } } return b;
 }
-export function begin(m, s, k, o, ex = {}) { if (s.throwing) { if (s.throwing.kind === 'frag' && s.throwing.cook > .1) m.items.push(m.mkItem(s, 'frag', s.x, s.y + 1, s.z, 0, 1, 0, 3.5 - s.throwing.cook)); s.throwing = null; } s.cq = { k, o, st: m.time, d: LEN[k] ?? 1, x: 0, z: 0, n: 0, c: 0, b: 0, w: 0, on: 0, ...ex }; s.meleeT = 0; s.lunge = null; s.reloadT = s.burstLeft = 0; s.sprinting = false; s.slideT = 0; s.planting = false; if (s.mount) s.mount = null; s.back = null; m.ev('cq', s, k, o, s.cq.n); return s.cq; }
+export function begin(m, s, k, o, ex = {}) { if (s.throwing) { if (s.throwing.kind === 'frag' && s.throwing.cook > .1) m.items.push(m.mkItem(s, 'frag', s.x, s.y + 1, s.z, 0, 1, 0, 3.5 - s.throwing.cook)); s.throwing = null; } s.cq = { k, o, st: m.time, d: LEN[k] ?? 1, x: 0, z: 0, n: 0, c: 0, b: 0, w: 0, on: 0, ...ex }; s.meleeT = 0; s.lunge = null; s.reloadT = s.burstLeft = 0; s.sprinting = false; s.slideT = 0; s.planting = false; if (s.mount) s.mount = null; s.back = s.wall = null; m.ev('cq', s, k, o, s.cq.n); return s.cq; }
 // out of it, with the other one let go as well
 export function free(m, s) { const q = s.cq; if (!q) return; s.cq = null; const o = q.o; if (o?.cq && o.cq.o === s && (q.k === 'hold' && o.cq.k === 'held' || q.k === 'held' && o.cq.k === 'hold')) { o.cq = null; if (o.stance === 2) o.in.want = 0; if (q.k === 'hold' && o.alive) begin(m, o, 'stun', s, { d: .5 }); } }
 const hurt = (m, v, a, d, dx, dz, how) => m.damage(v, a, d, 'cqc', { dx, dz, x: v.x, y: v.y + 1.1, z: v.z, how });
@@ -53,6 +53,7 @@ export function act(m, s, k, dx = 0, dz = 0) {
     if (k === 'throw') { if (Math.hypot(dx, dz) < .3) { dx = -Math.sin(s.face); dz = -Math.cos(s.face); } toss(m, s, v, dx, dz); return true; }
     if (k === 'take') { if (v.g.shield || v.g.hands || v.g.blade || v.lost || s.seat !== undefined && !m.mode.drop) return false; begin(m, s, 'take', v); begin(m, v, 'stun', s, { d: 2.2 }); return true; }
     if (k === 'go') { const low = q.on & LOW; free(m, s); if (low && up(v)) begin(m, v, 'floor', s, { d: v.foe ? 1.6 : .7, x: -Math.sin(s.face), z: -Math.cos(s.face), n: 2 }); return true; } return false; }
+  if (k === 'frisk') { const v = near(m, s); if (q || !v || v.cq.n) return false; begin(m, s, 'frisk', v); v.cq.o = s; v.cq.t1 = now; return true; }
   if (k === 'throw' || k === 'choke' || k === 'take' || k === 'go' || k === 'slit' || k === 'ground') return false; if (k === 'tap' && q?.k === 'reach') { const v = q.o; s.cq = null; if (up(v)) strike(m, s, v, 1); return true; }
   if (k === 'roll' || k === 'hop' || k === 'log') { const l = Math.hypot(dx, dz); if (q || s.ninja || l < .3 || k === 'log' && s.stance !== 2) return false; const a = Math.sin(s.yaw), c = Math.cos(s.yaw); begin(m, s, k, s, { x: (-a * dz + c * dx) / l, z: (-c * dz - a * dx) / l, n: k === 'log' && dx < 0 ? 1 : 0, hit: new Set() }); return true; }
   if (k === 'flip') { if (q || !s.ninja) return false; begin(m, s, 'flip', s, { x: Math.sin(s.yaw), z: Math.cos(s.yaw) }); return true; }
@@ -60,12 +61,12 @@ export function act(m, s, k, dx = 0, dz = 0) {
   if (k === 'slash' && q) { if (q.k !== 'slash' || t < .12) return false; q.next = [9, 9]; q.nd = [dx, dz]; return true; }
   if (q) { if (k === 'tap' && (q.k === 'hit' && t > .1 || q.k === 'throw' && t > .25 || q.k === 'finish' && t > .25)) { q.next = [dx, dz]; return true; } return false; }
   if (k === 'slash') { if (s.g.sword) cut(m, s, 1, dx, dz); return true; }
-  const c = next(m, s, dx, dz), v = near1(m, s) || c || target(m, s, dx, dz); if (!v) { if (k === 'tap') s.ninja ? spin(m, s, 1) : s.runs && swing(m, s, 1); return !!s.cq; } const x = v.x - s.x, z = v.z - s.z;
+  const c = next(m, s, dx, dz), v = near1(m, s) || c || target(m, s, dx, dz); if (!v) { if (k === 'tap' && s.wall && !s.wall.out) return knock(m, s); if (k === 'tap') s.ninja ? spin(m, s, 1) : s.runs && swing(m, s, 1); return !!s.cq; } const x = v.x - s.x, z = v.z - s.z;
   if (v.cq?.o === s && (v.cq.k === 'hit' && !v.cq.done || v.cq.k === 'reach') && !solid(v)) { toss(m, s, v, x, z); medal(m, s, 'Counter', 50); return true; }
   if (v.cq?.k === 'feed') { begin(m, s, 'finish', v); return true; }
   if (v.cq?.k === 'floor') { if (k === 'grab') return false; begin(m, s, 'finish', v); return true; }
   const dash = s.sprinting || s.ninja && s.tp && s.moving > 6.4 && Math.hypot(dx, dz) > .3; if (s.ninja && k === 'tap' && !c && !dash) { spin(m, s, 1); return true; }
-  if (k === 'grab') { if (solid(v) || guarded(s, v) || v.cq && v.cq.k !== 'stun') { strike(m, s, v, 1); return true; } begin(m, s, 'reach', v, { d: LEN.reach * (s.perks.has('quickdraw') ? .6 : 1) }); return true; }
+  if (k === 'grab') { if (solid(v) || guarded(s, v) || v.cq && v.cq.k !== 'stun' && v.cq.k !== 'hands') { strike(m, s, v, 1); return true; } begin(m, s, 'reach', v, { d: LEN.reach * (s.perks.has('quickdraw') ? .6 : 1) }); return true; }
   if (!solid(v) && !guarded(s, v) && (c || dash || s.slideT > 0 || s.runs && k === 'tap' && Math.hypot(dx, dz) > .3) && s.seat !== false) { if (Math.hypot(dx, dz) < .3 || c) { dx = x; dz = z; } if (c) { s.chN = (s.chN || 0) + 1; medal(m, s, s.chN > 1 ? `Chain of ${s.chN + 1}` : 'Chain', 25 * s.chN); const g = Math.hypot(x, z) || 1, r = Math.max(0, g - .8); if (m.world.free(s.x + x / g * r, s.y + .3, s.z + z / g * r, .25, 1) && !s.net) { s.x += x / g * r; s.z += z / g * r; } } toss(m, s, v, dx, dz); return true; }
   strike(m, s, v, 1); return true;
 }
@@ -88,7 +89,7 @@ export function open(m, s) { s.chT = m.time + WINDOW * (s.perks.has('endurance')
 
 // everything that is going on, once per step, on the machine that decides
 export function run(m, dt) {
-  const now = m.time; for (const s of m.soldiers) { const q = s.cq; if (!q) { if (s.chN && !(s.chT > now)) s.chN = 0; continue; } if (!s.alive || s.down) { free(m, s); continue; } const t = now - q.st, o = q.o;
+  covers(m, dt); const now = m.time; for (const s of m.soldiers) { const q = s.cq; if (!q) { if (s.chN && !(s.chT > now)) s.chN = 0; continue; } if (!s.alive || s.down) { free(m, s); continue; } const t = now - q.st, o = q.o;
     switch (q.k) {
       case 'spin': if (!q.done && t > .16) { q.done = true; whirl(m, s, q.n); } if (t >= q.d) { s.cq = null; if (q.next) spin(m, s, q.n % 3 + 1); } break;
       case 'roll': for (const e of m.soldiers) if (t > .1 && t < .5 && q.hit && !q.hit.has(e) && up(e) && e.team !== s.team && !solid(e) && !guarded(s, e) && !(e.cq && e.cq.k !== 'stun') && Math.abs(e.y - s.y) < .8 && dist2(e.x, e.z, s.x + q.x * .3, s.z + q.z * .3) < .75) { q.hit.add(e); m.ev('cqhit', s, e, 3); hurt(m, e, s, 25 * soft(e), q.x, q.z, 'roll'); if (up(e)) { free(m, e); e.yaw = Math.atan2(-q.x, -q.z); begin(m, e, 'floor', s, { d: e.foe ? 2 : .7, x: q.x, z: q.z, n: 2 }); } } if (t >= q.d) s.cq = null; break;
@@ -97,7 +98,7 @@ export function run(m, dt) {
         if (!q.done && t > .15) { q.done = true; const d = dist2(o.x, o.z, s.x, s.z); if (!up(o) || d > 2.1 || o.cq?.k === 'thrown' || o.cq?.k === 'held') break; const x = (o.x - s.x) / (d || 1), z = (o.z - s.z) / (d || 1); if (guarded(s, o) || o.bot?.parry?.(s)) { m.ev('clang', { x: o.x - x * .3, y: o.y + 1.1, z: o.z - z * .3, v: o }, s); break; }
           const big = s.big && !solid(o); m.ev('cqhit', s, o, q.n); m.noise(s, 7, 'step'); hurt(m, o, s, (s.foe ? 78 : [40, 45, 70][q.n - 1] * (solid(o) ? 1.8 : 1)) * soft(o) * strong(s), x, z, 'hit'); if (!up(o)) { open(m, s); break; } if (solid(o)) break; if (q.n === 3 || big) { const k = s.cq; toss(m, s, o, x, z, true); s.cq = k; } else if (o.foe) { free(m, o); begin(m, o, 'stun', s, { d: .85, x, z }); } }
         if (t >= q.d) { const nx = q.next; s.cq = null; if (nx && q.n < 3) { const v = up(o) && dist2(o.x, o.z, s.x, s.z) < 2.3 && o.cq?.k !== 'floor' && Math.hypot(...nx) < .3 ? o : target(m, s, ...nx, 2.5); if (v) { if (v.cq?.k === 'floor') begin(m, s, 'finish', v); else strike(m, s, v, q.n + 1); } } else if (nx) act(m, s, 'tap', ...nx); } break;
-      case 'reach': if (t >= q.d) { s.cq = null; if (up(o) && dist2(o.x, o.z, s.x, s.z) < 1.9 && Math.abs(o.y - s.y) < 1 && !(o.cq && o.cq.k !== 'stun')) { free(m, o); begin(m, s, 'hold', o, { d: 99 }); begin(m, o, 'held', s, { d: 99 }); o.stance = 0; o.in.want = 0; if (o.foe) m.ev('yell', o, 'hit'); } } break;
+      case 'reach': if (t >= q.d) { s.cq = null; if (up(o) && dist2(o.x, o.z, s.x, s.z) < 1.9 && Math.abs(o.y - s.y) < 1 && !(o.cq && o.cq.k !== 'stun' && o.cq.k !== 'hands')) { free(m, o); begin(m, s, 'hold', o, { d: 99 }); begin(m, o, 'held', s, { d: 99 }); o.stance = 0; o.in.want = 0; if (o.foe) m.ev('yell', o, 'hit'); } } break;
       case 'hop': if (t >= q.d) s.cq = null; break; case 'log': if (t >= q.d) { s.cq = null; s.stance = 2; s.in.want = 2; } break;
       case 'hold': { if (!up(o) || o.cq?.k !== 'held' || o.cq.o !== s) { s.cq = null; break; } if (Math.abs(o.y - s.y) > .9 || !s.grounded && s.airT > .4) { free(m, s); break; }
         if (q.on & TALK) { q.c = Math.min(1, q.c + dt / 1.15); if (q.c >= 1) { q.on &= ~TALK; q.c = 0; spill(m, s, o); } } else if (q.on & (SQUEEZE | CUT)) { const cut = q.on & CUT; q.c = Math.min(1, q.c + dt / (s.ninja ? .45 : cut ? .7 : q.on & LOW ? .8 : CHOKE)); if (q.c >= 1) { s.cq = null; o.cq = null; hurt(m, o, s, 9999, -Math.sin(s.face) * .2, -Math.cos(s.face) * .2, s.ninja || cut ? 'throat' : 'choke'); if (cut) m.noise(s, 9, 'step'); open(m, s); break; } } else q.c = Math.max(0, q.c - dt * .5);
@@ -110,6 +111,7 @@ export function run(m, dt) {
       case 'thrown': for (const e of m.soldiers) if (q.hit && !q.hit.has(e) && e !== o && up(e) && e.team === s.team && !solid(e) && Math.abs(e.y - s.y) < 1 && !(e.cq && e.cq.k !== 'stun') && Math.min(dist2(e.x, e.z, s.x, s.z), dist2(e.x, e.z, s.x + q.x * .8, s.z + q.z * .8)) < .8) { q.hit.add(e); m.ev('cqhit', o, e, 3); hurt(m, e, o, 55 * soft(e), q.x, q.z, 'bowl'); if (up(e)) { free(m, e); e.yaw = Math.atan2(-q.x, -q.z); begin(m, e, 'floor', o, { d: e.foe ? 2.6 : .8, x: q.x, z: q.z, n: 2 }); medal(m, o, 'Bowled over', 25); } }
         if (t >= q.d) { const slam = q.n === 1; m.ev('cqland', s, o, slam ? 1 : 0); m.noise(s, 12, 'land'); hurt(m, s, o, (slam ? 125 : q.n === 2 ? 30 : 85) * soft(s) * strong(o), q.x, q.z, slam ? 'slam' : 'throw'); if (up(s)) begin(m, s, 'floor', o, { d: s.foe ? slam ? 4.2 : 3.2 : .7, x: q.x, z: q.z, n: q.n }); if (slam) medal(m, o, 'Wall slam', 25); open(m, o); } break;
       case 'floor': if (t >= q.d) { if (q.n !== 1) s.yaw = wrap(s.yaw + Math.PI); begin(m, s, 'rise', o, { x: q.x, z: q.z, n: q.n, d: LEN.rise * (s.foe ? 1.2 : .8) }); } break;
+      case 'hands': surrender(m, s, q); break; case 'frisk': if (o.cq?.k === 'hands') o.cq.t1 = now; else { s.cq = null; break; } if (t >= q.d) { s.cq = null; frisked(m, s, o); } break;
       case 'arm': arming(m, s, q, t); break; case 'yank': yanked(m, s, q, t); break;
       case 'flip': if (t >= q.d) { s.cq = null; if (q.next && s.ninja) spin(m, s, 1); } break;
       default: if (t >= q.d) s.cq = null;
@@ -142,6 +144,7 @@ export function controls(s, locked, dt) {
     else { w.h = false; w.f = 0; if (s.chk) { s.chk = false; act(m, s, 'choke', 0); } if (q.on & TALK) { w.r = 0; return; } if (aim) w.r = 0; else if ((w.r += dt) > (low ? 1.5 : .42)) { w.r = -.6; act(m, s, 'go'); } } return;
   } s.chk = false; if (s.cqW) s.cqW = null;
   if (q) { i.melee = false; if (down) { if (q.k === 'reach' && m.time - q.st > .08) s.tkT = m.time + .5; else act(m, s, 'tap', ...dir()); } s.mP = 0; return; }
+  if (s.runs && !s.bot && (i.reload || i.use) && !s.frT) { const v = near(m, s); if (v && !v.cq.n && facing(s, v.x, v.z) > -.2 && act(m, s, 'frisk')) { i.reload = false; s.frT = 1; return; } } if (!i.reload && !i.use) s.frT = 0;
   if (down && s.meleeT <= 0 && !s.throwing) { const D = dir(), c = next(m, s, ...D), t = near1(m, s) || c || target(m, s, ...D); if (!t && s.ninja) { i.melee = false; s.mT = true; act(m, s, 'tap'); } else if (t && s.cqc) { i.melee = false; s.mT = true; if (c || s.sprinting || s.slideT > 0) { act(m, s, 'tap', ...D); s.mP = 0; } else { s.mP = .0001; s.mD = D; } } else if (s.runs && !s.bot && !(s.ads > .5) && !other(m, s)) { i.melee = false; s.mT = true; s.mP = .0001; s.mD = D; } }
   else if (s.mP > 0) { i.melee = false; if (mel) { s.mP += dt; if (s.mP > .17) { s.mP = 0; act(m, s, 'grab', ...dir()) || act(m, s, 'tap', ...dir()); } } else { const D = dir(); s.mP = 0; act(m, s, 'tap', ...(D[0] || D[1] ? D : s.mD || D)); } }
 }
@@ -176,6 +179,7 @@ export function brain(b, dt) {
   if (s.g.sword && blade(b, dt)) return true; if (s.hero && s.hero !== 'blade' && brainy(b, dt, hop)) return true;
   if ((s.seat || !m.mode.coop && m.boss?.team !== s.team) && m.boss?.cq?.k === 'feed' && end(b, dt)) return true;
   if (s.runs && now - s.hurtT < .25 && now > (b.rollT || 0) && s.grounded && !s.reviving && !s.planting && !s.throwing) { b.rollT = now + r.range(3, 8); if (r.chance(.25 + k * .5)) { const a = r.chance(.5) ? 1 : -1; const o = s.ads > .5 && m.meleeTarget(s); if (act(m, s, o ? 'hop' : 'roll', o ? 0 : a, o ? -1 : r.range(-.2, .7))) { still(); return true; } } }
+  if (s.cqc && !s.reviving && !s.planting && !s.throwing && !s.mantle && s.grounded && b.moveDir && catches(b, dt)) return true;
   if (now < (b.cqN || 0) || s.reviving || s.planting || s.throwing || s.mantle || !s.grounded || s.ride) return false; const t = target(m, s); if (!t && s.cqc && b.moveDir) return dash(b, dt); if (!t || !(s.cqc || s.foe && t.cqc)) return false; const mine = t.cq?.o === s && (t.cq.k === 'hit' || t.cq.k === 'reach'); b.cqN = now + (mine ? .3 : r.range(.15, .4));
   if (s.foe) { if (s.g.shield && !s.big) return false; const big = s.big; if (!big && !t.cq && !solid(t) && s.kind && s.maxHp >= 180 && now > (m.grabT || 0) && r.chance(.25)) { m.grabT = now + 14; still(); act(m, s, 'grab', t.x - s.x, t.z - s.z); return true; } if (r.chance(big ? .5 : .3) && now - (s.sw || -9) > (big ? 1.6 : 1.3)) { still(); act(m, s, 'tap', t.x - s.x, t.z - s.z); return true; } return false; }
   if (mine ? !r.chance(.25 + k * .55) : !r.chance(solid(t) ? .06 : .4 + k * .4)) return false; still(); { const tap = t.cq?.k === 'floor' || solid(t) || r.chance(.45), hit = tap && r.chance(.6); act(m, s, tap ? 'tap' : 'grab', hit ? 0 : t.x - s.x, hit ? 0 : t.z - s.z); } return !!s.cq;
