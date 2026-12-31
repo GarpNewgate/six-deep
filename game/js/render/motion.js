@@ -32,6 +32,13 @@ export const READY = row({ hy: .915, hz: .02, hp: 6, cp: 7, lz: .2, lo: 4, rx: .
 // the block: blade upright across the front, both hands on the grip, knees soft
 export const BLOCK = row({ hy: .885, hz: -.02, hp: 5, hw: -14, cp: 6, cw: -12, np: 4, nw: 6, lx: -.13, lz: .24, lo: 6, rx: .15, rz: -.22, ro: 32, bx: -.13, by: -.2, bz: .40, sx: -.34, sy: .92, sz: .3, ax: .255, ay: -.3, az: .39, er: .75, el: .55 });
 // the back flat against a wall, on both feet and low
+// standing about, nobody around to shoot at: the weight on one leg, the other foot a little out. gun: how it is carried, one: the left hand has nothing to do with it
+export const REST = {
+  across: { at: [.09, .345, .168, -.745, .41, -.784], row: row({ hx: -.035, hy: .945, hp: 1, hw: 5, hr: -3, cp: 2, cw: -3, cr: 3, lx: -.115, lz: -.01, lo: 10, rx: .17, rz: .09, ro: 24, el: .35, er: .4 }) },
+  ease: { at: [-.016, .284, .083, -.899, .067, -.244], row: row({ hx: .035, hy: .945, hp: 1, hw: -4, hr: 3, cp: 3, cw: 5, cr: -2.5, lx: -.18, lz: .08, lo: 22, rx: .115, rz: -.01, ro: 12, el: .35, er: .4 }) },
+  up: { gun: 'up', row: row({ hx: -.03, hy: .945, hp: 1, hw: -6, hr: -2.5, cp: 1, cw: 4, cr: 2, lx: -.12, lz: .02, lo: 12, rx: .165, rz: -.05, ro: 26, el: .5, er: .5 }) },
+  shoulder: { gun: 'shoulder', one: true, row: row({ hx: .04, hy: .945, hp: 0, hw: 6, hr: 3.5, cp: 0, cw: -4, cr: -3, lx: -.185, lz: .1, lo: 24, rx: .11, rz: -.01, ro: 12, ax: -.1, ay: -.42, az: .07, el: 1.1, er: .3 }) },
+  hip: { gun: 'hip', one: true, row: row({ hx: -.04, hy: .945, hp: 0, hw: -5, hr: -3.5, cp: 1, cw: 4, cr: 3, lx: -.11, lz: -.01, lo: 12, rx: .19, rz: .08, ro: 26, ax: -.06, ay: -.5, az: .05, el: .3, er: .8 }) } };
 export const BACK = row({ hy: .935, hz: -.2, hp: -2, cp: -3, np: 4, lx: -.13, lz: .02, lo: 12, rx: .14, rz: .06, ro: 14, ax: -.13, ay: -.5, az: -.02, bx: .13, by: -.5, bz: -.02, el: .5, er: .5 }), BACKLOW = row({ hy: .5, hz: -.19, hp: -2, cp: 3, np: 0, lx: -.17, lz: .2, lo: 14, rx: .18, rz: .14, ro: 16, ax: -.12, ay: -.4, az: .16, bx: .12, by: -.4, bz: .16, el: .6, er: .6 });
 // flat on the ground, on the elbows. crawl(): one knee drawn up out to the side and the other elbow ahead, then the other way round
 export const PRONE = row({ hy: .17, hz: -.54, hp: 86, cp: 72, np: 0, lx: -.17, ly: .08, lz: -1.36, lt: -98, lo: 24, rx: .17, ry: .08, rz: -1.36, rt: -98, ro: 24, ax: -.03, ay: .16, az: .2, bx: .03, by: .16, bz: .2, el: 1.2, er: 1.2 });

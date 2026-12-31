@@ -1,6 +1,9 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.14.0';
+export const VERSION = '1.14.1';
 export const NOTES = [
+  { v: '1.14.1', title: 'At Ease', date: 'December 2026', items: [
+    ['Main menu', 'Your squad stands about like people now, each in their own way: gun across the chest, on the shoulder, on the hip or muzzle up. They breathe, shift their weight and look around, and nobody hides behind the menu anymore.']
+  ] },
   { v: '1.14.0', title: 'Back to the Wall', date: 'December 2026', items: [
     ['Walls', 'Close combat: walk up to a wall and press jump to put your back against it. Slide along it, look around its end, and aim to step out and shoot. Let go of aim and you are back behind it. Low cover works too: aim to rise over it, jump to climb it. Strike the wall to knock, and somebody may come to look.'],
     ['Hands up', 'Aim at somebody up close who has not noticed you and the hands go up. Keep your aim on them and walk up to pat them down: ammo, a grenade, and what they know about the others. Look away too long and they reach for their gun.'],
