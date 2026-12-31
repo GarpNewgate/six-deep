@@ -107,6 +107,7 @@ input{background:#0c1012;border:.15rem solid var(--gold);color:var(--ink);font:7
 .tabs{display:flex;align-items:center;gap:.35rem;margin-bottom:.8rem;font:700 1.35rem/1 "Saira Condensed"}.tabs>span:not(.key){padding:.5rem .8rem;color:var(--dim)}.tabs>span.cur{background:#29434f;color:var(--ink);border-radius:.2rem}
 .it .t.buy{color:var(--gold);font-size:1.4rem}.it .t.poor{color:var(--foe);font-size:1.4rem}.f.on .t.buy,.f.on .t.poor{color:#15181a}
 .arms{display:flex;gap:.5rem;margin:.3rem 0;font:700 1.4rem/1 "Saira Condensed"}.arms span{padding:.35rem .7rem;background:#232c31;border-radius:.2rem;color:var(--dim)}.arms .cur{background:#29434f;color:var(--ink)}
+.tight .opt{padding-top:.15rem;padding-bottom:.15rem;min-height:2.6rem}.tight .role{padding-top:.5rem;padding-bottom:.6rem}.tight .role .gd{margin-top:.2rem}
 .role h2{font-size:1.9rem;font-weight:700;margin-bottom:.2rem}.role .gd{display:grid;grid-template-columns:9.5rem 1fr;gap:.6rem;margin-top:.45rem;font-size:1.2rem}
 .deploy .cols{display:grid;grid-template-columns:29rem minmax(0,1fr);gap:1.8rem;flex:1;min-height:0;align-items:start}.deploy .wait{margin-left:auto;font:800 2.4rem/1 "Saira Condensed";color:var(--gold)}
 .deploy .lo{min-height:5rem}.deploy .lo img{width:7.4rem;height:3.6rem;object-fit:contain}.deploy .lo small{display:block;font-size:1.05rem;font-weight:500;opacity:.65;white-space:normal;line-height:1.15}.deploy .lo .v{min-width:7.6rem}

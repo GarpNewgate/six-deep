@@ -118,6 +118,22 @@ seed('veil'); d = .8; t = T(d); sfx('veil', bp(nz(d), 1400, 7800) * np.sin(np.pi
 seed('hum'); d = 1.5; t = T(d); e = np.minimum(1, t * 6) * np.minimum(1, (d - t) * 2.2); sfx('hum', (sum(np.sin(2 * np.pi * f * t + 1.6 * np.sin(2 * np.pi * 5.5 * t)) for f in (98, 147.5, 233)) * .3 + bp(nz(d), 500, 1900) * (.4 + .6 * np.sin(2 * np.pi * 11 * t) ** 2) * .35) * e, .6, 64)
 seed('thunder'); d = 1.9; sfx('thunder', np.tanh(mix((0, hp(nz(.12), 1800) * ex(.12, .02) * 1.6), (0, hp(nz(.7) * (R.random(int(.7 * SR)) > .8), 1500) * ex(.7, .12) * 1.1), (.01, sweep(.7, 170, 38, .2, .06) * 1.3), (.05, bp(nz(d), 50, 700) * ex(d, .42) * .9)) * 1.7), .9, 96)
 seed('sizzle'); d = 1.3; t = T(d); sfx('sizzle', mix((0, bp(nz(d), 2600, 9500) * (.45 + .55 * (R.random(int(d * SR)) > .6)) * ex(d, .34) * np.minimum(1, t * 60)), (0, hp(nz(d) * (R.random(int(d * SR)) > .996), 1500) * ex(d, .5) * 2.2)), .5, 64)
+# the horde. A throat: a rough buzz through three moving resonances, with breath on top
+def throat(d, f0, V, rough=.12, breath=.35, wet=0):
+    n = int(d * SR); t = np.arange(n) / SR; k = np.linspace(0, 1, n); f = np.interp(k, np.linspace(0, 1, len(f0)), f0) * (1 + rough * np.interp(t, np.linspace(0, d, int(d * 34) + 2), R.normal(size=int(d * 34) + 2)) * .35); ph = np.cumsum(f) / SR; s = (ph % 1) ** 3 * 2 - 1 + .5 * ((ph * .5) % 1 - .5); s = s * (1 + .5 * np.sin(2 * np.pi * ph * .5)) + nz(d)[:n] * breath; out = np.zeros(n); w = 2048; win = np.hanning(w)
+    for i in range(0, n - w, w // 2):
+        u = i / n * (len(V) - 1); a = int(u); q = u - a; F = [V[a][j] * (1 - q) + V[min(a + 1, len(V) - 1)][j] * q for j in range(3)]; b = s[i:i + w]; X = np.fft.rfft(b * win); fr = np.fft.rfftfreq(w, 1 / SR); H = sum(g / (1 + ((fr - c) / bw) ** 2) for c, bw, g in ((F[0], 90, 1), (F[1], 130, .62), (F[2], 220, .3))) + .012; out[i:i + w] += np.fft.irfft(X * H)
+    if wet: out *= 1 + wet * np.sin(2 * np.pi * (21 + 5 * np.sin(2 * np.pi * 1.3 * t)) * t)
+    return out / np.abs(out).max() * np.minimum(1, t * 9) * np.minimum(1, (d - t) * 5)
+AH, OH, UH, EE = (690, 1120, 2450), (460, 840, 2350), (560, 1030, 2380), (380, 1700, 2500)
+for i, (d, f, V) in enumerate(((1.9, (92, 104, 96, 70), (UH, AH, OH, OH)), (1.5, (118, 128, 108, 88), (OH, AH, AH, UH)), (2.2, (78, 84, 90, 62), (OH, OH, UH, OH)), (1.3, (150, 172, 150, 118), (UH, AH, UH, OH)))): seed(f'moan{i}'); sfx(f'moan{i + 1}', room(throat(d, f, V, .16, .5, .22), .6, .14, 150, 3000), .8, 64)
+for i, f in enumerate(((150, 210, 160), (190, 260, 200))): seed(f'zclaw{i}'); sfx(f'zclaw{i + 1}', np.tanh(mix((0, throat(.7, f, (UH, AH, AH), .3, .9, .4) * 1.4), (.3, bp(nz(.2), 400, 2600) * ex(.2, .05) * .5)) * 1.6), .85, 64)
+seed('zdie'); sfx('zdie', mix((0, throat(.9, (150, 120, 60), (AH, UH, OH), .25, .8, .5)), (.5, lp(nz(.3), 260) * ex(.3, .06) * 1.2)), .8, 64)
+seed('hiss'); d = 1.2; t = T(d); sfx('hiss', mix((0, throat(d, (260, 420, 330, 180), (EE, AH, EE), .5, 2.2, .7)), (0, hp(nz(d), 3000) * np.sin(np.pi * t / d) * .22)), .8, 64)
+seed('lclick'); sfx('lclick', mix(*[(i * .052 + R.uniform(0, .012), click(R.uniform(900, 1500), .006, .05) * (.4 + .6 * np.sin(i / 9 * np.pi))) for i in range(10)]), .7, 64)
+seed('roar'); sfx('roar', np.tanh(room(mix((0, throat(1.7, (64, 92, 84, 50), (OH, AH, AH, OH), .35, 1.0, .5)), (0, throat(1.6, (47, 66, 60, 38), (OH, UH, OH, OH), .3, .6, .4))), .9, .22, 80, 2600, .5) * 2.2), .92, 80)
+seed('bslam'); sfx('bslam', np.tanh(mix((0, sweep(.6, 120, 34, .16, .04) * 1.6), (0, bp(nz(.5), 90, 1200) * ex(.5, .07)), (.03, bp(nz(.6), 500, 4200) * ex(.6, .12) * .3)) * 1.5), .9, 80)
+seed('hstep'); sfx('hstep', mix((0, sweep(.35, 95, 40, .08) * 1.3), (.01, bp(nz(.2), 150, 1300) * ex(.2, .03) * .5)), .8, 64)
 def mp3(x, br):
     b = io.BytesIO(); wavfile.write(b, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16)); return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', f'{br}k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 from concurrent.futures import ThreadPoolExecutor

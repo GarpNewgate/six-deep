@@ -1,6 +1,14 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 export const NOTES = [
+  { v: '1.11.0', title: 'Outbreak', date: 'December 2026', items: [
+    ['The dead are out', 'A new Ground War mode on Possum City: Outbreak. It is Conquest between two armies, in a city where neither is wanted. Pick it under Ground War, Mode. It works alone and with your party.'],
+    ['What walks the streets', 'The dead shuffle, walk or run, and they follow noise. Packs of skinless hounds. Things that climb out of sight, hiss, and leap. And the haulers, too big to stop, with a tank on the back that you should aim for. They hunt both sides, and anyone they get costs that army a point.'],
+    ['Invidia', 'Somebody is locked in the square, and the road to the middle flag goes right past him. He attacks everyone. Bring him down and he gets up as something worse, twice. The squad that does the most damage wins points for its army each time, and the third time he stays down.'],
+    ['Heroes are welcome', 'You can switch the heroes and villains on in Outbreak too. Nothing about it is balanced.'],
+    ['Say any name', 'If the voices download but do not start, the game now says so and lets you try again.'],
+    ['Still to come here', 'The tram does not run yet, and two more residents have not moved in.']
+  ] },
   { v: '1.10.0', title: 'Possum City', date: 'December 2026', items: [
     ['The biggest map in the game', 'Possum City is a new Ground War map: a lost city, 640 meters from end to end, more than twice the ground of Line Nine. Your side holds one end, theirs the other, and five flags lie between: the clinic, the police station, the walled square, the subway and the chemical plant.'],
     ['Under the streets', 'A subway line runs almost the whole length of the city, with older maintenance tunnels beside it. They come up in the police cellar, at the river, and behind people who only watch the street.'],

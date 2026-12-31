@@ -1,9 +1,14 @@
 // Ground War online. A hundred and more soldiers do not fit through the wire fifteen times a second, so the host sends what is close to its friends often,
 // what is far away seldom, and leaves out the noises nobody would hear.
-import { GADS, KITS } from '../sim/ground.js'; import { dist2 } from '../sim/util.js'; import { own, int, num } from './gate.js';
+import { GADS, KITS } from '../sim/ground.js'; import { dist2 } from '../sim/util.js'; import { own, int, num } from './gate.js'; import { Beast, KINDS, STATES } from '../sim/horde.js'; import { size9 } from '../sim/invidia.js';
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, CLS = Object.keys(KITS), stats = t => [t.kills, t.deaths, t.assists, t.score, t.caps, t.tags, t.plants, t.shots, t.hits, t.heads, t.best];
-const NEAR = { step: 26, jump: 24, land: 26, stance: 20, scrape: 20, reload: 24, swap: 20, alt: 20, mantle: 24, slide: 26, melee: 40, stab: 60, windup: 24, throw: 40, bounce: 30, stick: 40, trip: 40, sensor: 40, gad: 40, trace: 85, contact: 40, chat: 40, boom: 170, smoke: 170 }, SELF = new Set(['score', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'medal']);
+const NEAR = { step: 26, jump: 24, land: 26, stance: 20, scrape: 20, reload: 24, swap: 20, alt: 20, mantle: 24, slide: 26, melee: 40, stab: 60, windup: 24, throw: 40, bounce: 30, stick: 40, trip: 40, sensor: 40, gad: 40, trace: 85, contact: 40, chat: 40, boom: 170, smoke: 170, moan: 34, snarl: 46, claw: 26, roar: 75, leap: 40, bslam: 60, bitten: 32, beastdown: 70, windup9: 60 }, SELF = new Set(['score', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'medal']);
+let ids = 0; const YON = { alive: true }; // stands in for whoever a creature is after
 export const BIGPARTS = {
+  // the horde: only what is near a friend
+  l: { put: (m, L) => m.horde ? (L || m.dogs.filter(d => d.bk)).sort((a, b) => (b.K.boss || 0) - (a.K.boss || 0)).slice(0, 90).map(d => [d.nid ||= 'w' + ++ids, KINDS.indexOf(d.bk), r2(d.x), r2(d.y), r2(d.z), r2(d.yaw), r1(d.speed), Math.max(1, Math.round(d.hp)), STATES.indexOf(d.st), r2(d.sT), (d.low ? 1 : 0) | (d.target ? 2 : 0), d.seed]) : 0, get(m, a) {
+    if (!a || !m.horde) return; const N = v => typeof v === 'number' && isFinite(v), L = []; for (const q of a.slice(0, 90)) { if (!Array.isArray(q) || !/^w\d{1,9}$/.test(q[0]) || !KINDS[q[1]] || !q.slice(1).every(N)) continue; const [n, k, x, y, z, yaw, v, hp, st, sT, f, seed] = q; let e = m.byId.get(n); if (!(e instanceof Beast) || e.bk !== KINDS[k]) { e = new Beast(m, KINDS[k], { x: num(x, -500, 500), y: num(y, -50, 200), z: num(z, -500, 500), yaw: num(yaw, -7, 7), seed: int(seed, 0, 9999) }); e.nid = n; if (e.K.boss) { e.n = e.K.boss; e.maxHp = size9(m, e.K); } m.byId.set(n, e); } const S = STATES[st] || ''; if (S !== e.st) { e.st = S; e.sT = num(sT, 0, 9); } e.to = [num(x, -500, 500), num(y, -50, 200), num(z, -500, 500), num(yaw, -7, 7)]; e.speed = num(v, 0, 12); e.hp = num(hp, 1, 1e5, 1); e.low = !!(f & 1); e.target = f & 2 ? YON : null; L.push(e); } m.dogs = m.dogs.filter(d => !d.bk).concat(L);
+  } },
   // classes, gadget clocks and where our own squad is headed
   x: { put: m => m.squads && m.mode.big ? [m.side.map(L => L.map(s => CLS.indexOf(s.kit)).join('')), m.soldiers.filter(s => s.human && s.gads).map(s => [s.id, ...s.gads.map(g => r1(g.t))]), m.soldiers[0].sqo.to?.i ?? -1] : 0, get(m, a) {
     if (!a || !m.mode.big) return; for (const t of [0, 1]) [...String(a[0][t])].forEach((c, i) => { const s = m.side[t][i], k = CLS[c]; if (s && k && (s !== m.human || !s.alive && !m.kitSet)) s.kit = k; });
@@ -27,7 +32,7 @@ export class Army {
   pings(P) { const now = this.m.time; return P.filter(s => { if (s.team === 0 || now - (this.ping[s.id] ?? -9) < .4 || s.pingT === undefined) return false; this.ping[s.id] = now; return true; }); }
   // the pieces that would be too long whole
   trim(k, P) {
-    const m = this.m, n = this.n, all = m.over; if (k === 'p') return null; if (!all && (k === 'f' && n % 3 || (k === 't' || k === 'i') && n & 1)) return null;
+    const m = this.m, n = this.n, all = m.over; if (k === 'p') return null; if (!all && (k === 'f' && n % 3 || (k === 't' || k === 'i' || k === 'l') && n & 1)) return null; if (k === 'l') return P.put(m, m.dogs.filter(d => d.bk && this.near(d, 78)));
     if (k === 't') return P.put({ tags: m.tags.filter(t => t.team === 0 && (t.owner.sq === 0 || this.near(t, 50))) }); if (k === 'i') return P.put({ time: m.time, items: m.items.filter(o => !o.dead && (o.owner?.net || this.near(o, 80))) }); return P.put(m);
   }
   full(k, P) { return k === 't' ? P.put({ tags: this.m.tags.filter(t => t.team === 0) }) : P.put(this.m); }

@@ -40,7 +40,7 @@ export class Names {
         if (this.app.state !== 'menu') { this.quit(); await sleep(1500); continue; } const j = this.todo.shift(); await audio.cast([j.v]); if (audio.name(j.v, { name: j.t }, true)) continue; if (await this.load(j)) continue; if (this.state !== 'yes') continue; if (!this.w) await this.wake();
         const r = await this.ask({ text: j.t, voice: j.v }); if (r.none) { this.none.add(j.t.toLowerCase()); this.todo = this.todo.filter(q => q.t !== j.t); continue; } if (!r.pcm) throw Error(r.err); this.ms = r.ms; this.keep(j, r.pcm); await this.box.put(at('n/' + encodeURIComponent(j.k) + '.' + KIT.model), new Response(r.pcm)); if (!this.todo.some(q => q.t === j.t)) this.tell();
       }
-    } catch (e) { console.warn('names', e); this.todo = []; this.quit(); } this.on = false; clearTimeout(this.tm); this.tm = setTimeout(() => { if (!this.on) this.quit(); }, 15000);
+    } catch (e) { console.warn('names', e); this.todo = []; this.quit(); if (e?.message !== 'put away') { this.bad = String(e?.message || e).slice(0, 120); this.tell(); } } this.on = false; clearTimeout(this.tm); this.tm = setTimeout(() => { if (!this.on) this.quit(); }, 15000);
   }
   keep(j, pcm) { if (!audio.cx) { this.wait ||= []; this.wait.push([j, pcm]); this.buf.set(j.k, null); return; } const b = audio.cx.createBuffer(1, pcm.length, 24000), d = b.getChannelData(0); for (let i = 0; i < pcm.length; i++) d[i] = pcm[i] / 32768; this.buf.set(j.k, { buf: b, dur: Math.round(b.duration * 100) / 100 }); }
   // sound only starts after the first button press
@@ -56,12 +56,12 @@ export class Names {
   quit() { this.w?.terminate(); this.w = null; this.no?.(Error('put away')); this.no = null; }
   // for the menus
   get left() { return this.state === 'yes' ? this.todo.length + (this.w && this.on ? 1 : 0) : 0; }
-  status() { return !this.can ? this.old ? 'Needs the newest app' : 'Not on this device' : this.state === 'busy' ? `Downloading ${Math.min(99, Math.floor(this.got / TOTAL * 100))}%` : this.state === 'yes' ? 'On' : `Off, ${this.mb} MB`; }
+  status() { return !this.can ? this.old ? 'Needs the newest app' : 'Not on this device' : this.state === 'busy' ? `Downloading ${Math.min(99, Math.floor(this.got / TOTAL * 100))}%` : this.state === 'yes' ? this.bad ? 'Downloaded, but it did not start' : 'On' : `Off, ${this.mb} MB`; }
   menu() {
     const u = this.app.ui, box = (h, t, B, f) => u.popup(`<h2>${h}</h2><p style="font-size:1.4rem;margin:.8rem 0 1.4rem">${t}</p><div class="row">${B.map(([k, n], i) => `<div class="f btn" data-k="${k}"${i ? '' : ' data-def'}>${n}</div>`).join('')}</div>`, f);
     if (!this.can) return box('Say any name', this.old ? 'This needs the newest copy of the app. Install it over this one; your squad and progress stay.' : 'This browser cannot do it.', this.old ? [['go', 'Open the download page'], ['no', 'Close']] : [['no', 'Close']], q => { if (q === 'go') window.Droid?.releases?.(); });
     if (this.state === 'busy') return box('Say any name', 'The download is running. You can go on playing.', [['no', 'Let it run'], ['stop', 'Stop it']], q => { if (q === 'stop') this.cancel(); });
-    if (this.state === 'yes') return box('Say any name', 'Your squad can say every name you and your friends typed. Names are made while you are in the menus. If one sounds wrong, open that soldier and spell it the way it sounds.', [['no', 'Good'], ['drop', `Delete the ${this.mb} MB`]], q => { if (q === 'drop') this.drop(); });
+    if (this.state === 'yes') return box('Say any name', (this.bad ? `The download is complete, but the voices did not start here.<br><br><b>${this.bad}</b><br><br>` : '') + 'Your squad can say every name you and your friends typed. Names are made while you are in the menus. If one sounds wrong, open that soldier and spell it the way it sounds.', [...(this.bad ? [['again', 'Try again']] : []), ['no', this.bad ? 'Close' : 'Good'], ['drop', `Delete the ${this.mb} MB`]], q => { if (q === 'drop') this.drop(); if (q === 'again') { this.bad = ''; this.sync(); this.tell(); } });
     box('Say any name', `The voices already know the names of all the bots. With one download of ${this.mb} MB they can say any other name too, yours and your friends'. It is made on this device, and nobody else needs it.${this.err ? `<br><br><b>${this.err}</b>` : ''}`, [['yes', 'Download'], ['no', 'Not now']], q => { if (q === 'yes') this.fetch(); });
   }
 }

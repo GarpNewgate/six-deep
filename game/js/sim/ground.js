@@ -1,5 +1,5 @@
 // Ground War: two armies, five flags, squads of four and four classes. What you carry is up to you, the class only decides your two gadgets and what you do for the others.
-import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js';
+import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js'; import { Horde } from './outbreak.js';
 export const KITS = {
   assault: { name: 'Assault', gads: ['rocket', 'vest'], desc: 'Breaks positions open.', perk: 'Carries twice the lethal equipment.' },
   medic: { name: 'Medic', gads: ['medbag', 'cloud'], desc: 'Keeps everyone else in the fight.', perk: 'Revives anyone in a second, at full health.' },
@@ -126,4 +126,10 @@ export const conquest = {
   },
   fell(m, v, a) { m.addScore(1 - v.team, 1); },
   want(m, q, f, x, z) { const T = q.team, d = dist2(x, z, f.x, f.z), on = m.squads.reduce((n, p) => n + (p !== q && p.team === T && p.to === f ? 1 : 0), 0), N = m.squads.length / 2, mine = f.owner === T, hot = f.n[1 - T] > 0 || f.by === 1 - T; const cap = Math.max(1, Math.round(N * (mine ? hot ? .3 : .1 : m.drives?.[T].f === f ? .55 : .3))); let v = mine ? hot ? 1.25 : .5 : 1.5; if (f.by === T) v += .3; if (q.flank && !q.men.some(s => s.human)) { const L = mine ? .25 : 1.7 / (1 + f.n[1 - T] * .35) / (1 + on * .8) * (f === m.drives?.[T].f ? .5 : 1); return L * (q.to === f ? 1.5 : 1) * m.rng.range(.9, 1.1); } if (m.drives?.[T].f === f) v *= 1.9; v /= 1 + d / 60; if (on >= cap) v /= 1 + (on - cap + 1) * (mine && !hot ? 1.5 : .55); if (q.to === f) v *= 1.3; return v * m.rng.range(.85, 1.15); },
+};
+// the same war in a city that is no longer empty. The dead take no flags and pay no tickets, but whoever they get costs their army one
+export const DEAD = ['possum']; // the maps it can be played on
+export const outbreak = {
+  ...conquest, id: 'outbreak', name: 'Outbreak', short: 'OUTBREAK', brief: 'Conquest among the dead. They come for both armies, and something bigger waits in the square.',
+  init(m) { conquest.init.call(this, m); m.horde = m.o.guest ? { step() {}, hear() {} } : new Horde(m); }, step(m, dt) { conquest.step.call(this, m, dt); m.horde?.step(dt); },
 };
