@@ -53,7 +53,7 @@ export class Match {
     if (this.over) { this.time += dt; return; }
     this.time += dt; this.heavy = this.went = 0; this.tram?.step(dt); if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
-    if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.net?.holding()) this.respawn(s); }
+    if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding()) this.respawn(s); }
     if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
     if (!this.frozen && !this.mode.rounds && !this.mode.coop) { const a = this.score[0], b = this.score[1], ld = a > b ? 0 : b > a ? 1 : -1; if (ld !== this.lead && ld >= 0 && Math.max(a, b) > this.limit * .1) { if (this.lead >= -1) { this.say(ld, 'lead'); this.say(1 - ld, 'behind'); } this.lead = ld; } }
     if (this.score[0] >= this.limit || this.score[1] >= this.limit || (!this.mode.rounds && this.time >= this.endT)) this.finish();
@@ -61,7 +61,7 @@ export class Match {
   // a big battle: people far from every player are worked out half as often, in turns
   crowd(dt) {
     const H = this.soldiers.filter(s => s.human || s.net), n = ++this.tickN; for (const s of this.soldiers) {
-      if (!s.alive) { if (s.respawnAt > 0 && this.time >= s.respawnAt && !(s === this.human && this.holdRespawn) && !s.net?.holding() && this.mode.canRespawn(this, s)) this.respawn(s); continue; } if (s.net) { s.net.step(dt); continue; }
+      if (!s.alive) { if (s.respawnAt > 0 && this.time >= s.respawnAt && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding() && this.mode.canRespawn(this, s)) this.respawn(s); continue; } if (s.net) { s.net.step(dt); continue; }
       if ((n + s.id) % 32 === 0) s.far = !!s.bot && !H.some(h => dist2(h.x, h.z, s.x, s.z) < 48); let t = dt; if (s.far) { s.owed = (s.owed || 0) + dt; if ((n + s.id) & 1) continue; t = Math.min(.05, s.owed); s.owed = 0; } if (s.bot) s.bot.step(t); s.step(t);
     }
   }

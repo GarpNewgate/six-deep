@@ -220,7 +220,7 @@ export class Post {
   render(scene, cam) {
     const R = this.R; R.setRenderTarget(this.rt); R.clear(true, true, false); R.render(scene, cam);
     if (this.bloomOn) { let s = this.rt, w = this.w, h = this.h; this.bl.forEach((b, i) => { this.down.uniforms.th.value = i ? 0 : 1.1; this.pass(this.down, b, s.texture, w * 1, h * 1); s = b; w = b.width; h = b.height; }); for (let i = 3; i >= 0; i--) this.pass(this.up, this.bl[i], this.bl[i + 1].texture, this.bl[i + 1].width, this.bl[i + 1].height); }
-    this.fin.uniforms.b.value = this.bl[0].texture; this.fin.uniforms.bl.value = this.bloomOn ? .16 : 0; this.pass(this.fin, null, this.rt.texture, this.w, this.h);
+    this.fin.uniforms.b.value = this.bl[0].texture; this.fin.uniforms.bl.value = this.bloomOn ? .16 : 0; if (this.view) R.setViewport(...this.view); this.pass(this.fin, null, this.rt.texture, this.w, this.h); if (this.view) R.setViewport(0, 0, R.domElement.width, R.domElement.height);
   }
 }
 export function makeRenderer(canvas) { const R = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, stencil: false }); R.autoClear = false; R.outputColorSpace = T.LinearSRGBColorSpace; R.info.autoReset = false; R.setClearColor(0, 1); return R; }

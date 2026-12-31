@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.11.1';
+export const VERSION = '1.12.0';
 export const NOTES = [
+  { v: '1.12.0', title: 'Shared Screen', date: 'December 2026', items: [
+    ['Split screen', 'Two players on one screen, each with their own half, their own soldier and their own display. Switch it on under Split screen in Custom Match, Survival or Boogeyman, press start, and player two presses A on the other controller. A keyboard and mouse works as one of the two as well.'],
+    ['With or against', 'Play on the same side, or against each other in Custom Match. No looking.'],
+    ['Both shop', 'In Survival each of you has your own money and opens the stores in your own half, while the other keeps playing.'],
+    ['Your way round', 'One above the other or side by side: Settings, Picture, Split screen. Killcams stay off while there are two of you. Ground War is not split yet.'],
+    ['Android', 'Two controllers on one device need the newest app installed once. Without it the app hears both as one.']
+  ] },
   { v: '1.11.1', title: 'The Tram Runs', date: 'December 2026', items: [
     ['Ride it', 'A tram goes up and down the long street north of the square in Possum City, in every mode there. It stops at five places for ten seconds each. Walk on, move about, shoot from it, jump off. It is marked with a T on the small map when it is near.'],
     ['Your squad comes along', 'Get on, and your soldiers get on with you. Get off, and so do they. Other squads wait at the stops and ride when it takes them where they are going.'],

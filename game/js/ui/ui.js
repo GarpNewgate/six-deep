@@ -4,12 +4,14 @@ export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<':
 // the picture of a map next to its description
 export const mapCard = (id, night, text) => `<div class="card mapc" style="margin-top:.5rem"><img src="assets/maps/${id}${night ? 1 : 0}.webp" alt=""><div>${text}</div></div>`;
 export class UI {
-  constructor(app, screens) {
-    this.app = app; this.el = document.getElementById('ui'); this.S = screens; this.stack = []; this.focus = null; this.mem = {}; this.pop = null; const pickK = e => e.target.closest?.('[data-k]');
-    this.el.addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 1) return; const t = pickK(e); if (t && this.focus !== t.dataset.k && this.live(t)) { this.app.input.last = 'kb'; this.set(t.dataset.k, false); } });
+  constructor(app, screens, el) {
+    this.app = app; this.el = el || document.getElementById('ui'); this.S = screens; this.stack = []; this.focus = null; this.mem = {}; this.pop = null; const pickK = e => e.target.closest?.('[data-k]');
+    this.el.addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 1) return; const t = pickK(e); if (t && this.focus !== t.dataset.k && this.live(t)) { this.input.last = 'kb'; this.set(t.dataset.k, false); } });
     this.el.addEventListener('click', e => { app.input.wake?.(); const t = pickK(e); if (!t || !this.live(t)) { if (this.cur?.any) this.cur.any(); return; } this.set(t.dataset.k, false); const d = e.target.closest('[data-d]'); if (d) this.adj(+d.dataset.d); else this.ok(); });
     this.el.addEventListener('wheel', e => { const p = e.target.closest('.pick,.notes'); if (p) p.scrollTop += e.deltaY; }, { passive: true });
   }
+  // whose controller works this menu: everybody's, unless it is one player's own on a split screen
+  get input() { return this.hands || this.app.input; }
   live(t) { return !this.pop || !!t.closest('.pop'); }
   get cur() { return this.stack[this.stack.length - 1]; }
   make(n, p) { const s = Object.create(this.S[n]); s.ui = this; s.app = this.app; s.name = n; s.p = p || {}; return s; }
@@ -30,7 +32,7 @@ export class UI {
   adj(d) { const s = this.cur; audio.play('uimove', .6); s.adj?.(this.focus, d); if (this.cur === s) this.draw(); }
   toast(t, good) { this.tt = t; this.tg = good; clearTimeout(this.tm); this.tm = setTimeout(() => { this.tt = null; this.el.querySelector('.toast')?.remove(); }, 2200); if (!good) audio.play('uino', .6); }
   popup(html, on, keep) { this.fkPop = this.focus; this.pop = { html, on, keep }; this.focus = null; this.draw(); }
-  k(b) { const pad = this.app.input.last === 'pad'; return `<span class="key">${pad ? BTN[b] : { 0: 'Enter', 1: 'Esc', 2: 'R', 3: 'F', 4: 'Q', 5: 'E', 9: 'Esc' }[b]}</span>`; }
+  k(b) { const pad = this.input.last === 'pad'; return `<span class="key">${pad ? BTN[b] : { 0: 'Enter', 1: 'Esc', 2: 'R', 3: 'F', 4: 'Q', 5: 'E', 9: 'Esc' }[b]}</span>`; }
   hints() { const s = this.cur, h = s.hint?.(); if (!h || this.pop) return; const o = document.createElement('div'); o.className = 'hint'; o.innerHTML = h.map(([b, t]) => `<span>${this.k(b)}${t}</span>`).join(''); this.el.append(o); }
   // an old friend, on the class screens. The last two presses must not leave the screen or pick anything, so they stop here
   code(I, n) {
@@ -38,7 +40,7 @@ export class UI {
     this.ci = t === S[i] ? i + 1 : t !== 'up' ? 0 : i === 2 ? 2 : 1; if (this.ci === 10) { this.ci = 0; this.cur.secret(); return true; } return t === 'b' || t === 'a' || i > 3 && this.ci === i + 1 && this.focus === 'pack'; // left and right would change the streaks
   }
   frame(dt) {
-    if (!this.cur) return; const I = this.app.input, n = I.nav(dt), s = this.cur; if (this.lastDev !== I.last) { this.lastDev = I.last; this.draw(); } if (s.capture) { s.capture(I); return; } if (s.secret && !this.pop && this.code(I, n)) return; if (document.activeElement?.tagName === 'INPUT') { if (I.btn(0) || I.btn(1)) document.activeElement.blur(); return; } if (n.dir) this.move(n.dir); if (n.ok) this.ok(); else if (n.back) { if (this.pop) { if (this.pop.noBack) return; const f = this.pop.on; this.pop = null; f?.('back'); this.draw(); audio.play('uiback', .6); } else if (s.onBack) s.onBack(); else this.back(); } else if (!this.pop) { for (const k of ['x', 'y', 'l', 'r']) if (n[k] && s[k]) { const r = s[k](this.focus); audio.play(r === false ? 'uino' : 'uiok', .5); if (this.cur === s) this.draw(); break; } if (n.menu && s.menu) s.menu(); }
+    if (!this.cur) return; const I = this.input, n = I.nav(dt), s = this.cur; if (this.lastDev !== I.last) { this.lastDev = I.last; this.draw(); } if (s.capture) { s.capture(I); return; } if (s.secret && !this.pop && this.code(I, n)) return; if (document.activeElement?.tagName === 'INPUT') { if (I.btn(0) || I.btn(1)) document.activeElement.blur(); return; } if (n.dir) this.move(n.dir); if (n.ok) this.ok(); else if (n.back) { if (this.pop) { if (this.pop.noBack) return; const f = this.pop.on; this.pop = null; f?.('back'); this.draw(); audio.play('uiback', .6); } else if (s.onBack) s.onBack(); else this.back(); } else if (!this.pop) { for (const k of ['x', 'y', 'l', 'r']) if (n[k] && s[k]) { const r = s[k](this.focus); audio.play(r === false ? 'uino' : 'uiok', .5); if (this.cur === s) this.draw(); break; } if (n.menu && s.menu) s.menu(); }
     if (n.scroll) { const p = this.el.querySelector(this.pop ? '.pop .notes' : '.pick,.notes'); if (p) p.scrollTop += n.scroll * dt * 900; } if (n.spin && this.app.lobby) this.app.lobby.spin += n.spin * dt * 2.6; s.frame?.(dt);
   }
 }

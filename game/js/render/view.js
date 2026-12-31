@@ -26,6 +26,9 @@ export class ViewModel {
   look(l) { if (this.lk === l) return; this.lk = l; this.am.geometry = armMesh(l); const c = l.camo === 'suit' ? SUIT : PAL[l.camo] ? { c: PAL[l.camo] } : CAMOS[l.camo] || CAMOS.ash, C = this.am.material.uniforms.uCm.value; for (let i = 0; i < 3; i++) C[i].set(...hex(c.c[i])); C[3].copy(C[0]).multiplyScalar(.6); }
   fade(v) { if (v === this.fd) return; this.fd = v; for (const m of [this.gm, this.am, this.gm2, this.fh]) m.material.uniforms.uFade.value = v; }
   show(v) { this.on = v; if (!v) { this.gm2.visible = this.fm2.visible = this.fh.visible = this.gm.visible = this.am.visible = this.fm.visible = this.lm.visible = false; } }
+  get parts() { return [this.gm, this.am, this.fm, this.fh, this.lm, this.gm2, this.fm2]; }
+  // out of the picture while somebody else's half is drawn, and back as it was
+  put(on) { if (!on) { this.was = this.parts.map(m => m.visible); for (const m of this.parts) m.visible = false; } else if (this.was) { this.parts.forEach((m, i) => { m.visible = this.was[i]; }); this.was = null; } }
   kick(g, left) { const kv = left ? this.kv2 : this.kv, s = g.beam ? .35 : g.cls === 'Sniper' ? 2.4 : g.pellets ? 2.2 : g.cls === 'LMG' ? 1.15 : g.cls === 'Sidearm' ? 1.25 : g.cls === 'Marksman' ? 1.5 : g.launch ? 2.6 : 1, r = Math.random, a = this.ads > .5 ? .55 : 1; kv.z += 1.05 * s; kv.p += (24 + r() * 9) * s * a * (g.id === 'mag44' ? 2 : 1); kv.yw += (r() - .5) * 20 * s * a; kv.r += (r() - .5) * 46 * s * a; kv.x += (r() - .5) * .16 * s; if (left) { this.shotT2 = 0; this.flash2 = g.quiet ? .25 : 1; return; } this.boltT = 0; this.shotT = 0; this.flash = g.quiet ? .25 : 1; this.fr = r() * 6; }
   // s: pose snapshot (live or replay). g: resolved gun. dt. cam: world camera
   update(s, g, dt, cam, look, hide) {
