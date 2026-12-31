@@ -1,6 +1,15 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.12.1';
+export const VERSION = '1.13.0';
 export const NOTES = [
+  { v: '1.13.0', title: 'Night Shift', date: 'December 2026', items: [
+    ['Zombies', 'Four of you in the police station of Possum City on its last night, and the rounds never stop. You start with a pistol. Hits pay points, points open doors, buy the guns on the walls and wake up the machines. Alone, with your squad, or with a friend in split screen. This is a first version, so tell us what is off.'],
+    ['There is a way out', 'Somebody is calling from the west office. Start there. What is left to do is listed on the left, and it goes a long way down. Under Way out you choose whether you lead, or your squad goes looking for it too.'],
+    ['The night porter', 'You will hear his keys first. He is slow, he does not stay down, and he locks doors behind you. Sprint into a locked door and it gives.'],
+    ['Something below', 'If somebody down there calls for help, think twice.'],
+    ['Going down', 'You keep a pistol and crawl until somebody picks you up. Whoever is out comes back with the next round.'],
+    ['Heroes', 'If you know the code, you can play Zombies as one of them, and your squadmates can be heroes too. They were never balanced for it.'],
+    ['Heroes against the dead', 'Rocket Fist, Shock Palm, Breaker, Long Reach and the bullets of Bobcat now hit zombies too, also in Outbreak.']
+  ] },
   { v: '1.12.1', title: 'Say Any Name, Really', date: 'December 2026', items: [
     ['The voices download', 'Settings, Sound, Say any name: pressing it did nothing, on every device. Now it opens, and the download runs. Sorry about that.']
   ] },
