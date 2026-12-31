@@ -1,6 +1,20 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.8.0';
+export const VERSION = '1.8.1';
 export const NOTES = [
+  { v: '1.8.1', title: 'Firm Grip', date: 'December 2026', items: [
+    ['A new way to move', 'Close combat in third person has its own movement now. Your soldier turns and runs wherever you push the stick, at the same speed in every direction, and the camera swings around freely. Push halfway to walk quietly. There is no sprint. Aim, and you square up and strafe.'],
+    ['The White Blade, animated from scratch', 'The sword rides in a scabbard on the hip and only comes out for a fight. New run, new guard, three new cuts that go where you push the stick, and a flourish when it is put away. The arm that throws bends the way an arm should.'],
+    ['The trigger is your hands', 'In close combat the fire trigger only shoots while you aim. Any other time it strikes, grabs and throws, also with nobody in front of you. The melee button still works.'],
+    ['The grip is in your finger', 'Hold the trigger halfway to keep hold of somebody, pull it all the way to choke them, let go and they are free. Let go and press again with the stick to throw. If your trigger only knows on and off, press it a second time to choke.'],
+    ['New ways to end it', 'Press again just as you grab to knock their gun away. From a hold, the swap button cuts the throat and the jump button takes them to the ground, where forward and the trigger finish it.'],
+    ['Make them talk', 'Use the reload button while you hold somebody: with a knife at their throat they give up where their friends are, and your whole team sees them on the map for seven seconds. It works once on everybody until they come back, and bots do it to you.'],
+    ['Aiming', 'While you aim in close combat, the swap button changes between over the shoulder and first person, and the sprint button changes shoulders. Jump with the stick rolls, or hops backwards. Lying down, it rolls you over sideways.'],
+    ['You can hold them for longer', 'In normal modes a hold lasts up to six seconds, unless they fight their way out first.'],
+    ['Bots know all of it', 'They only shoot while aiming too, and they cut, disarm, choke on the ground and hop away from you.'],
+    ['A proper sentry gun', 'It stands chest high on a wide tripod now, with a bigger gun on top that shoots over low cover.'],
+    ['No more flickering floors', 'The garage floor on Dollhouse and many other spots flickered because two surfaces lay in the same place. Fixed on every map.'],
+    ['Seven guns have new names', 'MAUL, UTS-15, MTAR-21, CZ 805, TR-16 Drover, DR-7 Bronco and Wasp 5.7. The guns, your unlocks and your levels are the same.']
+  ] },
   { v: '1.8.0', title: 'Hands On', date: 'December 2026', items: [
     ['Close combat in Survival', 'A new way to play Survival, in third person. Strike three times to knock somebody down, or grab them: hold them in front of you as a shield, shoot past them, throw them where you like, slam them into a wall, choke them out or take their gun. Pick it before you start, or stay with guns first.'],
     ['And in every normal mode', 'Find Match, custom matches and parties have a new choice, Fighting style. With close combat all twelve fight that way, bots as well: a quick run without a sprint, a roll in place of the slide that takes people off their feet, and a throw when you point the stick and tap.'],

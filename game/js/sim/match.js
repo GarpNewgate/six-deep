@@ -109,7 +109,7 @@ export class Match {
       let it = null; for (const o of this.items) if ((o.kind === 'mine' || o.kind === 'sensor' || o.kind === 'trophy') && o.team !== s.team && o.stuck) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .08, o.z, .2); if (t >= 0 && t < vt) { it = o; v = null; dog = null; vt = t; } }
       for (const o of this.helos) if (o.team !== s.team && o.hp > 0) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y, o.z, 2.2); if (t >= 0 && t < vt) { this.hitHelo(o, s, g.dmg[0] * (g.pellets ? .4 : 1)); this.ev('trace', s, vt + gone, yaw, pitch); return; } }
       let tg = null; if (this.mode.finish) for (const o of this.tags) if (o.body && !o.live && o.team !== s.team && this.time - o.t > .8) { const t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + .25, o.z, .42); if (t >= 0 && t < vt) { tg = o; v = dog = it = null; vt = t; } }
-      let gr = null; for (const o of this.things) if (o.hp > 0 && o.team !== s.team && !o.gone) { const G = GEAR[o.kind], t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + G.h * .6, o.z, G.r); if (t >= 0 && t < vt) { gr = o; v = dog = it = tg = null; vt = t; } }
+      let gr = null; for (const o of this.things) if (o.hp > 0 && o.team !== s.team && !o.gone) { const G = GEAR[o.kind], t = near(ox, oy, oz, dx, dy, dz, o.x, o.y + G.h * (G.c || .6), o.z, G.r); if (t >= 0 && t < vt) { gr = o; v = dog = it = tg = null; vt = t; } }
       const D = gone + vt; if (gr) { this.hitGear(gr, s, lerp(g.dmg[0], g.dmg[1], .3) * (g.pellets ? .5 : 1)); this.ev('trace', s, D, yaw, pitch); return; } if (tg) { this.hitBody(tg, s, lerp(g.dmg[0], g.dmg[1], .3) * (g.cls === 'Sniper' || g.pellets ? 1 : SOFT)); this.ev('trace', s, D, yaw, pitch); return; }
       if (v && this.blocked(v, dx, dz)) { this.ev('clang', { x: ox + dx * vt, y: oy + dy * vt, z: oz + dz * vt, v }, s); this.ev('trace', s, D, yaw, pitch); return; }
       if (v) { const k = clamp((D - g.range[0]) / (g.range[1] - g.range[0]), 0, 1); let d = lerp(g.dmg[0], g.dmg[1], k) * mul * (g.cls === 'Sniper' || g.pellets ? 1 : SOFT) * (part === 'head' ? (g.pellets ? 1 : g.headMul || 1.4) : part === 'chest' ? (g.chestMul || 1) : g.cls === 'Sniper' ? .85 : .95); s.st.hits++; this.damage(v, s, d, 'gun', { part, dist: D, wall: mul < 1, g, dx, dz, x: ox + dx * vt, y: oy + dy * vt, z: oz + dz * vt }); this.ev('trace', s, D, yaw, pitch); return; }
@@ -174,14 +174,14 @@ export class Match {
   }
 
   // ---------- noise ----------
-  footstep(s) { const soft = s.perks.has('soft') ? .28 : 1, r = (s.sprinting ? 17 : s.stance ? 3.5 : 10.5) * soft; this.ev('step', s, soft); this.noise(s, r, 'step'); }
+  footstep(s) { const soft = (s.perks.has('soft') ? .28 : 1) * (s.tp && !s.stance && s.moving < 3 ? .5 : 1), r = (s.sprinting ? 17 : s.stance ? 3.5 : 10.5) * soft; this.ev('step', s, soft); this.noise(s, r, 'step'); }
   noise(s, r, kind) {
     for (const o of this.soldiers) if (o.bot && o.alive && o.team !== s.team) { const ear = kind === 'step' || kind === 'land' || kind === 'slide' || kind === 'reload' || kind === 'mantle' ? (o.perks.has('ear') ? 1.7 : 1) : 1, dx = o.x - s.x, dz = o.z - s.z, dy = (o.y - s.y) * 1.6, d2 = dx * dx + dz * dz + dy * dy, R = r * ear; if (d2 < R * R) o.bot.hear(s, Math.sqrt(d2), R, kind); }
   }
 
   // ---------- radar ----------
   ping(s) { s.pingT = this.time; s.px = s.x; s.pz = s.z; s.py = s.y; }
-  stepRadar() { const now = this.time; for (const t of [0, 1]) { const r = this.radar[t]; if (now < r.satcom && now > r.next) { r.next = now + 3; for (const s of this.soldiers) if (s.alive && s.team !== t && !s.perks.has('low')) this.ping(s); this.ev('sweep', t); } if (now < r.sweep) for (const s of this.soldiers) if (s.alive && s.team !== t) { s.pingT = now; s.px = s.x; s.pz = s.z; s.py = s.y; } } }
+  stepRadar() { const now = this.time; for (const s of this.soldiers) if (now < s.tellT && s.alive) this.ping(s); for (const t of [0, 1]) { const r = this.radar[t]; if (now < r.satcom && now > r.next) { r.next = now + 3; for (const s of this.soldiers) if (s.alive && s.team !== t && !s.perks.has('low')) this.ping(s); this.ev('sweep', t); } if (now < r.sweep) for (const s of this.soldiers) if (s.alive && s.team !== t) { s.pingT = now; s.px = s.x; s.pz = s.z; s.py = s.y; } } }
   jammed(t) { return this.time < this.radar[t].jam || this.time < this.radar[t].emp; }
   onRadar(s, t) { return !this.jammed(t) && this.time - s.pingT < 2.4; }
 

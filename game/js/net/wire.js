@@ -1,5 +1,5 @@
 // What goes over the wire and how it comes back out: soldiers, events and the state of the match. Both sides use this file, so they cannot disagree.
-import { EYE, ELBOWS } from '../sim/soldier.js'; import { clamp, damp, wrap } from '../sim/util.js'; import { GEAR } from '../sim/streaks.js'; import { STREAKS } from '../sim/data.js'; import { PARTS, fall, rise } from './coop.js'; import { BIGPARTS } from './army.js'; import { pack, unpack } from '../sim/cqc.js';
+import { EYE, ELBOWS } from '../sim/soldier.js'; import { clamp, damp, wrap } from '../sim/util.js'; import { GEAR } from '../sim/streaks.js'; import { STREAKS } from '../sim/data.js'; import { PARTS, fall, rise } from './coop.js'; import { BIGPARTS } from './army.js'; import { pack, unpack, heading } from '../sim/cqc.js';
 export const HZ = 15, q = (v, k) => Math.round(v * k); const r3 = v => Math.round(v * 1000) / 1000, r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
 const F = { ground: 1, sprint: 2, slide: 4, mantle: 8, plant: 16, revive: 32, red: 64, torch: 128, use: 1024 };
 const altOn = G => G.alt && G.g.id > G.alt.g.id ? 1 : 0;
@@ -21,7 +21,7 @@ export class Track {
     if (far) { const g = Math.hypot(x - s.x, z - s.z), e = 1 - Math.exp(-9 * dt); if (g < 8) { x = s.x + (x - s.x) * e; y = s.y + (y - s.y) * e; z = s.z + (z - s.z) * e; } } // heard from now and then only: glide there
     const f = n[5]; s.x = x; s.y = y; s.z = z; s.viewY = y; s.yaw = wrap(a[3] / 1000 + wrap((c[3] - a[3]) / 1000) * k); s.pitch = L(4) / 1000; s.kp = s.ky = 0; s.ads = L(6) / 10; s.vx = L(7) / 10; s.vy = L(8) / 10; s.vz = L(9) / 10; s.grounded = !!(f & 1); s.sprinting = !!(f & 2); s.slideT = f & 4 ? .3 : 0; s.mantle = f & 8 ? AWAY : null; s.stance = f >> 8 & 3; s.torch = !!(f & 128); s.moving = Math.hypot(s.vx, s.vz); s.in.use = !!(f & 1024);
     if (!host) { s.planting = !!(f & 16); s.reviving = f & 32 ? s.reviving || AWAY : null; s.red = f & 64 ? Math.max(1, s.red || 1) : 0; const l = B[B.length - 1].a; s.hp = l[10]; s.armor = l[11]; } const cur = n[12] >> 1; if (s.guns[cur]) { if (s.cur !== cur) s.cur = cur; if (s.gun.alt && altOn(s.gun) !== (n[12] & 1)) s.flip(s.gun); }
-    s.mount = f & 2048 ? { net: true, eye: EYE[s.stance] + ((f >> 12 & 127) - 40) / 100 } : null; s.eye = damp(s.eye, s.mount ? s.mount.eye : s.slideT > 0 ? .86 : s.down ? ELBOWS : EYE[s.stance], s.stance === 2 ? 7 : 11, dt); s.prone = damp(s.prone, s.stance === 2 ? 1 : 0, 9, dt); this.timers(dt);
+    s.mount = f & 2048 ? { net: true, eye: EYE[s.stance] + ((f >> 12 & 127) - 40) / 100 } : null; s.eye = damp(s.eye, s.mount ? s.mount.eye : s.slideT > 0 ? .86 : s.down ? ELBOWS : EYE[s.stance], s.stance === 2 ? 7 : 11, dt); s.prone = damp(s.prone, s.stance === 2 ? 1 : 0, 9, dt); s.tp = !!(s.cqc && m.close); s.mine = false; heading(s, dt); this.timers(dt);
   }
   timers(dt) { const s = this.s; for (const k of ['reloadT', 'raiseT', 'meleeT', 'flashT', 'stunT']) s[k] = Math.max(0, s[k] - dt); if (s.throwing) { s.throwing.t += dt; if (s.throwing.t > 4) s.throwing = null; } if (s.reloadT > 0 && s.sprinting) s.reloadT = 0; }
 }

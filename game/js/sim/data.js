@@ -15,8 +15,8 @@ const D = {
 };
 const G = (name, cls, cost, dmg, range, rpm, kick, desc, o = {}) => { const d = { ...D[cls] }; for (const k of ['reload', 'hip']) d[k] = d[k].slice(); return { name, cls, cost, ...d, ...(dmg ? { dmg } : { dmg: [0, 0] }), ...(range ? { range } : {}), rpm, ...(kick ? { kick } : {}), desc, ...o }; };
 export const WEAPONS = {
-  sc2010: G('SC-2010', 'Assault', 0, [35, 25], [24, 42], 750, [.5, .26, .05], 'Three hits to drop, easy to steer. Good at everything.'),
-  sa805: G('SA-805', 'Assault', 1, [34, 25], [24, 42], 769, [.42, .2, -.03], 'Barely climbs. The rifle for people who hold the trigger.', { ads: .26 }),
+  sc2010: G('TR-16 Drover', 'Assault', 0, [35, 25], [24, 42], 750, [.5, .26, .05], 'Three hits to drop, easy to steer. Good at everything.'),
+  sa805: G('CZ 805', 'Assault', 1, [34, 25], [24, 42], 769, [.42, .2, -.03], 'Barely climbs. The rifle for people who hold the trigger.', { ads: .26 }),
   ak12: G('AK-12', 'Assault', 1, [36, 28], [32, 54], 689, [.55, .22, .06], 'Three hits further out than most. Steady on long lanes.', { ads: .26, ideal: 26 }),
   fad: G('FAD', 'Assault', 2, [33, 21], [20, 36], 882, [.46, .4, .08], 'The fastest full auto rifle. Pulls all over the place.', { mag: 32, ideal: 15 }),
   r5: G('Remington R5', 'Assault', 2, [42, 34], [30, 54], 631, [.6, .24, .04], 'Slow and heavy. Three hits at nearly any range.', { ads: .27, ideal: 27, pen: .65 }),
@@ -31,10 +31,10 @@ export const WEAPONS = {
   vector: G('Vector CRB', 'SMG', 0, [35, 20], [12, 24], 759, [.36, .24, 0], 'Almost no kick. Win up close, avoid long lanes.'),
   vepr: G('Vepr', 'SMG', 1, [34, 22], [14, 29], 780, [.48, .28, -.05], 'Longer legs than the other small guns.', { ads: .21, ideal: 12 }),
   k7: G('K7', 'SMG', 3, [32, 17], [10, 21], 895, [.42, .36, .06], 'Suppressor built in. Made for getting behind people.', { quiet: true, ideal: 8 }),
-  mtar: G('MTAR-X', 'SMG', 2, [40, 23], [12, 27], 682, [.5, .24, -.04], 'Bullpup. Heavier hits, slower beat.', { mag: 30, ideal: 12, ads: .2 }),
+  mtar: G('MTAR-21', 'SMG', 2, [40, 23], [12, 27], 682, [.5, .24, -.04], 'Bullpup. Heavier hits, slower beat.', { mag: 30, ideal: 12, ads: .2 }),
 
   p90: G('P90', 'SMG', 2, [28, 18], [12, 25], 900, [.32, .26, .02], 'Fifty rounds lying along the top. Little bullets, a lot of them.', { mag: 50, spare: 150, reload: [2.35, 2.8], ads: .21, pen: .45, ideal: 10, noatt: ['grip', 'stub', 'extmag'] }),
-  pdw57: G('PDW-57', 'SMG', 2, [33, 21], [15, 31], 750, [.44, .26, .05], 'Reaches further than a small gun should. The magazine goes up through the grip.', { mag: 36, spare: 144, ideal: 13, pen: .4, noatt: ['stub'] }),
+  pdw57: G('Wasp 5.7', 'SMG', 2, [33, 21], [15, 31], 750, [.44, .26, .05], 'Reaches further than a small gun should. The magazine goes up through the grip.', { mag: 36, spare: 144, ideal: 13, pen: .4, noatt: ['stub'] }),
   thompson: G('Thompson', 'SMG', 1, [38, 24], [12, 24], 720, [.45, .28, .07], 'Heavy old forty five. Hits hard and takes its time. Fit the drum, the grip and the compensator, and you are in the pictures.', { mag: 30, spare: 150, reload: [2.1, 2.7], ads: .23, move: .97, hip: [1.8, 2.8], noatt: ['extmag', 'brake', 'grip', 'stub'], first: ['tdrum', 'tgrip', 'cutts'] }),
 
   ameli: G('Ameli', 'LMG', 2, [33, 27], [34, 56], 909, [.42, .36, -.06], 'Mean fire rate for a belt gun. Chews through its own aim.', { ideal: 21 }),
@@ -42,7 +42,7 @@ export const WEAPONS = {
   lsat: G('LSAT', 'LMG', 2, [40, 34], [40, 65], 625, [.44, .26, .06], 'Light, steady, and it goes straight through thin cover.', { pen: 1, ideal: 27 }),
   chainsaw: G('Chain SAW', 'LMG', 3, [35, 26], [20, 42], 857, [.34, .3, .03], 'Held at the hip like its namesake. You cannot aim it, only steady it.', { mag: 80, spare: 160, noads: true, hip: [2.5, 3.9], zoom: 60, ads: .24, move: .9, adsMove: .75, ideal: 13 }),
 
-  mr28: G('MR-28', 'Marksman', 1, [54, 46], [42, 68], 400, [.95, .25, .05], 'Quickest trigger of the four. Two hits near, three far.'),
+  mr28: G('DR-7 Bronco', 'Marksman', 1, [54, 46], [42, 68], 400, [.95, .25, .05], 'Quickest trigger of the four. Two hits near, three far.'),
   mk14: G('MK14 EBR', 'Marksman', 2, [58, 50], [46, 74], 330, [1.15, .3, .08], 'Two hits at any sensible range.', { mag: 14, spare: 70 }),
   ia2: G('IA-2', 'Marksman', 2, [55, 49], [44, 70], 353, [.85, .2, -.04], 'The steady one. Rewards a patient trigger.', { settle: 8.5 }),
   svu: G('SVU', 'Marksman', 3, [74, 60], [46, 76], 214, [1.7, .4, .1], 'Two to the body, one to the head.', { mag: 10, spare: 60, reload: [2.4, 2.9], headMul: 1.5, ads: .3, settle: 6, ideal: 38, zoom: 34, pen: .9 }),
@@ -56,11 +56,11 @@ export const WEAPONS = {
   vks: G('VKS', 'Sniper', 3, [88, 70], [45, 80], 150, [2.3, .5, .1], 'Suppressed. They will not know where it came from.', { mag: 5, spare: 35, chestMul: 1.14, quiet: true, ads: .37 }),
   longhorn2: G('Longhorn A2', 'Sniper', 3, [88, 84], null, 400, [1.05, .3, .04], 'The Longhorn as a semi auto sniper. Weak for its class, but it hardly moves and you can just shoot again.', { mag: 8, spare: 40, headMul: 1.5, reload: [1.9, 2.4], ads: .34, settle: 8, zoom: 20, alt: 'longhorn', hidden: true }),
 
-  bulldog: G('Bulldog', 'Shotgun', 3, [16, 4], [5, 13], 250, [1.5, .7, .1], 'Automatic shotgun. Two or three pulls, quickly.', { semi: false, mag: 6, spare: 42, reload: [2.3, 2.8], ads: .26, move: .94, hip: [3.9, 4.4], adsCone: 3.1 }),
+  bulldog: G('MAUL', 'Shotgun', 3, [16, 4], [5, 13], 250, [1.5, .7, .1], 'Automatic shotgun. Two or three pulls, quickly.', { semi: false, mag: 6, spare: 42, reload: [2.3, 2.8], ads: .26, move: .94, hip: [3.9, 4.4], adsCone: 3.1 }),
   fp6: G('FP6', 'Shotgun', 1, [27, 5], [5.5, 15], 68, [2.6, .6, 0], 'Pump action. One pull inside a room.', { pump: true, mag: 7, spare: 35 }),
   mts: G('MTS-255', 'Shotgun', 2, [22, 5], [6, 15], 150, [2.2, .6, .1], 'A revolver that fires shotgun shells. Five, then a wait.', { mag: 5, spare: 35, reload: [3, 3.2] }),
   dbarrel: G('Double Barrel', 'Shotgun', 2, [29, 5], [5.5, 13.5], 320, [3.4, .8, 0], 'Two shells, two triggers. Break it open, load both, and make them count.', { mag: 2, spare: 36, reload: [2.15, 2.15], ads: .24, move: .98, hip: [3.7, 4.2], adsCone: 2.7, noatt: ['suppressor', 'grip', 'stub', 'extmag', 'fastmag'], first: ['sawn', 'linked', 'slug', 'magnum', 'choke', 'ejector'] }),
-  tac12: G('TAC 12', 'Shotgun', 2, [20, 5], [6, 16], 200, [1.8, .6, -.1], 'Semi auto with a tight pattern.', { mag: 8, spare: 40, adsCone: 2, hip: [3, 3.4], reload: [3, 3.5] }),
+  tac12: G('UTS-15', 'Shotgun', 2, [20, 5], [6, 16], 200, [1.8, .6, -.1], 'Semi auto with a tight pattern.', { mag: 8, spare: 40, adsCone: 2, hip: [3, 3.4], reload: [3, 3.5] }),
 
   m9: G('M9A1', 'Sidearm', 0, [34, 20], [10, 21], 480, [.7, .25, 0], 'Quick to draw, quick to shoot.', { mag: 15, spare: 45 }),
   m1911: G('M1911', 'Sidearm', 0, [46, 28], [12, 26], 420, [1, .25, .04], 'The VIP\'s own pistol.', { mag: 8, spare: 48, hidden: true, snd: 'p226' }),

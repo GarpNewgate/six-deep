@@ -7,7 +7,7 @@ const cyc = (list, v, d) => list[(list.indexOf(v) + d + list.length) % list.leng
 const gunImg = id => id && iconURL(id) ? `<img src="${iconURL(id)}" alt="">` : '', R = () => new Rng((Math.random() * 1e9) | 0);
 const maps = Object.keys(MAPS), rank = r => ['Iron', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Crimson', 'Obsidian', 'Legend'][Math.max(0, Math.min(8, Math.floor((r - 700) / 150)))];
 
-const STYLE = { gun: 'Everybody fights the way they always do.', cqc: 'All twelve fight up close, bots too: third person, a quick run without a sprint, a roll in place of the slide. Tap melee to strike, hold it to grab, point the stick and tap to throw.' };
+const STYLE = { gun: 'Everybody fights the way they always do.', cqc: 'All twelve fight up close, bots too: third person, you run wherever the stick points, no sprint, a roll in place of the slide. The trigger only shoots while you aim. Otherwise tap it to strike, hold it to grab, point the stick and tap to throw.' };
 export const SCREENS = {
   ...BARRACKS, ...ONLINE, ...STORE, ...GROUND,
   title: { html() { return `<div class="scr" style="justify-content:flex-start"><div class="logo" style="font-size:9rem;margin-top:3rem">SIX<br><b>DEEP</b></div><div class="press">${this.app.input.has || this.app.input.last === 'pad' ? this.ui.k(0) + 'Press any button' : 'Press any key or click'}</div></div>`; }, any() { this.app.enter(); }, onBack() { this.app.enter(); }, x() { this.app.enter(); }, y() { this.app.enter(); }, menu() { this.app.enter(); } },

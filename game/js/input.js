@@ -30,6 +30,8 @@ export class Input {
   map(a) { const o = this.set.binds?.[a]; return o ?? PRESETS[this.set.preset]?.map[a] ?? PRESETS.tactical.map[a]; }
   down(a) { const b = this.map(a), th = a === 'fire' || a === 'ads' ? this.set.trigger ?? .2 : .4; return this.b[b] > th || this.k.has(KEYS[a]); }
   hit(a) { const b = this.map(a), th = a === 'fire' || a === 'ads' ? this.set.trigger ?? .2 : .4; return (this.b[b] > th && this.pb[b] <= th) || this.kp.has(KEYS[a]); }
+  // how far the trigger is in, for grips: 0 none, .5 part of the way, 1 all the way. A trigger that only knows on and off says 0 and the game asks for a second press instead
+  pull() { const v = this.b[this.map('fire')]; if (v > .1 && v < .9) this.fine = true; return this.fine && v > (this.set.trigger ?? .2) ? v > .93 ? 1 : .5 : 0; }
   btn(i) { return this.b[i] > .5 && this.pb[i] <= .5; }
   // left stick with a radial dead zone
   move() { const dz = this.set.dzL ?? .12; let x = this.ax[0], y = this.ax[1]; const l = Math.hypot(x, y); if (l < dz) x = y = 0; else { const q = Math.min(1, (l - dz) / (.92 - dz)) / l; x *= q; y *= q; } if (this.k.has('KeyD')) x = 1; if (this.k.has('KeyA')) x = this.k.has('KeyD') ? 0 : -1; if (this.k.has('KeyW')) y = -1; if (this.k.has('KeyS')) y = this.k.has('KeyW') ? 0 : 1; const n = Math.hypot(x, y); return n > 1 ? [x / n, y / n] : [x, y]; }

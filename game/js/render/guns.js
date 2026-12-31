@@ -277,4 +277,8 @@ export function buildSword() {
   const top = [], edge = [], mid = []; for (let i = 0; i <= 12; i++) { const x = .064 + i / 12 * .74, k = i === 12 ? .15 : 1; top.push([x, arc(x) + .013]); mid.push([x, arc(x) - .004 * k]); edge.push([x + (i === 12 ? -.03 : 0), arc(x) - .017 * k]); } m.mat('panel', '#aeb6bd'); for (let i = 0; i < 12; i++) m.ext([top[i], top[i + 1], mid[i + 1], mid[i]], .0055, .0012); m.mat('panel', '#e9f3fa', 1); m.glow = .12; for (let i = 0; i < 12; i++) m.ext([mid[i], mid[i + 1], edge[i + 1], edge[i]], .003, .001); m.glow = 0;
   return { mesh: m, info: { id: 'katana', sh: .06, muzzle: [.78, .05, 0], grip: [-.02, 0, 0], fore: [-.15, 0, 0], mag: [0, 0, 0], magKind: 'none', bolt: 'none', sight: 'iron', knife: true, sword: true, optX: 0 } };
 }
+// what it lives in, on the hip. Drawn around the blade, so the two always fit
+export function buildSheath() {
+  const m = new Mesh(), arc = x => Math.max(0, x - .06) ** 2 * .085, N = 9; for (let i = 0; i < N; i++) { const a = .068 + i / N * .77, b = .068 + (i + 1) / N * .77, h = i === N - 1 ? .017 : .023; m.mat('panel', i === 0 || i === N - 1 ? '#8a9096' : i === 2 ? '#3b4148' : '#1c1f24', 1).ext([[a, arc(a) + .024], [b, arc(b) + h + .001], [b, arc(b) - h - .003], [a, arc(a) - .026]], i === 0 || i === N - 1 ? .0165 : .0145, .005); } return m;
+}
 export const GUN_IDS = Object.keys(S);

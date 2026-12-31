@@ -454,7 +454,7 @@ export class Bot {
     const s = this.s, m = this.m, now = m.time, k = this.k, g = s.g, G = s.gun; if (!(m.dogs.length || m.things.length || m.helos.length) || s.reloadT > 0 || s.raiseT > 0 || G.mag < 1 || g.launch || g.hands || g.blade || this.nade || s.planting || s.mantle || this.man?.k === 'cover' || this.flagman()) { this.wr = null; return false; }
     if (now > (this.wrT || 0)) {
       this.wrT = now + .35; let b = null, bv = 1e9; const try_ = (o, y, r, v) => { if (v < bv && m.world.clear(s.x, s.eyeY, s.z, o.x, y, o.z, BULLET)) { bv = v; b = { o, r, y: y - o.y }; } }, D = o => dist2(o.x, o.z, s.x, s.z);
-      for (const o of m.dogs) if (o.team !== s.team && D(o) < 17) try_(o, o.y + .45, .35, D(o) - 30); for (const o of m.things) if (o.team !== s.team && o.hp > 0 && !o.gone && D(o) < 24 + k.sense * 20) try_(o, o.y + GEAR[o.kind].h * .6, GEAR[o.kind].r * .8, D(o) - (o.tgt === s ? 20 : 0));
+      for (const o of m.dogs) if (o.team !== s.team && D(o) < 17) try_(o, o.y + .45, .35, D(o) - 30); for (const o of m.things) if (o.team !== s.team && o.hp > 0 && !o.gone && D(o) < 24 + k.sense * 20) try_(o, o.y + GEAR[o.kind].h * (GEAR[o.kind].c || .6), GEAR[o.kind].r * .8, D(o) - (o.tgt === s ? 20 : 0));
       if (m.mode.coop ? !s.foe : G.mag + G.spare > g.mag * 1.4 && ['Assault', 'LMG', 'Marksman', 'Sniper', 'SMG'].includes(g.cls) && s.hp > s.maxHp * .6) for (const o of m.helos) if (o.team !== s.team && o.t > 3 && o.hp > 0) { const w = o.brave ||= {}; if (w[s.id] ?? (w[s.id] = this.r.chance(m.mode.coop ? 1 : (o.gun ? .4 : .2) + k.sense * .35 + this.T.team * .15))) try_(o, o.y, 1.5, 40); }
       if (b && (b.o !== this.wrO || now - this.wrS > 4)) this.wrAt = now + k.react + .12; if (b) { this.wrO = b.o; this.wrS = now; } this.wr = b;
     }
