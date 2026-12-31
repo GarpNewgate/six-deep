@@ -1,8 +1,8 @@
 // Pure geometry (no three.js): turns a map into quads with lightmap space, and offers a mesh builder for props, guns and soldiers.
-export const LAYERS = ['plaster', 'brick', 'concrete', 'asphalt', 'sand', 'wood', 'planks', 'metal', 'corrug', 'tile', 'snow', 'rust', 'grass', 'dirt', 'tar', 'carpet', 'plate', 'panel', 'rock', 'emit', 'noise'];
+export const LAYERS = ['plaster', 'brick', 'concrete', 'asphalt', 'sand', 'wood', 'planks', 'metal', 'corrug', 'tile', 'snow', 'rust', 'grass', 'dirt', 'tar', 'carpet', 'plate', 'panel', 'rock', 'emit', 'noise', 'flats', 'office'];
 export const layerOf = m => Math.max(0, LAYERS.indexOf(m === 'glass' ? 'panel' : m));
 // metres covered by one repeat of each texture
-export const TILE = { plaster: 3.2, brick: 1.9, concrete: 3.4, asphalt: 3.2, sand: 3.4, wood: 1.6, planks: 1.8, metal: 2.2, corrug: 1.9, tile: 2.2, snow: 4, rust: 2.2, grass: 2.4, dirt: 3, tar: 3, carpet: 1.6, plate: 1.4, panel: 2.6, rock: 2.6, emit: 1.6, noise: 4 };
+export const TILE = { plaster: 3.2, brick: 1.9, concrete: 3.4, asphalt: 3.2, sand: 3.4, wood: 1.6, planks: 1.8, metal: 2.2, corrug: 1.9, tile: 2.2, snow: 4, rust: 2.2, grass: 2.4, dirt: 3, tar: 3, carpet: 1.6, plate: 1.4, panel: 2.6, rock: 2.6, emit: 1.6, noise: 4, flats: 14, office: 14 };
 export const LM = 1024;
 
 export function hex(c) { if (Array.isArray(c)) return c; if (c && c.length === 4) c = '#' + c[1] + c[1] + c[2] + c[2] + c[3] + c[3]; const n = parseInt((c || '#ffffff').slice(1), 16), f = v => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return [f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)]; }
@@ -27,8 +27,9 @@ export function mapQuads(map) {
   for (const q of out) { q.w = Math.max(L(q.c[0], q.c[1]), L(q.c[3], q.c[2])); q.h = Math.max(L(q.c[0], q.c[3]), L(q.c[1], q.c[2])); }
   // drop faces buried in solid boxes (all sample points inside something)
   const inside = (x, y, z) => { for (const b of W.gather(x, z, .01)) if ((b.flags & 2) && b.tag !== 'thin' && y > b.y0 + .004 && y < W.topAt(b, x, z) - .004 && W.over(b, x, z, 0)) return true; return false; };
-  const keep = out.filter(q => { if (q.w < .01 || q.h < .01) return false; for (const u of [.04, .5, .96]) for (const v of [.04, .5, .96]) { const p = lerpQ(q, u, v); if (!inside(p[0] + q.n[0] * .012, p[1] + q.n[1] * .012, p[2] + q.n[2] * .012)) return true; } return false; });
-  apart(keep);
+  const at = l => S.x > 500 && l > 5 ? [.02, ...Array(Math.ceil(l / 1.5)).keys()].map((i, _, a) => i < 1 && i > 0 ? .02 : Math.min(.98, (i + .5) / (a.length - 1))) : [.04, .5, .96]; // on a huge map long faces can show in one spot only
+  const keep = out.filter(q => { if (q.w < .01 || q.h < .01) return false; for (const u of at(q.w)) for (const v of at(q.h)) { const p = lerpQ(q, u, v); if (!inside(p[0] + q.n[0] * .012, p[1] + q.n[1] * .012, p[2] + q.n[2] * .012)) return true; } return false; });
+  apart(keep, S.x > 500);
   // pack into the atlas, shrinking resolution until it fits
   const N = map.lm || LM; for (const q of keep) q.lm = N; for (let d = 9; d > 1; d *= .94) if (pack(keep, d, N)) { keep.density = d; break; }
   return keep;
@@ -38,11 +39,11 @@ const clip = (S, C) => { let o = S; for (let i = 0; i < C.length && o.length; i+
 const area = p => { let a = 0; for (let i = 0; i < p.length; i++) { const q = p[(i + 1) % p.length]; a += p[i][0] * q[1] - q[0] * p[i][1]; } return a / 2; }, dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export function flatOf(n, c) { const u = Math.abs(n[1]) > .7 ? [1, 0, 0] : [0, 1, 0], v = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]], p = c.map(q => [dot(q, u), dot(q, v)]); return { p: area(p) < 0 ? p.reverse() : p, u, v }; }
 export const shared = (a, b) => { const I = clip(a, b); return I.length > 2 ? { a: Math.abs(area(I)), p: I } : null; };
-function apart(Q) {
+function apart(Q, far) {
   const G = new Map(); for (const q of Q) { const k = q.n.map(v => Math.round(v * 50)).join(); q.d = dot(q.n, q.c[0]); (G.get(k) || G.set(k, []).get(k)).push(q); }
   for (const L of G.values()) { if (L.length < 2) continue; for (const q of L) { q.f = flatOf(L[0].n, q.c).p; q.bb = [Infinity, Infinity, -Infinity, -Infinity]; for (const [x, y] of q.f) { q.bb[0] = Math.min(q.bb[0], x); q.bb[1] = Math.min(q.bb[1], y); q.bb[2] = Math.max(q.bb[2], x); q.bb[3] = Math.max(q.bb[3], y); } q.d0 = q.d; }
-    L.sort((a, b) => Math.abs(a.d - b.d) > .0004 ? a.d - b.d : b.w * b.h - a.w * a.h); const gap = L[0].n[1] > .9 ? .006 : .003;
-    for (let i = 1; i < L.length; i++) { const q = L[i]; let d = q.d; for (let j = i - 1; j >= 0 && q.d0 - L[j].d0 < .03; j--) { const o = L[j]; if (d - o.d > gap - .0005 || o.d - d > gap || q.bb[0] >= o.bb[2] - .002 || q.bb[2] <= o.bb[0] + .002 || q.bb[1] >= o.bb[3] - .002 || q.bb[3] <= o.bb[1] + .002) continue; if ((shared(q.f, o.f)?.a || 0) > .002) { d = o.d + gap; j = i; } } if (d > q.d) { const k = d - q.d; q.c = q.c.map(p => p.map((v, i) => v + q.n[i] * k)); q.d = d; } } }
+    L.sort((a, b) => Math.abs(a.d - b.d) > .0004 ? a.d - b.d : b.w * b.h - a.w * a.h); const gap = far ? L[0].n[1] > .9 ? .009 : .02 : L[0].n[1] > .9 ? .006 : .003; // where you can see 300 metres, a few millimetres are not enough
+    for (let i = 1; i < L.length; i++) { const q = L[i]; let d = q.d; for (let j = i - 1; j >= 0 && q.d0 - L[j].d0 < (far ? .05 : .03); j--) { const o = L[j]; if (d - o.d > gap - .0005 || o.d - d > gap || q.bb[0] >= o.bb[2] - .002 || q.bb[2] <= o.bb[0] + .002 || q.bb[1] >= o.bb[3] - .002 || q.bb[3] <= o.bb[1] + .002) continue; if ((shared(q.f, o.f)?.a || 0) > .002) { d = o.d + gap; j = i; } } if (d > q.d) { const k = d - q.d; q.c = q.c.map(p => p.map((v, i) => v + q.n[i] * k)); q.d = d; } } }
   for (const q of Q) { delete q.f; delete q.bb; delete q.d0; delete q.d; }
 }
 // The same inside one model: a label on a box, a disc in a tyre, two plates that end level. Works on whatever was built since triangle i0. Returns how many faces had to move.

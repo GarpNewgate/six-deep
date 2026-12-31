@@ -21,7 +21,12 @@ vec3 points(vec3 p, vec3 n){ vec3 o=vec3(0.); for(int i=0;i<uPN;i++){ vec3 d=uPL
 vec3 fogged(vec3 c, vec3 p){ vec3 v=p-uCam; float d=length(v), f=1.-exp(-max(0.,d-uFogN.x)/uFogN.y*1.6); v/=max(d,.001); f*=mix(1.,.55,smoothstep(.02,.5,v.y)); vec3 k=uFog+uSunCol*.16*pow(max(0.,dot(v,uSunDir)),10.); return mix(c,k,f); }
 `;
 const VERT = COMMON + `
-in vec4 aC; in float aLy; in vec2 aLm; in vec4 aSk; in vec4 aLa; in vec4 aB;
+in vec4 aC; in float aLy;
+#if defined(HERD)
+in vec3 iS0, iS1, iL0, iL1; const vec2 aLm=vec2(0.);
+#else
+in vec2 aLm; in vec4 aSk; in vec4 aLa; in vec4 aB;
+#endif
 out vec3 vP, vN, vC, vSk, vLa; out vec2 vU, vLm; flat out float vLy; out float vG;
 #if defined(GUNC)
 out vec3 vO, vON;
@@ -43,11 +48,17 @@ void main(){ vec3 p=position, n=normal;
 #if defined(VIEW)
  vP=(uCamW*vec4(p,1.)).xyz; vN=normalize(mat3(uCamW)*n); gl_Position=uVP*vec4(p,1.); gl_Position.z=gl_Position.z*.04-.955*gl_Position.w;
 #else
- vec4 w=modelMatrix*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(modelMatrix)*n); gl_Position=projectionMatrix*viewMatrix*w;
+ mat4 M=modelMatrix;
+#if defined(HERD)
+ M=M*instanceMatrix;
+#endif
+ vec4 w=M*vec4(p,1.); vP=w.xyz; vN=normalize(mat3(M)*n); gl_Position=projectionMatrix*viewMatrix*w;
 #endif
  vU=uv; vLm=aLm; vC=aC.rgb*aC.rgb; vG=aC.a*8.; vLy=aLy;
 #if defined(AMB)
  vSk=uAmb*(.72+.34*vN.y); vLa=vec3(0.);
+#elif defined(HERD)
+ { float g=min(1.,.5+p.y*.85), k=(.74+.3*vN.y)*(vN.y>.5?1.:g), t=clamp((p.y-.3)/1.6,0.,1.); vSk=mix(iS0,iS1,t)*k; vLa=mix(iL0,iL1,t)*k; }
 #else
  vSk=aSk.rgb*aSk.rgb*4.; vLa=aLa.rgb*aLa.rgb*4.;
 #endif
@@ -140,9 +151,17 @@ void main(){ if(uFade>.01&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.
 #endif
  o=vec4(max(c,vec3(0.)),1.); }`;
 export function mat(defs = {}, uni = {}, opt = {}) { return new T.ShaderMaterial({ glslVersion: G3, defines: defs, uniforms: { ...U, uAmb: { value: new V3(.5, .5, .5) }, uFlash: { value: new V3() }, uRim: { value: 0 }, uFade: { value: 0 }, ...(defs.BONES && !defs.VIEW ? { uCut: { value: new T.Vector4() }, uCutT: { value: 0 } } : {}), ...uni }, vertexShader: VERT, fragmentShader: FRAG, ...opt }); }
-export const depthMat = (bones, uni = {}) => new T.ShaderMaterial({ glslVersion: G3, uniforms: uni, defines: bones ? { BONES: 1 } : {}, colorWrite: false, side: T.DoubleSide, vertexShader: `in vec4 aB; uniform mat4 uB[24]; void main(){ vec3 p=position;
+export const depthMat = (bones, uni = {}) => new T.ShaderMaterial({ glslVersion: G3, uniforms: uni, defines: bones ? { BONES: 1 } : {}, colorWrite: false, side: T.DoubleSide, vertexShader: `
+#if !defined(HERD)
+in vec4 aB;
+#endif
+ uniform mat4 uB[24]; void main(){ vec3 p=position;
 #ifdef BONES
  p=((uB[int(aB.x+.5)]*(1.-aB.z)+uB[int(aB.y+.5)]*aB.z)*vec4(p,1.)).xyz;
+#endif
+ 
+#if defined(HERD)
+ p=(instanceMatrix*vec4(p,1.)).xyz;
 #endif
  gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(p,1.); }`, fragmentShader: `precision highp float; out vec4 o; void main(){ o=vec4(1.); }` });
 

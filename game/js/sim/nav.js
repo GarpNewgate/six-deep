@@ -5,8 +5,10 @@ import { clamp } from './util.js';
 export const CELLN = 0.5;
 export const WALK = 0, CLIMB = 1, VAULT = 2, DROP = 3, LEAP = 4, HIGH = 5; // HIGH: jump first, then pull yourself up. LEAP: across a gap
 
+const STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
+
 export class Nav {
-  constructor(world, seeds) { this.w = world; this.build(seeds); this.buildTac(); }
+  constructor(world, seeds, data = null) { this.w = world; if (data && this.load(data)) return; this.build(seeds); this.ready(); this.buildTac(); }
   build(seeds) {
     const w = this.w; this.ox = w.minX + 3; this.oz = w.minZ + 3; this.nx = Math.round((w.maxX - 3 - this.ox) / CELLN); this.nz = Math.round((w.maxZ - 3 - this.oz) / CELLN);
     const X = [], Y = [], Z = [], cell = Array.from({ length: this.nx * this.nz }, () => []);
@@ -17,7 +19,7 @@ export class Nav {
       tops.sort((a, b) => a - b); let last = -9;
       for (const t of tops) { if (t - last < .05) continue; if (Math.abs(w.floor(x, t, z, .2, .03) - t) > .04) continue; if (blocked(x, t, z, .35, 1.78)) continue; last = t; cell[j * this.nx + i].push(X.length); X.push(x); Y.push(t); Z.push(z); }
     }
-    this.cell = cell; const N = X.length, links = Array.from({ length: N }, () => []);
+    const N = X.length, links = Array.from({ length: N }, () => []);
     const at = (i, j, y, lo, hi) => { if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1; let best = -1, bd = 1e9; for (const n of cell[j * this.nx + i]) { const d = Y[n] - y; if (d >= lo && d <= hi && Math.abs(d) < bd) { bd = Math.abs(d); best = n; } } return best; };
     const D = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]];
     for (let j = 0; j < this.nz; j++) for (let i = 0; i < this.nx; i++) for (const n of cell[j * this.nx + i]) {
@@ -54,7 +56,12 @@ export class Nav {
     this.n = c; this.x = new Float32Array(c); this.y = new Float32Array(c); this.z = new Float32Array(c); this.lo = new Int32Array(c + 1); const to = [], co = [], ty = [];
     for (let n = 0; n < N; n++) { const k = map[n]; if (k < 0) continue; this.x[k] = X[n]; this.y[k] = Y[n]; this.z[k] = Z[n]; this.lo[k] = to.length; for (const l of links[n]) if (map[l[0]] >= 0) { to.push(map[l[0]]); co.push(l[1]); ty.push(l[2]); } }
     this.lo[c] = to.length; this.to = Int32Array.from(to); this.co = Float32Array.from(co); this.ty = Uint8Array.from(ty);
-    for (const l of cell) for (let i = l.length - 1; i >= 0; i--) { l[i] = map[l[i]]; if (l[i] < 0) l.splice(i, 1); }
+    // places are numbered square by square, so where a square starts is all there is to know
+    this.at = new Int32Array(cell.length + 1); let sum = 0; cell.forEach((l, i) => { this.at[i] = sum; for (const n of l) if (map[n] >= 0) sum++; }); this.at[cell.length] = sum;
+  }
+  // everything that follows from the grid itself
+  ready() {
+    const c = this.n;
     // clearance: steps to the nearest edge
     this.clr = new Uint8Array(c).fill(9); let q = []; for (let n = 0; n < c; n++) { let walk = 0; for (let e = this.lo[n]; e < this.lo[n + 1]; e++) if (this.ty[e] === WALK) walk++; if (walk < 8) { this.clr[n] = 0; q.push(n); } }
     for (let d = 1; d < 6; d++) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) if (this.ty[e] === WALK && this.clr[this.to[e]] > d) { this.clr[this.to[e]] = d; nq.push(this.to[e]); } q = nq; }
@@ -64,12 +71,12 @@ export class Nav {
   }
   nodeAt(x, y, z) {
     const i = clamp(Math.floor((x - this.ox) / CELLN), 0, this.nx - 1), j = clamp(Math.floor((z - this.oz) / CELLN), 0, this.nz - 1); let best = -1, bd = 1e9;
-    for (let r = 0; r < 7; r++) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (const n of this.cell[v * this.nx + u]) { const dy = Math.abs(this.y[n] - y), d = Math.hypot(this.x[n] - x, this.z[n] - z) + dy * (dy > .9 ? 3 : 1); if (d < bd) { bd = d; best = n; } } } if (best >= 0 && bd < (r + 1) * CELLN + .4) break; }
+    for (let r = 0; r < 7; r++) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (let n = this.at[v * this.nx + u], n9 = this.at[v * this.nx + u + 1]; n < n9; n++) { const dy = Math.abs(this.y[n] - y), d = Math.hypot(this.x[n] - x, this.z[n] - z) + dy * (dy > .9 ? 3 : 1); if (d < bd) { bd = d; best = n; } } } if (best >= 0 && bd < (r + 1) * CELLN + .4) break; }
     return best;
   }
   // the nearest place on the grid that can really be walked to from here, not one behind a wall
   nodeFrom(x, y, z) {
-    const i = clamp(Math.floor((x - this.ox) / CELLN), 0, this.nx - 1), j = clamp(Math.floor((z - this.oz) / CELLN), 0, this.nz - 1), c = []; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (const n of this.cell[v * this.nx + u]) if (this.y[n] < y + STEP + .1 && this.y[n] > y - 3) c.push([Math.hypot(this.x[n] - x, this.z[n] - z) + Math.abs(this.y[n] - y) * .8, n]); }
+    const i = clamp(Math.floor((x - this.ox) / CELLN), 0, this.nx - 1), j = clamp(Math.floor((z - this.oz) / CELLN), 0, this.nz - 1), c = []; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const u = i + a, v = j + b; if (u < 0 || v < 0 || u >= this.nx || v >= this.nz) continue; for (let n = this.at[v * this.nx + u], n9 = this.at[v * this.nx + u + 1]; n < n9; n++) if (this.y[n] < y + STEP + .1 && this.y[n] > y - 3) c.push([Math.hypot(this.x[n] - x, this.z[n] - z) + Math.abs(this.y[n] - y) * .8, n]); }
     c.sort((a, b) => a[0] - b[0]); for (const [, n] of c) if (this.w.clear(x, y + .55, z, this.x[n], y + .55, this.z[n], SOLID)) return n; return this.nodeAt(x, y, z);
   }
   // A* with optional per-tac-node danger and a personal seed that makes each bot favour different routes.
@@ -96,7 +103,7 @@ export class Nav {
   // Can someone walk straight from here to there without leaving the grid?
   straight(ax, ay, az, bx, by, bz) {
     const dx = bx - ax, dz = bz - az, d = Math.hypot(dx, dz), n = Math.ceil(d / .22); let y = ay;
-    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (const m of this.cell[j * this.nx + i]) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0) return false; y = this.y[ok]; if (this.clr[ok] === 0 && k < n && Math.abs(x - this.x[ok]) + Math.abs(z - this.z[ok]) > .12 && !this.w.free(x, y + STEP + .03, z, .3, 1.2)) return false; }
+    for (let k = 1; k <= n; k++) { const x = ax + dx * k / n, z = az + dz * k / n, i = Math.floor((x - this.ox) / CELLN), j = Math.floor((z - this.oz) / CELLN); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return false; let ok = -1; for (let m = this.at[j * this.nx + i], m9 = this.at[j * this.nx + i + 1]; m < m9; m++) if (Math.abs(this.y[m] - y) <= STEP + .04) { ok = m; break; } if (ok < 0) return false; y = this.y[ok]; if (this.clr[ok] === 0 && k < n && Math.abs(x - this.x[ok]) + Math.abs(z - this.z[ok]) > .12 && !this.w.free(x, y + STEP + .03, z, .3, 1.2)) return false; }
     return Math.abs(y - by) < .6;
   }
 
@@ -106,19 +113,46 @@ export class Nav {
     for (const n of order) { const a = Math.floor(this.x[n] / gap), b = Math.floor(this.z[n] / gap); let ok = true; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) for (const m of G.get(key(a + i, b + j)) || []) if (Math.abs(this.y[m] - this.y[n]) < 1.2 && Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) < gap) { ok = false; break; } if (!ok) continue; const k = key(a, b); if (!G.has(k)) G.set(k, []); G.get(k).push(n); tac[n] = T.length; T.push(n); }
     let q = T.slice(); while (q.length) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const m = this.to[e]; if (tac[m] < 0 && this.ty[e] === WALK) { tac[m] = tac[n]; nq.push(m); } } q = nq; }
     for (let n = 0; n < N; n++) if (tac[n] < 0) { const a = Math.floor(this.x[n] / gap), b = Math.floor(this.z[n] / gap); let best = -1, bd = 1e9; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const m of G.get(key(a + i, b + j)) || []) { const d = Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) + Math.abs(this.y[m] - this.y[n]) * 2.5; if (d < bd) { bd = d; best = tac[m]; } } tac[n] = best < 0 || bd > gap ? this.nearTac(this.x[n], this.y[n], this.z[n]) : best; }
-    const M = this.m = T.length; this.tx = new Float32Array(M); this.ty_ = new Float32Array(M); this.tz = new Float32Array(M); this.hi = new Uint8Array(M); T.forEach((n, i) => { this.hi[i] = this.roof[n]; this.tx[i] = this.x[n]; this.ty_[i] = this.y[n]; this.tz[i] = this.z[n]; });
+    this.spots(); this.look();
+  }
+  // the places themselves, and which of them lie next to each other
+  spots() {
+    const N = this.n, T = this.t, tac = this.tac, M = this.m = T.length; this.tx = new Float32Array(M); this.ty_ = new Float32Array(M); this.tz = new Float32Array(M); this.hi = new Uint8Array(M); T.forEach((n, i) => { this.hi[i] = this.roof[n]; this.tx[i] = this.x[n]; this.ty_[i] = this.y[n]; this.tz[i] = this.z[n]; });
     const adj = Array.from({ length: M }, () => new Set()); for (let n = 0; n < N; n++) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const a = tac[n], b = tac[this.to[e]]; if (a !== b) adj[a].add(b); } this.adj = adj.map(s => [...s]);
-    // vis: standing sees standing. low: standing viewer still sees a crouched target.
-    const W = this.words = Math.ceil(M / 32); this.vis = new Uint32Array(M * W); this.low = new Uint32Array(M * W); this.expo = new Float32Array(M); this.visList = Array.from({ length: M }, () => []);
+  }
+  // vis: standing sees standing. low: standing viewer still sees a crouched target. known: worked out before, see pack()
+  look(known = null) {
+    const M = this.m, FAR = this.w.big ? 75 : 1e9; const W = this.words = Math.ceil(M / 32); this.vis = new Uint32Array(M * W); this.low = new Uint32Array(M * W); this.expo = new Float32Array(M); this.visList = Array.from({ length: M }, () => []);
     const w = this.w, { tx, ty_: ty, tz } = this;
-    for (let a = 0; a < M; a++) for (let b = a; b < M; b++) {
+    const note = (a, b, ab, ba) => { this.vis[a * W + (b >> 5)] |= 1 << (b & 31); this.vis[b * W + (a >> 5)] |= 1 << (a & 31); this.visList[a].push(b); if (a !== b) this.visList[b].push(a); this.expo[a]++; this.expo[b]++; if (ab) this.low[a * W + (b >> 5)] |= 1 << (b & 31); if (ba) this.low[b * W + (a >> 5)] |= 1 << (a & 31); };
+    if (known) known(note); else for (let a = 0; a < M; a++) for (let b = a; b < M; b++) {
       if (Math.abs(tx[a] - tx[b]) > FAR || Math.abs(tz[a] - tz[b]) > FAR) continue;
-      if (a !== b && !w.clear(tx[a], ty[a] + 1.52, tz[a], tx[b], ty[b] + 1.52, tz[b])) continue; this.vis[a * W + (b >> 5)] |= 1 << (b & 31); this.vis[b * W + (a >> 5)] |= 1 << (a & 31); this.visList[a].push(b); if (a !== b) this.visList[b].push(a); this.expo[a]++; this.expo[b]++;
-      if (a === b || w.clear(tx[a], ty[a] + 1.52, tz[a], tx[b], ty[b] + .85, tz[b])) this.low[a * W + (b >> 5)] |= 1 << (b & 31); if (a === b || w.clear(tx[b], ty[b] + 1.52, tz[b], tx[a], ty[a] + .85, tz[a])) this.low[b * W + (a >> 5)] |= 1 << (a & 31);
+      if (a !== b && !w.clear(tx[a], ty[a] + 1.52, tz[a], tx[b], ty[b] + 1.52, tz[b])) continue; note(a, b, a === b || w.clear(tx[a], ty[a] + 1.52, tz[a], tx[b], ty[b] + .85, tz[b]), a === b || w.clear(tx[b], ty[b] + 1.52, tz[b], tx[a], ty[a] + .85, tz[a]));
     }
     this.lowE = new Float32Array(M); for (let b = 0; b < M; b++) if (this.hi[b]) { let c = 0; for (const a of this.visList[b]) if (!this.hi[a] && this.seesLow(a, b)) c++; this.lowE[b] = c; } // how many places on the ground still see somebody lying down up here
     let mx = 1; for (let a = 0; a < M; a++) mx = Math.max(mx, this.expo[a]); for (let a = 0; a < M; a++) { this.expo[a] /= mx; this.lowE[a] /= mx; }
   }
+  // ---- worked out on our side, shipped as a file (tools/navbake.mjs), so a big map does not cost the player half a minute ----
+  // what the map looks like, in ten sums. Sines and cosines end differently on every device, so close is good enough: moving one box by a centimetre is far more than that
+  static print(w) { const o = new Float64Array(10); o[0] = w.boxes.length; w.boxes.forEach((b, i) => { const k = i % 97 + 1; [b.x, b.z, b.y0, b.y1, b.y1b, b.hx, b.hz, b.yaw, b.flags].forEach((v, q) => { o[q + 1] += v * k; }); }); return o; }
+  pack() {
+    const { n, m, x, y, z, lo, to, co, ty } = this, K = this.at.length - 1, cnt = new Uint8Array(K), walk = new Uint8Array(n), E = [], C = [], Y = []; for (let k = 0; k < K; k++) cnt[k] = this.at[k + 1] - this.at[k];
+    for (let k = 0; k < K; k++) for (let a = this.at[k]; a < this.at[k + 1]; a++) for (let e = lo[a]; e < lo[a + 1]; e++) { if (ty[e] === WALK) { const i = k % this.nx, j = k / this.nx | 0, X = Math.floor((x[to[e]] - this.ox) / CELLN) - i, Z = Math.floor((z[to[e]] - this.oz) / CELLN) - j, d = STEPS.findIndex(q => q[0] === X && q[1] === Z); if (d >= 0 && this.beside(i, j, d, y[a]) === to[e]) { walk[a] |= 1 << d; continue; } } { E.push(a, to[e]); C.push(co[e]); Y.push(ty[e]); } }
+    if (m > 16000) throw new Error('too many spots for this format'); const V = []; for (let a = 0; a < m; a++) { const L = this.visList[a].filter(b => b >= a).sort((p, q) => p - q); V.push(L.length); let c = a; for (const b of L) { V.push((b - c) << 2 | (this.seesLow(a, b) ? 1 : 0) | (this.seesLow(b, a) ? 2 : 0)); c = b; } }
+    const U8 = a => new Uint8Array(a.buffer, a.byteOffset, a.byteLength), parts = [cnt, U8(y), walk, this.roof, U8(Int32Array.from(E)), U8(Float32Array.from(C)), Uint8Array.from(Y), U8(this.tac), U8(Int32Array.from(this.t)), U8(Uint16Array.from(V))], head = Int32Array.from([0x3256414e, parts.length, this.nx, this.nz, n, m, 0, 0, ...new Int32Array(Nav.print(this.w).buffer), ...parts.map(p => p.length)]), all = [U8(head), ...parts];
+    const out = new Uint8Array(all.reduce((s, p) => s + p.length, 0)); let o = 0; for (const p of all) { out.set(p, o); o += p.length; } return out;
+  }
+  // false: made for another version of this map, so work it out here
+  load(d) {
+    const H = new Int32Array(d.slice(0, 32).buffer), F = new Float64Array(d.slice(32, 112).buffer), w = this.w; this.ox = w.minX + 3; this.oz = w.minZ + 3; this.nx = Math.round((w.maxX - 3 - this.ox) / CELLN); this.nz = Math.round((w.maxZ - 3 - this.oz) / CELLN);
+    if (H[0] !== 0x3256414e || H[2] !== this.nx || H[3] !== this.nz || Nav.print(w).some((v, i) => Math.abs(v - F[i]) > .002)) return false; const n = this.n = H[4], m = this.m = H[5], L = new Int32Array(d.slice(112, 112 + H[1] * 4).buffer); let o = 112 + H[1] * 4; const [cnt, yy, walk, roof, ee, cc, tt, tac, tl, vv] = [...L].map(l => { const p = d.slice(o, o + l); o += l; return p; });
+    const K = cnt.length, x = this.x = new Float32Array(n), z = this.z = new Float32Array(n), y = this.y = new Float32Array(yy.buffer), at = this.at = new Int32Array(K + 1); for (let k = 0, s = 0; k < K; k++) { at[k] = s; for (let c = cnt[k]; c--; s++) { x[s] = this.ox + (k % this.nx + .5) * CELLN; z[s] = this.oz + ((k / this.nx | 0) + .5) * CELLN; } at[k + 1] = s; }
+    const E = new Int32Array(ee.buffer), C = new Float32Array(cc.buffer), lo = this.lo = new Int32Array(n + 1); let c = 0; for (let k = 0, e = 0; k < n; k++) { lo[k] = c; for (let q = walk[k]; q; q &= q - 1) c++; while (E[e * 2] === k) { e++; c++; } } lo[n] = c;
+    const to = this.to = new Int32Array(c), co = this.co = new Float32Array(c), ty = this.ty = new Uint8Array(c); let p = 0, e = 0; for (let k = 0; k < K; k++) { const i = k % this.nx, j = k / this.nx | 0; for (let a = at[k]; a < at[k + 1]; a++) { for (let q = 0; q < 8; q++) if (walk[a] >> q & 1) { to[p] = this.beside(i, j, q, y[a]); co[p++] = q > 3 ? .7071 : .5; } while (E[e * 2] === a) { to[p] = E[e * 2 + 1]; co[p] = C[e]; ty[p++] = tt[e++]; } } }
+    this.roof = roof; this.badSeeds = []; this.cutSeeds = []; this.ready(); this.tac = new Int32Array(tac.buffer); this.t = Array.from(new Int32Array(tl.buffer)); this.spots(); const V = new Uint16Array(vv.buffer);
+    this.look(note => { let i = 0; for (let a = 0; a < m; a++) { let b = a; for (let k = V[i++]; k--;) { const q = V[i++]; b += q >> 2; note(a, b, q & 1, q & 2); } } }); return true;
+  }
+  beside(i, j, d, y) { i += STEPS[d][0]; j += STEPS[d][1]; if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1; let best = -1, bd = 1e9; for (let k = j * this.nx + i, n = this.at[k]; n < this.at[k + 1]; n++) { const q = Math.abs(this.y[n] - y); if (q <= STEP && q < bd) { bd = q; best = n; } } return best; }
   nearTac(x, y, z) { let b = 0, bd = 1e9; for (let i = 0; i < this.t.length; i++) { const n = this.t[i], d = Math.hypot(this.x[n] - x, this.z[n] - z) + Math.abs(this.y[n] - y) * 2.5; if (d < bd) { bd = d; b = i; } } return b; }
   tacAt(x, y, z) { const n = this.nodeAt(x, y, z); return n < 0 ? this.nearTac(x, y, z) : this.tac[n]; }
   sees(a, b) { return (this.vis[a * this.words + (b >> 5)] >>> (b & 31) & 1) === 1; }

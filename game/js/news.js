@@ -1,6 +1,15 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.9.0';
+export const VERSION = '1.10.0';
 export const NOTES = [
+  { v: '1.10.0', title: 'Possum City', date: 'December 2026', items: [
+    ['The biggest map in the game', 'Possum City is a new Ground War map: a lost city, 640 meters from end to end, more than twice the ground of Line Nine. Your side holds one end, theirs the other, and five flags lie between: the clinic, the police station, the walled square, the subway and the chemical plant.'],
+    ['Under the streets', 'A subway line runs almost the whole length of the city, with older maintenance tunnels beside it. They come up in the police cellar, at the river, and behind people who only watch the street.'],
+    ['Room to go around', 'A stadium, a railway station, a goods yard, a park with a lake, a covered river, and more than a hundred staircases. Most houses on the way can be entered.'],
+    ['What is still to come here', 'Nobody lives in Possum City any more. The mode with the ones who are left is being built next, and the tram does not run yet.'],
+    ['Quicker into Ground War', 'The routes for the bots come with the game now, so the big maps load faster.'],
+    ['Longer views at night', 'On the big maps you can see further in the dark.'],
+    ['Fixed on Line Nine', 'A wall stood across the steps of the playground slide, and two trees grew into a building.']
+  ] },
   { v: '1.9.0', title: 'Four Against Four', date: 'December 2026', items: [
     ['Three more secret heroes', 'If you know the old code for the Survival screen, there are four of them now. Bobcat carries two revolvers, aims at two people at once, and his bullets come off walls at whoever hides. Hush fades away while she sprints, leaps onto roofs, and carries a silent rifle that does not kick. Alligator has an arm that flies, shocks, breaks and pulls people in. Whoever already has the White Blade has them all.'],
     ['Every hero has a villain', 'When somebody plays a hero, one of four comes for them and stays for the whole match: Alucard, The General with his two swords, Colonel Volt, or The Medium. Each of them has a weakness. Volt shrugs off bullets only while he is charged, and the Medium cannot stand being grabbed.'],

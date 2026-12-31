@@ -2,7 +2,7 @@
 import { World, SOLID, BULLET, SIGHT } from '../sim/world.js'; import { fit, FITS } from './fit.js';
 
 // How each surface texture behaves in the simulation.
-export const SURF = { plaster: 'plaster', brick: 'brick', concrete: 'concrete', asphalt: 'asphalt', sand: 'sand', wood: 'wood', planks: 'wood', metal: 'metal', corrug: 'sheet', tile: 'tile', snow: 'snow', rust: 'sheet', grass: 'grass', dirt: 'dirt', tar: 'concrete', carpet: 'cloth', glass: 'glass', plate: 'metal', panel: 'plaster', rock: 'rock', water: 'water', emit: 'metal' };
+export const SURF = { plaster: 'plaster', brick: 'brick', concrete: 'concrete', asphalt: 'asphalt', sand: 'sand', wood: 'wood', planks: 'wood', metal: 'metal', corrug: 'sheet', tile: 'tile', snow: 'snow', rust: 'sheet', grass: 'grass', dirt: 'dirt', tar: 'concrete', carpet: 'cloth', glass: 'glass', plate: 'metal', panel: 'plaster', rock: 'rock', water: 'water', emit: 'metal', flats: 'plaster', office: 'concrete' };
 
 export class Builder {
   constructor(o) { this.o = o; this.boxes = []; this.quads = []; this.props = []; this.lights = []; this.cols = []; this.T = [{ x: 0, z: 0, yaw: 0, y: 0 }]; this.spawns = [[], []]; this.neutral = []; this.flags = []; this.sites = []; this.signs = []; this.water = []; this.lanes = []; }
@@ -64,6 +64,7 @@ export class Builder {
   light(x, z, y, color, power, o = {}) { const p = this.p(x, z); this.lights.push({ x: p.x, z: p.z, y: y + this.t.y, color, power, r: o.r || .2 }); if (o.fix !== false) this.prop('lamp', x, z, { y, tint: color, kind: o.fix || 'hang', yaw: o.yaw || 0 }); }
   spawn(team, x, z, yaw, y = 0) { const s = { x, z, y, yaw: yaw * Math.PI / 180, team }; (team < 0 ? this.neutral : this.spawns[team]).push(s); }
   flag(id, x, z, y = 0) { this.flags.push({ id, x, z, y }); }
+  fire(x, z, y = 0, r = 1) { const p = this.p(x, z); (this.fires ||= []).push({ x: p.x, z: p.z, y: y + this.t.y, r }); this.light(x, z, y + 1.3, '#ff9a4a', 9 * r, { fix: false }); }
   site(id, x, z, y = 0) { this.sites.push({ id, x, z, y }); }
 
   // ---- props with collision ----
@@ -110,7 +111,7 @@ export class Builder {
     this.cols.push(...ex); const w = new World(this.o.size); w.groundMat = SURF[this.o.ground] || 'dirt'; w.big = !!this.o.big; for (const c of this.cols) w.add(c); w.build();
     // what surface is underfoot, for footsteps
     w.patches = this.quads.map(q => ({ ...q, c: Math.cos(q.yaw), s: Math.sin(q.yaw), mat: SURF[q.mat] || 'dirt' }));
-    return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water, lanes: this.lanes };
+    return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water, lanes: this.lanes, fires: this.fires };
   }
 }
 export function surfaceAt(world, x, y, z) {

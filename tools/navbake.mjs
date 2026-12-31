@@ -1,0 +1,8 @@
+// Works out the walking routes of the big maps and writes them to game/assets/nav. Run after every change of such a map: node --max-old-space-size=8000 tools/navbake.mjs [maps...]
+import fs from 'fs'; import zlib from 'zlib'; import { BIGMAPS, ALLMAPS } from '../game/js/maps/index.js'; import { Nav } from '../game/js/sim/nav.js'; const OUT = 'game/assets/nav';
+fs.mkdirSync(OUT, { recursive: true }); for (const id of process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(BIGMAPS)) {
+  let t = Date.now(); const m = ALLMAPS[id](), S = [...m.spawns[0], ...m.spawns[1], ...m.neutral, ...m.flags, ...m.sites], n = new Nav(m.world, S), t1 = Date.now() - t; if (n.badSeeds.length || n.cutSeeds.length) console.log('NOT REACHABLE', JSON.stringify([n.badSeeds, n.cutSeeds]));
+  const d = zlib.gzipSync(n.pack(), { level: 9 }); fs.writeFileSync(`${OUT}/${id}.bin`, d); t = Date.now(); const q = new Nav(m.world, S, new Uint8Array(zlib.gunzipSync(fs.readFileSync(`${OUT}/${id}.bin`)))), t2 = Date.now() - t, bad = [];
+  for (const k of ['x', 'y', 'z', 'roof', 'clr', 'tac', 't', 'at', 'vis', 'low', 'expo', 'lowE', 'hi']) if (q[k].length !== n[k].length || q[k].some((v, i) => v !== n[k][i])) bad.push(k); for (let a = 0; a < n.n; a++) { const E = N => [...N.to.slice(N.lo[a], N.lo[a + 1])].map((b, i) => [b, N.co[N.lo[a] + i], N.ty[N.lo[a] + i]].join(':')).sort().join(); if (E(n) !== E(q)) { bad.push('links at ' + a); break; } }
+  console.log(id, 'places', n.n, 'spots', n.m, 'worked out in', t1, 'ms, loaded in', t2, 'ms,', d.length >> 10, 'KB', bad.length ? 'DIFFERENT: ' + bad : 'the same'); if (bad.length) process.exit(1);
+}

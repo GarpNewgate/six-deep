@@ -64,6 +64,18 @@ u=(xx+yy)*12; v=(xx-yy)*12; di=((np.floor(u)+np.floor(v))%2); du=np.abs(u%1-.5);
 g2=np.maximum(lines(2,.004,xx),lines(1,.004,yy)); c=.86+.05*(f-.5)+.03*(f3-.5)-.3*g2-.12*sm(.55,.85,fbm(3,4,111))*sm(.4,1,yy); save('panel',rgb(np.clip(c,0,1),(0,0,0),(1,.99,.97)),-g2*.6+f*.05,1.3)
 d1,d2,id_=cells(26,121); fc=rng.random(26)[id_]; rg=1-sm(0,.02,d2-d1); c=.58+.24*fc+.2*(f2-.5)+.12*(f3-.5)-.2*rg; save('rock',rgb(np.clip(c,0,1),(.0,.0,.0),(1,.96,.9)),fc*.6+f2*.5-rg*.4,1.8)
 save('emit',.9+.3*(f2-.5)-.35*sm(.55,.7,fbm(6,4,131)),f2*.4,1.0)
+# the upper floors of a city. One picture covers 14 m: four storeys of 3.5 m. Row 0 of the picture is the bottom of the wall
+def facade(name,bays,ww,wh,sill,base,seed,strip=False):
+    r=np.random.default_rng(seed); h=yy*14; w=xx*14; bw=14/bays; st=np.floor(h/3.5).astype(int)%4; bay=np.floor(w/bw).astype(int)%bays; hy=h%3.5; wx=w%bw-bw/2; px=14/N
+    inx=1-sm(ww/2-px,ww/2+px,np.abs(wx)); iny=sm(sill-px,sill+px,hy)*(1-sm(sill+wh-px,sill+wh+px,hy)); win=inx*iny
+    fr=win*(1-sm(.05,.09,np.minimum(ww/2-np.abs(wx),np.minimum(hy-sill,sill+wh-hy)))); mull=win*(1-sm(.025,.05,np.abs(wx))) if ww<2.2 else 0; bar=win*(1-sm(.025,.05,np.abs(hy-sill-wh*.62)))
+    k=r.random((4,bays))[st,bay]; q=r.random((4,bays))[st,bay]; up=(hy-sill)/wh; glass=np.stack([.10+.10*up,.13+.12*up,.16+.13*up],2)*(1+.5*(f2-.5))[...,None]
+    cur=((k>.45)&(np.abs(wx)>ww*(.10+.3*q))).astype(float); cloth=np.array([.62,.58,.5])*(.55+.3*np.abs(np.sin(wx*26)))[...,None]; glass=glass*(1-cur[...,None]*.75)+cloth*cur[...,None]*.6
+    lit=(k<.09)[...,None]; glass=np.where(lit,np.array([1.,.8,.5])*(.8+.25*up)[...,None],glass); board=((q>.9)&(k>.3))[...,None]; glass=np.where(board,np.array([.46,.36,.25])*(.7+.5*((hy*3)%1>.08))[...,None]*(.8+.4*f3)[...,None],glass)
+    led=sm(sill-.17,sill-.14,hy)*(1-sm(sill-.02,sill,hy))*(1-sm(ww/2+.12,ww/2+.16,np.abs(wx))); band=(1-sm(.10,.16,hy))+sm(3.36,3.42,hy); streak=(1-sm(ww/2,ww/2+.1,np.abs(wx)))*(1-sm(0,sill,sill-hy))*(hy<sill)*fbm(60,2,seed+5)
+    c=base*(.92+.16*(f-.5)+.1*(f3-.5))[...,None]*np.ones(3)-.16*streak[...,None]; c=c*(1-.12*band[...,None])+.10*led[...,None]; c=c*(1-win[...,None])+glass*win[...,None]; m=np.clip(fr+mull+bar,0,1)[...,None]; c=c*(1-m)+np.array([.7,.68,.64])*m
+    save(name,c,-win*.7+m[...,0]*.3+led*.5+f3*.06*(1-win),1.6)
+facade('flats',5,1.25,1.75,.9,.82,201); facade('office',4,2.9,1.9,.85,.7,211)
 save('noise',np.stack([fbm(3,5,141),fbm(6,5,142),fbm(24,4,143)],2),f*.0,1.0)
 print(sum(os.path.getsize(f'{OUT}/{n}') for n in os.listdir(OUT))//1024,'KB',len(os.listdir(OUT)))
 im=Image.new('RGB',(6*256,4*256)); 
