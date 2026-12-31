@@ -1,13 +1,18 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.11.0';
+export const VERSION = '1.11.1';
 export const NOTES = [
+  { v: '1.11.1', title: 'The Tram Runs', date: 'December 2026', items: [
+    ['Ride it', 'A tram goes up and down the long street north of the square in Possum City, in every mode there. It stops at five places for ten seconds each. Walk on, move about, shoot from it, jump off. It is marked with a T on the small map when it is near.'],
+    ['Your squad comes along', 'Get on, and your soldiers get on with you. Get off, and so do they. Other squads wait at the stops and ride when it takes them where they are going.'],
+    ['Mind the rails', 'It does not brake for anybody. Not for you, and not for the dead.']
+  ] },
   { v: '1.11.0', title: 'Outbreak', date: 'December 2026', items: [
     ['The dead are out', 'A new Ground War mode on Possum City: Outbreak. It is Conquest between two armies, in a city where neither is wanted. Pick it under Ground War, Mode. It works alone and with your party.'],
     ['What walks the streets', 'The dead shuffle, walk or run, and they follow noise. Packs of skinless hounds. Things that climb out of sight, hiss, and leap. And the haulers, too big to stop, with a tank on the back that you should aim for. They hunt both sides, and anyone they get costs that army a point.'],
     ['Invidia', 'Somebody is locked in the square, and the road to the middle flag goes right past him. He attacks everyone. Bring him down and he gets up as something worse, twice. The squad that does the most damage wins points for its army each time, and the third time he stays down.'],
     ['Heroes are welcome', 'You can switch the heroes and villains on in Outbreak too. Nothing about it is balanced.'],
     ['Say any name', 'If the voices download but do not start, the game now says so and lets you try again.'],
-    ['Still to come here', 'The tram does not run yet, and two more residents have not moved in.']
+    ['Still to come here', 'Two more residents have not moved in.']
   ] },
   { v: '1.10.0', title: 'Possum City', date: 'December 2026', items: [
     ['The biggest map in the game', 'Possum City is a new Ground War map: a lost city, 640 meters from end to end, more than twice the ground of Line Nine. Your side holds one end, theirs the other, and five flags lie between: the clinic, the police station, the walled square, the subway and the chemical plant.'],

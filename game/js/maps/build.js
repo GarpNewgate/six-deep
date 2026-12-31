@@ -111,7 +111,7 @@ export class Builder {
     this.cols.push(...ex); const w = new World(this.o.size); w.groundMat = SURF[this.o.ground] || 'dirt'; w.big = !!this.o.big; for (const c of this.cols) w.add(c); w.build();
     // what surface is underfoot, for footsteps
     w.patches = this.quads.map(q => ({ ...q, c: Math.cos(q.yaw), s: Math.sin(q.yaw), mat: SURF[q.mat] || 'dirt' }));
-    return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water, lanes: this.lanes, fires: this.fires, arena: this.arena, lair: this.lair };
+    return { ...this.o, world: w, boxes: this.boxes, quads: this.quads, props: this.props, lights: this.lights, spawns: this.spawns, neutral: this.neutral, flags: this.flags, sites: this.sites, water: this.water, lanes: this.lanes, fires: this.fires, arena: this.arena, lair: this.lair, tram: this.tram };
   }
 }
 export function surfaceAt(world, x, y, z) {

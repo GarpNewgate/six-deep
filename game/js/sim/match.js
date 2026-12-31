@@ -1,4 +1,5 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
+import { Tram } from './tram.js';
 import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
@@ -17,6 +18,7 @@ export class Match {
   constructor(o) {
     this.o = o; this.close = !!o.blades || o.fight === 'cqc'; this.map = o.map; this.world = o.map.world; this.nav = o.nav; this.rng = new Rng(o.seed || 1); this.mode = MODES[o.mode]; this.time = 0; this.events = []; this.over = false; this.score = [0, 0];
     this.limit = o.limit || this.mode.limit; this.preLen = o.pre ?? 5; this.preT = this.preLen; this.endT = this.preT + (o.time || this.mode.time); this.items = []; this.smokes = []; this.dogs = []; this.helos = []; this.strikes = []; this.things = []; this.nuke = null; this.packs = []; this.tags = []; this.flags = []; this.first = true; this.lead = -1;
+    if (this.map.tram) this.tram = new Tram(this);
     this.radar = [0, 1].map(() => ({ satcom: 0, sweep: 0, jam: 0, emp: 0, next: 0 })); this.orders = [null, null];
     this.soldiers = []; const R = this.mode.roster ? this.mode.roster(o) : [0, 1].flatMap(t => o.squads[t].members.slice(0, 6).map((d, i) => [t, d, i])); R.forEach(([t, d, i]) => { const p = o.people?.find(q => q.team === t && q.i === i), s = new Soldier(this, this.soldiers.length, t, d, o.people ? !!p : t === 0 && i === o.human); s.peer = p ? p.peer : null; this.soldiers.push(s); });
     for (const s of this.soldiers) { s.pingT = -99; s.px = s.pz = 0; } this.big = !!this.mode.big; this.rules = this.mode.rules || null; this.side = [0, 1].map(t => this.soldiers.filter(s => s.team === t)); this.tickN = 0;
@@ -49,7 +51,7 @@ export class Match {
 
   step(dt) {
     if (this.over) { this.time += dt; return; }
-    this.time += dt; this.heavy = this.went = 0; if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
+    this.time += dt; this.heavy = this.went = 0; this.tram?.step(dt); if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
     if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.net?.holding()) this.respawn(s); }
     if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
@@ -130,7 +132,7 @@ export class Match {
 
   hitHelo(o, s, d) { this.ev('hit', s, o, 'helo'); this.hurtHelo(o, s, d); }
   addDog(s, at) { this.dogs.push(new Dog(this, s, at)); }
-  hitDog(o, s, d, quiet, part, at) { if (o.bk) return this.hitBeast(o, s, d, quiet, part, at); o.hp -= d; o.hurtBy = s; if (!quiet) this.ev('hit', s, o, 'dog'); if (o.hp <= 0) { this.mode.onDown?.(this, s, 'dog'); this.award(s, 100, 'Dog down'); this.ev('dogdown', o); } }
+  hitDog(o, s, d, quiet, part, at) { if (o.bk) return this.hitBeast(o, s, d, quiet, part, at); o.hp -= d; o.hurtBy = s; if (!quiet) s && this.ev('hit', s, o, 'dog'); if (o.hp <= 0) { if (s) { this.mode.onDown?.(this, s, 'dog'); this.award(s, 100, 'Dog down'); } this.ev('dogdown', o); } }
   // one of the horde. s: who did it, if anybody
   hitBeast(o, s, d, quiet, part = 'chest', at) {
     if (o.hp <= 0) return; o.hurt(d, part, s); const dead = o.hp <= 0; if ((!quiet || dead) && s) this.ev('hit', s, o, part === 'head' ? 'head' : 'dog', { dead, ...(at ? { x: at[0], y: at[1], z: at[2] } : {}) }); if (!dead) return;

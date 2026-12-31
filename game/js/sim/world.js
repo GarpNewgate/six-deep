@@ -63,6 +63,7 @@ export class World {
       if (tx < tz) { enter = tx; tx += tdx; i += si; } else { enter = tz; tz += tdz; j += sj; }
       if (enter > 1e8) break;
     }
+    const v = this.movers && this.mov; if (v) { let a = 0, e = best; for (const [o, d, lo, hi] of [[ox, dx, v.x0, v.x1], [oz, dz, v.z0, v.z1], [oy, dy, v.y0, v.y1]]) { if (Math.abs(d) < 1e-9) { if (o < lo || o > hi) { a = 1; e = 0; break; } } else { const p = (lo - o) / d, q = (hi - o) / d; a = Math.max(a, Math.min(p, q)); e = Math.min(e, Math.max(p, q)); } } if (a <= e) for (const b of this.movers) if (b.flags & mask && b !== skip && this.rayBox(b, ox, oy, oz, dx, dy, dz, best)) { best = R.t; found = true; h.box = b; h.exit = R.exit; h.nx = R.nx; h.ny = R.ny; h.nz = R.nz; if (any) { h.t = best; return h; } } }
     if (!found) return null;
     h.t = best; return h;
   }
@@ -99,7 +100,7 @@ export class World {
     const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (d < 1e-4) return true;
     // what stood in the way last time usually still does
-    const l = this.wasIn; if (l && l.flags & mask && this.rayBox(l, ax, ay, az, dx / d, dy / d, dz / d, d - 0.02)) return false;
+    const l = this.wasIn; if (l && l.id >= 0 && l.flags & mask && this.rayBox(l, ax, ay, az, dx / d, dy / d, dz / d, d - 0.02)) return false;
     const h = this.ray(ax, ay, az, dx / d, dy / d, dz / d, d - 0.02, mask, null, true); if (!h) return true; if (h.box) this.wasIn = h.box; return false;
   }
   gather(x, z, r) {
@@ -109,6 +110,7 @@ export class World {
       const c = this.cells[j * this.nx + i];
       for (let k = 0; k < c.length; k++) { const b = c[k]; if (b.stamp !== st && (b.flags & SOLID)) { b.stamp = st; out.push(b); } }
     }
+    const v = this.movers && this.mov; if (v && x > v.x0 - r && x < v.x1 + r && z > v.z0 - r && z < v.z1 + r) for (const b of this.movers) out.push(b);
     return out;
   }
   topAt(b, x, z) {

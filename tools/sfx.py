@@ -134,6 +134,13 @@ seed('lclick'); sfx('lclick', mix(*[(i * .052 + R.uniform(0, .012), click(R.unif
 seed('roar'); sfx('roar', np.tanh(room(mix((0, throat(1.7, (64, 92, 84, 50), (OH, AH, AH, OH), .35, 1.0, .5)), (0, throat(1.6, (47, 66, 60, 38), (OH, UH, OH, OH), .3, .6, .4))), .9, .22, 80, 2600, .5) * 2.2), .92, 80)
 seed('bslam'); sfx('bslam', np.tanh(mix((0, sweep(.6, 120, 34, .16, .04) * 1.6), (0, bp(nz(.5), 90, 1200) * ex(.5, .07)), (.03, bp(nz(.6), 500, 4200) * ex(.6, .12) * .3)) * 1.5), .9, 80)
 seed('hstep'); sfx('hstep', mix((0, sweep(.35, 95, 40, .08) * 1.3), (.01, bp(nz(.2), 150, 1300) * ex(.2, .03) * .5)), .8, 64)
+# the tram: iron on iron, two strokes of the bell, air let out of the brakes
+seed('tramroll'); d = 2.4; t = T(d); w = bp(nz(d), 50, 420) * (.8 + .25 * np.sin(2 * np.pi * 5 / 2.4 * t * 2)) + bp(nz(d), 900, 2600) * .10 + np.sin(2 * np.pi * 62.5 * t) * .10 + np.sin(2 * np.pi * 125 * t) * .05
+for k in range(4):
+    for o in (0, .09): i = int((k * .6 + o) * SR); q = sweep(.12, 170, 70, .03) * .8 + bp(nz(.12), 500, 2600) * ex(.12, .012) * .6; w[i:i + len(q)] += q[:len(w) - i]
+n = int(.05 * SR); w[:n] = w[:n] * np.linspace(0, 1, n) + w[-n:] * np.linspace(1, 0, n); S['tramroll'] = (norm(w[:-n], .8), 72)
+seed('tbell'); q = ring(1.3, [1180, 1770, 2655, 3540, 4720], .34, [1, .5, .5, .25, .15]); sfx('tbell', room(mix((0, q), (.26, q * .9)), .6, .18, 300, 6000, .3), .8, 72)
+seed('thiss'); d = .9; t = T(d); sfx('thiss', bp(nz(d), 1500, 9000) * np.minimum(1, t / .02) * np.exp(-t / .28) + bp(nz(d), 100, 500) * np.exp(-t / .05) * .6, .7, 64)
 def mp3(x, br):
     b = io.BytesIO(); wavfile.write(b, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16)); return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', f'{br}k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 from concurrent.futures import ThreadPoolExecutor

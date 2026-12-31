@@ -275,6 +275,7 @@ export default function () {
     up(() => { }); b.prop('backdrop', 0, 0, { kind: 'ruins' });
     for (const z of [-60, -51, -42, -33, -24, -16, -8, 0, 8, 16, 24, 33, 42, 51, 60]) for (const x of [308, 313]) { b.spawn(1, x, z, 90, S); b.spawn(0, -x, z, -90, S); }
     for (const s of PM) for (const [x, z, y] of [[135, 0, S], [48, 49, S], [48, -49, S], [30, -90, F]]) b.spawn(-1, s * x, z, s * 90, y);
+    b.tram = { z: -49, y: S, stops: [-200, -100, 0, 100, 200] };
     b.arena = { x: 0, y: S, z: 0, hx: 40, hz: 29 }; b.lair = [{ x: 182, y: S, z: 26 }];
     b.flag('A', -182, -26, S); b.flag('B', 0, 72, S); b.flag('C', 0, 0, S); b.flag('D', 0, -80, 0); b.flag('E', 182, 26, S); return b.finish();
   }
