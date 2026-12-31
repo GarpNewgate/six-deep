@@ -1,0 +1,7 @@
+// somebody with the back to a wall, crouched, at its end and leaning out, as the others see it over the wire. node test/wallnet.mjs
+import { packS, Track } from '../game/js/net/wire.js'; import { wrap } from '../game/js/sim/util.js';
+let bad = 0; const ok = (t, v, x = '') => { console.log((v ? 'ok   ' : 'FAIL ') + t, x); if (!v) bad++; };
+const base = () => ({ alive: true, x: 3, y: 1, z: -4, viewY: 1, grounded: true, sprinting: false, slideT: 0, stance: 1, in: {}, aimYaw: .4, aimPitch: 0, ads: 0, vx: 1, vy: 0, vz: 0, hp: 80, armor: 0, cur: 0, gun: { g: {} }, reviving: null, red: 0 });
+let worst = 0; for (let i = 0; i < 64; i++) for (const side of [-1, 0, 1]) for (const out of [null, { x: 1, z: 1, k: side }]) { const a = i / 64 * 6.2832, s = base(); s.wall = { nx: Math.sin(a), nz: Math.cos(a), side, out, v: .5, lean: 1 }; const p = packS(s); if (!Number.isSafeInteger(p[5]) || p[5] < 0) bad++; const f = p[5], W = {}; W.a = (f >> 20 & 127) / 128 * 6.2832; worst = Math.max(worst, Math.abs(wrap(W.a - a))); if ((f >> 27 & 3) - 1 !== side || !!(f & 1 << 29) !== !!out || !(f & 1 << 19) || (f >> 8 & 3) !== 1) bad++; }
+ok('every direction, end and lean comes across', !bad && worst < .03, worst.toFixed(3)); { const s = base(); ok('nobody on a wall by accident', !(packS(s)[5] & 1 << 19)); s.mount = { eye: 1.5 }; ok('nor when the gun rests on a ledge', !(packS(s)[5] & 1 << 19)); }
+process.exit(bad ? 1 : 0);

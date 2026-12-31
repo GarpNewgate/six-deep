@@ -7,6 +7,12 @@ export const PRESETS = {
   bumper: { name: 'Bumper Jumper', map: { melee: 0, crouch: 1, use: 2, swap: 3, jump: 4, lethal: 5, ads: 6, fire: 7, board: 8, menu: 9, sprint: 10, tactical: 11, streak: 12, push: 13, left: 14, next: 15 } },
   bumperTac: { name: 'Bumper Jumper Tactical', map: { tactical: 0, melee: 1, use: 2, swap: 3, jump: 4, lethal: 5, ads: 6, fire: 7, board: 8, menu: 9, sprint: 10, crouch: 11, streak: 12, push: 13, left: 14, next: 15 } },
 };
+// close combat has buttons of its own. 'same' is the layout from above
+export const CLOSE = {
+  same: { name: 'Same as shooting', map: null },
+  agent: { name: 'Old Agent', map: { crouch: 0, melee: 1, use: 2, jump: 3, tactical: 4, lethal: 5, ads: 6, fire: 7, board: 8, menu: 9, sprint: 10, swap: 11, streak: 12, push: 13, left: 14, next: 15 } },
+};
+export const MOVES = { jump: 'Jump / wall / climb', crouch: 'Crouch / crawl / roll', fire: 'Hands / knock / fire', ads: 'Aim', melee: 'Strike', use: 'Reload / pat down', swap: 'Swap gun / eye view', sprint: 'Sprint / shoulder' };
 export const ACTIONS = { jump: 'Jump', melee: 'Melee', use: 'Reload / use', swap: 'Swap gun', tactical: 'Tactical', lethal: 'Lethal', ads: 'Aim', fire: 'Fire', sprint: 'Sprint', crouch: 'Crouch / slide', streak: 'Use streak', push: 'Order: push there', left: 'Flip gun / on me', next: 'Next streak', board: 'Scoreboard', menu: 'Pause' };
 export const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'View', 'Menu', 'L3', 'R3', '↑', '↓', '←', '→'];
 export const KEYS = { jump: 'Space', melee: 'KeyV', reload: 'KeyR', useK: 'KeyF', swap: 'KeyQ', tactical: 'KeyE', lethal: 'KeyG', sprint: 'ShiftLeft', crouch: 'KeyC', prone: 'KeyZ', streak: 'Digit4', push: 'KeyX', left: 'KeyB', next: 'Digit3', board: 'Tab', menu: 'Escape' };
@@ -24,7 +30,7 @@ export class Input {
   lock() { try { const p = this.canvas.requestPointerLock?.(); p?.catch?.(() => { }); } catch { } }
   unlock() { if (document.pointerLockElement) document.exitPointerLock(); this.locked = false; }
   poll(dt) {
-    this.pb.set(this.b); this.b.fill(0); if (window.Droid?.pad) { const q = window.Droid.pad().split(',').map(Number), n = window.__pad ||= { on: false, b: new Float32Array(17), a: [0, 0, 0, 0], g: [0, 0] }; n.on = q[0] === 1; for (let i = 0; i < 17; i++) n.b[i] = q[1] >> i & 1; n.b[6] = Math.max(n.b[6], q[2] || 0); n.b[7] = Math.max(n.b[7], q[3] || 0); n.a = q.slice(4, 8); n.g[0] += q[8] || 0; n.g[1] += q[9] || 0; } if (this.parted) { this.ax = [0, 0, 0, 0]; const D = this.devices(); for (const s of this.parted) s.feed(D, dt); this.any2(); return; } const nat = window.__pad; let A = [0, 0, 0, 0], on = false; let L = []; try { L = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch { }
+    this.cq = false; this.pb.set(this.b); this.b.fill(0); if (window.Droid?.pad) { const q = window.Droid.pad().split(',').map(Number), n = window.__pad ||= { on: false, b: new Float32Array(17), a: [0, 0, 0, 0], g: [0, 0] }; n.on = q[0] === 1; for (let i = 0; i < 17; i++) n.b[i] = q[1] >> i & 1; n.b[6] = Math.max(n.b[6], q[2] || 0); n.b[7] = Math.max(n.b[7], q[3] || 0); n.a = q.slice(4, 8); n.g[0] += q[8] || 0; n.g[1] += q[9] || 0; } if (this.parted) { this.ax = [0, 0, 0, 0]; const D = this.devices(); for (const s of this.parted) s.feed(D, dt); this.any2(); return; } const nat = window.__pad; let A = [0, 0, 0, 0], on = false; let L = []; try { L = navigator.getGamepads ? [...navigator.getGamepads()] : []; } catch { }
     let best = null; for (const p of L) if (p && p.connected && (p.mapping === 'standard' || p.buttons.length >= 12)) { const act = p.buttons.some(b => b.pressed) || p.axes.some(a => Math.abs(a) > .3); if (!best || act) best = p; if (act) break; } this.pad = best;
     if (nat && nat.on) { on = true; for (let i = 0; i < 17; i++) this.b[i] = nat.b[i] || 0; A = nat.a.slice(0, 4); this.gy = [nat.g?.[0] || 0, nat.g?.[1] || 0]; if (nat.g) { nat.g[0] = nat.g[1] = 0; } } else if (best) { on = true; for (let i = 0; i < 17; i++) this.b[i] = best.buttons[i] ? Math.max(best.buttons[i].value, best.buttons[i].pressed ? 1 : 0) : 0; A = [best.axes[0] || 0, best.axes[1] || 0, best.axes[2] || 0, best.axes[3] || 0]; }
     if (this.set.swapAB) { const b = this.b; [b[0], b[1]] = [b[1], b[0]];[b[2], b[3]] = [b[3], b[2]]; } this.has = on; this.ax = A; if (this.b.some((v, i) => v > .5 && this.pb[i] <= .5) || Math.hypot(A[0], A[1]) > .5 || Math.hypot(A[2], A[3]) > .5) { if (this.last !== 'pad') { this.last = 'pad'; } this.wake?.(); }
@@ -37,7 +43,7 @@ export class Input {
   // two players: the menus listen to everybody, the seats each to their own (see split.js)
   any2() { for (const s of this.parted) { for (let i = 0; i < 17; i++) this.b[i] = Math.max(this.b[i], s.b[i]); for (let i = 0; i < 4; i++) if (Math.abs(s.ax[i]) > Math.abs(this.ax[i])) this.ax[i] = s.ax[i]; } if (this.b.some((v, i) => v > .5 && this.pb[i] <= .5)) { this.last = 'pad'; this.wake?.(); } }
   end() { this.kp.clear(); this.m.x = this.m.y = this.m.w = 0; this.pm = this.m.b; }
-  map(a) { const o = this.set.binds?.[a]; return o ?? PRESETS[this.set.preset]?.map[a] ?? PRESETS.tactical.map[a]; }
+  map(a, cq = this.cq) { if (cq) { const S = this.set, q = S.cqBinds?.[a] ?? CLOSE[S.cqPreset]?.map?.[a]; if (q !== undefined) return q; } const o = this.set.binds?.[a]; return o ?? PRESETS[this.set.preset]?.map[a] ?? PRESETS.tactical.map[a]; }
   down(a) { const b = this.map(a), th = a === 'fire' || a === 'ads' ? this.set.trigger ?? .2 : .4; return this.b[b] > th || this.k.has(KEYS[a]); }
   hit(a) { const b = this.map(a), th = a === 'fire' || a === 'ads' ? this.set.trigger ?? .2 : .4; return (this.b[b] > th && this.pb[b] <= th) || this.kp.has(KEYS[a]); }
   // how far the trigger is in, for grips: 0 none, .5 part of the way, 1 all the way. A trigger that only knows on and off says 0 and the game asks for a second press instead

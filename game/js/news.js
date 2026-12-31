@@ -1,6 +1,14 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.13.1';
+export const VERSION = '1.14.0';
 export const NOTES = [
+  { v: '1.14.0', title: 'Back to the Wall', date: 'December 2026', items: [
+    ['Walls', 'Close combat: walk up to a wall and press jump to put your back against it. Slide along it, look around its end, and aim to step out and shoot. Let go of aim and you are back behind it. Low cover works too: aim to rise over it, jump to climb it. Strike the wall to knock, and somebody may come to look.'],
+    ['Hands up', 'Aim at somebody up close who has not noticed you and the hands go up. Keep your aim on them and walk up to pat them down: ammo, a grenade, and what they know about the others. Look away too long and they reach for their gun.'],
+    ['Crawling', 'New crawl, with elbows and knees that do the work, for every gun. In close combat your body turns to where you crawl.'],
+    ['Its own page in Settings', 'Settings, Close combat: buttons that only count there, with a ready made layout called Old Agent, how far away and how fast the camera is, and which shoulder it looks over.'],
+    ['Its own display', 'A life bar, a figure that shows whether you stand, crouch, crawl or lean on a wall, and what you can do right now with the button for it.'],
+    ['Camera', 'It changes shoulders by itself when you lean out to the left, slides along walls instead of into them, and no longer ends up behind a wire fence.']
+  ] },
   { v: '1.13.1', title: 'Hold the Blade Right', date: 'December 2026', items: [
     ['The block', 'The White Blade held his sword over his head with one arm when blocking. He now holds it upright in front of him, with both hands.'],
     ['Zombies: together from the start', 'Two of you used to start in the yard and two in the garage under the building. Now all of you start in the yard.'],

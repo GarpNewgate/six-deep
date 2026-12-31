@@ -108,7 +108,7 @@ export class Bot {
     for (const c of this.con.values()) { if (c.vis) { const e = c.e, k = 1 - Math.exp(-dt / this.k.lag), kv = 1 - Math.exp(-dt / (this.k.lag * 1.7)); c.vx += (e.vx - c.vx) * kv; c.vz += (e.vz - c.vz) * kv; c.x += c.vx * dt; c.z += c.vz * dt; c.x += (e.x - c.x) * k * .75; c.z += (e.z - c.z) * k * .75; c.y += (e.y - c.y) * k; c.eye = c.eye === undefined ? e.eye : c.eye + (e.eye - c.eye) * k; } else if (this.m.time - c.seenT < .15) { c.x += c.vx * dt * .8; c.z += c.vz * dt * .8; } }
   }
   pickTarget() {
-    const s = this.s, now = this.m.time; let b = null, bs = -1e9; for (const c of this.con.values()) { const age = now - c.seenT; if (!c.vis && age > 5) continue; const d = dist2(c.x, c.z, s.x, s.z), an = Math.abs(wrap(Math.atan2(s.x - c.x, s.z - c.z) - s.yaw)); let v = -d * .06 - an * 1.1 + (c.vis ? 6 : -age * 1.2) + Math.min(80, c.dealt) * .025 + (c.e === this.tgt ? 1.3 : 0) + c.frac; if (now - c.e.lastShotT < .6) v += .8; if (v > bs) { bs = v; b = c; } } return b;
+    const s = this.s, now = this.m.time; let b = null, bs = -1e9; for (const c of this.con.values()) { const age = now - c.seenT; if (!c.vis && age > 5 || c.e.cq?.k === 'hands' && c.e.cq.o !== s && now - c.e.cq.t1 < .5) continue; const d = dist2(c.x, c.z, s.x, s.z), an = Math.abs(wrap(Math.atan2(s.x - c.x, s.z - c.z) - s.yaw)); let v = -d * .06 - an * 1.1 + (c.vis ? 6 : -age * 1.2) + Math.min(80, c.dealt) * .025 + (c.e === this.tgt ? 1.3 : 0) + c.frac; if (now - c.e.lastShotT < .6) v += .8; if (v > bs) { bs = v; b = c; } } return b;
   }
 
   // ---------- main ----------
