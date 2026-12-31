@@ -2,7 +2,7 @@
 import { clamp, dist2, Rng, DEG, lerp } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
-import { MODES } from './modes.js'; import { rival, arrived } from './rival.js'; import { fell, tend } from './fiend.js';
+import { MODES } from './modes.js'; import { rival, arrived } from './rival.js'; import { fell, tend } from './fiend.js'; import { tick as heroTick, bounce, flying, PHASE } from './heroes.js';
 import { streaksOf, DIFFICULTY } from './data.js'; import { Adapt } from './adapt.js'; import { StreakOps, GEAR, drive } from './streaks.js';
 import { surfaceAt } from '../maps/build.js';
 import { Bot, Intel } from './bots.js';
@@ -52,7 +52,7 @@ export class Match {
     this.time += dt; this.heavy = this.went = 0; if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
     if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.net?.holding()) this.respawn(s); }
-    if (this.boss && !this.mode.coop && !this.o.guest) tend(this, this.boss, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
+    if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
     if (!this.frozen && !this.mode.rounds && !this.mode.coop) { const a = this.score[0], b = this.score[1], ld = a > b ? 0 : b > a ? 1 : -1; if (ld !== this.lead && ld >= 0 && Math.max(a, b) > this.limit * .1) { if (this.lead >= -1) { this.say(ld, 'lead'); this.say(1 - ld, 'behind'); } this.lead = ld; } }
     if (this.score[0] >= this.limit || this.score[1] >= this.limit || (!this.mode.rounds && this.time >= this.endT)) this.finish();
   }
@@ -117,6 +117,7 @@ export class Match {
       if (it) { this.hitItem(it, s); this.ev('trace', s, D, yaw, pitch); return; }
       if (!h) { this.ev('trace', s, 150, yaw, pitch); return; }
       const px = ox + dx * wt, py = oy + dy * wt, pz = oz + dz * wt, mat = wb ? wb.mat : surfaceAt(w, px, 0, pz); this.ev('impact', { x: px, y: py, z: pz, nx, ny, nz, mat }, s); end = D;
+      if (s.hero === 'bobcat' && nx !== undefined) { const b = bounce(this, s, px, py, pz, nx, ny, nz, dx, dy, dz); if (b) { this.ev('rico', s, { x: px, y: py, z: pz, X: b.x + b.dx * b.d, Y: b.y + b.dy * b.d, Z: b.z + b.dz * b.d }); this.damage(b.o, s, lerp(g.dmg[0], g.dmg[1], clamp((D + b.d - g.range[0]) / (g.range[1] - g.range[0]), 0, 1)) * SOFT * .72, 'gun', { part: 'chest', dist: D + b.d, g, bank: true, dx: b.dx, dz: b.dz, x: b.x + b.dx * b.d, y: b.y + b.dy * b.d, z: b.z + b.dz * b.d }); s.st.hits++; break; } }
       if (!wb) break; const thick = Math.max(.02, wx - wt), loss = thick * (MATS[mat]?.pen ?? 200) / (g.pen * 26); mul *= (1 - loss) * (MATS[mat]?.pen < 30 ? .95 : .62); if (loss >= 1 || mul < .2) break;
       ox = px + dx * (thick + .01); oy = py + dy * (thick + .01); oz = pz + dz * (thick + .01); gone = D + thick + .01; if (gone > 120) break; this.ev('impact', { x: ox, y: oy, z: oz, nx: -nx, ny: -ny, nz: -nz, mat, exit: true }, s);
     }
@@ -141,7 +142,7 @@ export class Match {
   // a knife that does not end it
   nick(v, a, d, kind, o) { this.damage(v, a, d, kind === 'fang' ? kind : 'blade', o); }
   damage(v, a, d, kind, o = {}) {
-    if (!v.alive || (a && a !== v && a.team === v.team) || this.over) return; if (v.kind === 'alucard') { if (v.cq?.k === 'feed') { if (o.how !== 'finish' && kind !== 'knife') return; d = 1e4; } else if (kind === 'knife' || kind === 'throwknife') { this.nick(v, a, 130, kind, o); return; } else if ((kind === 'gun' || kind === 'sentry') && v.foe) d *= .5; } else if (a?.kind === 'alucard' && kind === 'throwknife') { this.nick(v, a, 34, 'fang', o); return; } if (v.down) return this.finishOff(v, a, d, kind, o); if (a?.kind && v !== a && this.mode.pain) d *= this.mode.pain(a, kind); if (v.cq && !v.foe && this.close) d *= v.cq.k === 'hold' ? .75 : v.cq.o === a ? 1 : .5; if (this.time - v.spawnT < .6 && a) return;
+    if (!v.alive || (a && a !== v && a.team === v.team) || this.over) return; if (v.phT > this.time - PHASE && v.vOn) return; if (a?.kind === 'general' && kind === 'katana') d *= v.ninja ? .4 : .5; if (v.kind === 'alucard' && !v.foe && a && !a.ninja && kind === 'gun') d *= .5; if (v.kind === 'volt' && (kind === 'gun' || kind === 'sentry')) d *= v.charged ? .5 : 1.2; else if (v.kind === 'medium' && (kind === 'cqc' || kind === 'katana')) d *= 1.7; else if (v.kind && v.kind !== 'alucard' && (kind === 'knife' || kind === 'throwknife') && ['general', 'volt', 'medium'].includes(v.kind)) { this.nick(v, a, 130, kind, o); return; } if (v.kind === 'alucard') { if (v.cq?.k === 'feed') { if (o.how !== 'finish' && kind !== 'knife') return; d = 1e4; } else if (kind === 'knife' || kind === 'throwknife') { this.nick(v, a, 130, kind, o); return; } else if ((kind === 'gun' || kind === 'sentry') && v.foe) d *= .5; } else if (a?.kind === 'alucard' && kind === 'throwknife') { this.nick(v, a, 34, 'fang', o); return; } if (v.down) return this.finishOff(v, a, d, kind, o); if (a?.kind && v !== a && this.mode.pain) d *= this.mode.pain(a, kind); if (v.cq && !v.foe && this.close) d *= v.cq.k === 'hold' ? .75 : v.cq.o === a ? 1 : .5; if (this.time - v.spawnT < .6 && a) return;
     if (['frag', 'sticky', 'mine', 'strike', 'redline', 'nade40', 'stick40', 'rocket', 'car', 'c4', 'missile', 'napalm', 'gunner'].includes(kind) && (v.perks.has('flak') || v.perks.has('heavy') || v.suit)) d *= .5; if (v.big ? kind === 'throwknife' : kind === 'knife' || kind === 'throwknife' || o.g?.smoky && !o.wall) d = Math.max(d, v.maxHp); // a knife or a musket ball still ends it
     if (v.armor > 0) { const q = Math.min(v.armor, d * .75); v.armor -= q; d -= q; } v.hp -= d; v.hurtT = this.time; if (a && a !== v) { v.dmgBy.set(a, (v.dmgBy.get(a) || 0) + d); v.hitFromX = a.x; v.hitFromZ = a.z; v.hitDirT = this.time; }
     if (kind === 'gun') { const f = v.perks.has('nerve') ? .3 : 1; v.rp += this.rng.range(.3, 1.3) * f * DEG * (v.ads > .5 ? 1 : .6); v.ry += this.rng.range(-.9, .9) * f * DEG; }
@@ -152,7 +153,7 @@ export class Match {
   // somebody who is down. Where the mode lets you finish them, the one who put them there still gets the assist
   finishOff(v, a, d, kind, o) { const D = v.down; if (!D.hp || this.time - D.st < .5) return; if (a && a !== v) v.dmgBy.set(a, (v.dmgBy.get(a) || 0) + d); D.hp -= d; this.ev('hit', a, v, o.part || kind, { d, x: o.x, y: o.y, z: o.z, dead: D.hp <= 0, wall: o.wall }); if (D.hp <= 0) this.kill(v, a, kind, o); }
   kill(v, a, kind, o) {
-    if (v.cq) letGo(this, v); if (v === this.boss && !this.mode.coop) { this.ev('boss', v, 'dead'); this.boss = null; }
+    if (v.cq) letGo(this, v); if (v === this.boss && !this.mode.coop) { this.ev('boss', v, 'dead'); this.say(1 - v.team, 'villain_dead'); this.boss = null; }
     v.alive = false; v.hp = 0; v.st.deaths++; v.deathT = this.time; v.respawnAt = this.time + this.mode.delay + (v.human ? 0 : this.rng.range(.2, 1.4)); v.killer = a; v.killKind = kind; v.killWith = o.g ? o.g.name : kind; v.planting = false; v.st.best = Math.max(v.st.best, v.life); const now = this.time;
     if (v.throwing && v.throwing.kind === 'frag' && v.throwing.cook > .1) this.items.push(this.mkItem(v, 'frag', v.x, v.y + 1, v.z, 0, 1, 0, 3.5 - v.throwing.cook)); v.throwing = null;
     this.ev('kill', v, a, kind, { head: o.part === 'head', wall: o.wall, dist: o.dist, gun: o.g?.id, dx: o.dx || 0, dz: o.dz || 0, part: o.part });
@@ -201,7 +202,7 @@ export class Match {
   stepItems(dt) {
     const w = this.world;
     for (let i = this.items.length - 1; i >= 0; i--) {
-      const o = this.items[i]; o.age += dt; o.t -= dt; if (o.dead) { this.items.splice(i, 1); continue; }
+      const o = this.items[i]; o.age += dt; o.t -= dt; if (o.dead) { this.items.splice(i, 1); continue; } if (o.kind === 'fist' || o.kind === 'junk') { flying(this, o, dt); if (o.dead) this.items.splice(i, 1); continue; }
       if (!o.stuck) {
         o.vy -= (o.kind === 'rocket' ? 0 : o.kind === 'knife' ? 4 : 13) * dt; const shell = o.kind === 'rocket' || o.kind === 'nade40'; if (shell) for (const q of this.helos) if (q.team !== o.team && q.hp > 0 && Math.hypot(q.x - o.x, q.y - o.y, q.z - o.z) < 3.2) { this.hurtHelo(q, o.owner, o.kind === 'rocket' ? 1000 : 400); o.t = 0; } const v = Math.hypot(o.vx, o.vy, o.vz); let left = v * dt, g = 0; o.rot += dt * 9; if (o.kind === 'knife' && o.owner.ninja) this.seek(o, v, dt);
         while (left > 1e-4 && g++ < 4) {

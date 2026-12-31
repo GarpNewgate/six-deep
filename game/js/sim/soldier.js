@@ -1,7 +1,7 @@
 // One soldier: movement, stance, aim offsets, guns and actions. Human and bots drive the same `in` controls, so nobody gets special physics.
 import { clamp, damp, DEG, smooth, wrap } from './util.js';
 import { STEP, BULLET, MATS } from './world.js';
-import { resolveGun, HEAVY, SUIT, LETHALS, TACTICALS, SPECIALIST_ORDER } from './data.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js';
+import { resolveGun, HEAVY, SUIT, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf } from './data.js'; import { spring, aimed } from './heroes.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
@@ -23,19 +23,21 @@ export class Soldier {
     this.lo = lo; this.basePerks = new Set(lo.perks); this.resetGuns();
   }
   resetGuns() {
-    const lo = this.lo; this.perks = new Set(this.basePerks); this.ninja = lo.primary === 'katana'; if (!this.match?.mode?.coop) this.cqc = this.ninja || this.match?.o?.fight === 'cqc' && this.match.o.mode !== 'boogey' && !this.match.big;
+    const lo = this.lo; this.perks = new Set(this.basePerks); this.hero = this.kind ? null : heroOf(lo); this.ninja = this.hero === 'blade'; this.vE = undefined; this.marks = null; this.armT = null; if (!this.match?.mode?.coop) this.cqc = !!this.hero || this.kind === 'general' || this.match?.o?.fight === 'cqc' && this.match.o.mode !== 'boogey' && !this.match.big;
     this.guns = lo.arms ? lo.arms.map(a => this.mk(a.id, a.att)) : [this.mk(lo.primary, lo.att)]; if (lo.secondary && !lo.arms) this.guns.push(this.mk(lo.secondary, lo.att2 || []));
     this.cur = 0; this.nLethal = LETHALS[lo.lethal].count * (lo.wild?.includes('danger') ? 2 : 1); this.nTac = TACTICALS[lo.tactical].count * (lo.wild?.includes('tactician') ? 2 : 1);
     if (this.ninja) this.nLethal = 4; this.updateSpeed();
   }
-  mk(id, att) { const g = resolveGun(id, att, this.perks), G = { g, att, mag: g.mag, spare: g.spare }; if (g.alt && !this.noAlt) { const h = resolveGun(g.alt, att, this.perks); G.alt = { g: h, mag: h.mag, spare: h.spare }; if (this.lo.a2 && id === this.lo.primary) this.flip(G); } return G; }
+  mk(id, att) { const g = resolveGun(id, att, this.perks), G = { g, att, mag: g.mag, spare: g.spare, ...(g.akimbo ? { magL: g.mag } : {}) }; if (g.alt && !this.noAlt) { const h = resolveGun(g.alt, att, this.perks); G.alt = { g: h, mag: h.mag, spare: h.spare }; if (this.lo.a2 && id === this.lo.primary) this.flip(G); } return G; }
   flip(G) { const a = G.alt; G.alt = { g: G.g, mag: G.mag, spare: G.spare }; G.g = a.g; G.mag = a.mag; G.spare = a.spare; }
   addPerk(p) { if (!p || this.perks.has(p)) return; this.perks.add(p); for (const s of this.guns) { s.g = resolveGun(s.g.id, s.att, this.perks); if (s.alt) s.alt.g = resolveGun(s.alt.g.id, s.att, this.perks); } this.updateSpeed(); }
   // whoever fights up close runs quickly and never sprints
   // where the body points. Close combat in third person lets it differ from where the eyes look
   get face() { return this.head ?? this.yaw; }
   get runs() { return this.cqc && !this.ninja; }
-  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1); this.maxHp = this.baseHp || (h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
+  // two of them come from a later war: they sprint like everybody else
+  get dashes() { return this.hero === 'hush' || this.hero === 'alligator'; }
+  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); this.maxHp = this.baseHp || (h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
   get aimYaw() { return this.yaw + this.ky; }
@@ -43,7 +45,7 @@ export class Soldier {
   get eyeY() { return this.y + this.eye; }
 
   spawn(x, y, z, yaw, now) {
-    Object.assign(this, { x, y, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, kp: 0, ky: 0, rp: 0, ry: 0, alive: true, hp: 100, armor: 0, eye: EYE[0], stance: 0, slideT: 0, mantle: null, grounded: true, sprinting: false, sprintLeft: 4.5, sprintOutT: 0, ads: 0, fireT: 0, burstLeft: 0, burstWait: 0, bloom: 0, reloadT: 0, reloadLen: 0, reloadEmpty: false, raiseT: .35, meleeT: 0, meleeHit: false, throwT: 0, throwing: null, cook: 0, hurtT: -99, flashT: 0, stunT: 0, stepAcc: 0, lean: 0, spawnT: now, dmgBy: new Map(), useT: 0, flinch: 0, slideCool: 0, moving: 0, airT: 0, tagged: false, swayT: Math.random() * 9, holdT: 0, planting: false, lastShotT: -99, prone: 0, viewY: y, mount: null, back: null, canMount: null, cq: null, mP: 0, hP: 0, chk: false, chT: 0, chN: 0 });
+    Object.assign(this, { x, y, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, kp: 0, ky: 0, rp: 0, ry: 0, arc: 0, hexT: 0, cloak: 0, vOn: false, alive: true, hp: 100, armor: 0, eye: EYE[0], stance: 0, slideT: 0, mantle: null, grounded: true, sprinting: false, sprintLeft: 4.5, sprintOutT: 0, ads: 0, fireT: 0, burstLeft: 0, burstWait: 0, bloom: 0, reloadT: 0, reloadLen: 0, reloadEmpty: false, raiseT: .35, meleeT: 0, meleeHit: false, throwT: 0, throwing: null, cook: 0, hurtT: -99, flashT: 0, stunT: 0, stepAcc: 0, lean: 0, spawnT: now, dmgBy: new Map(), useT: 0, flinch: 0, slideCool: 0, moving: 0, airT: 0, tagged: false, swayT: Math.random() * 9, holdT: 0, planting: false, lastShotT: -99, prone: 0, viewY: y, mount: null, back: null, canMount: null, cq: null, mP: 0, hP: 0, chk: false, chT: 0, chN: 0 });
     this.head = undefined; this.in.want = 0; this.life = 0; this.specGiven = 0; if (this.nextLo) { this.setLoadout(this.nextLo); this.nextLo = null; } this.hp = this.maxHp; this.resetGuns(); this.hitDirT = -9;
   }
 
@@ -58,6 +60,8 @@ export class Soldier {
     this.fireT -= dt; this.raiseT -= dt; this.slideCool -= dt; this.flashT = Math.max(0, this.flashT - dt); this.stunT = Math.max(0, this.stunT - dt); this.sprintOutT -= dt;
     const Q = m.rules; if (now - this.hurtT > (this.perks.has('medic') ? 2.8 : 4.8) * (Q?.regenWait || 1) && this.hp < this.maxHp && !this.kind && !this.down) this.hp = Math.min(this.maxHp, this.hp + dt * 70 * (Q?.regen || 1)); if (this.down) { i.want = 2; i.sprint = i.jump = i.slide = i.melee = i.lethal = i.tactical = i.swap = i.alt = false; }
     const g = this.g, stun = this.stunT > 0 ? .5 : 1;
+    // --- The Medium is in their head
+    if (this.hexT > now) { this.yaw += Math.sin(now * 4.3 + this.id) * 1.5 * dt; this.pitch += Math.cos(now * 3.1) * .7 * dt; }
     // --- close combat
     if (this.pinT > m.time) { i.mx = i.mz = 0; i.jump = i.sprint = i.slide = false; if (this.g.sword && i.fire) this.pinT = 0; }
     this.mine = true; this.tp = !!(this.cqc && m.close && (this.bot || i.tp)); if (this.tp) this.head ??= this.yaw;
@@ -80,10 +84,10 @@ export class Soldier {
     // --- wish
     let mx = locked ? 0 : i.mx, mz = locked ? 0 : i.mz; const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
     const busy = this.meleeT > 0 || this.throwing || i.fire || i.ads || this.planting;
-    const free = loose(this), canSprint = i.sprint && !this.runs && !(this.ninja && this.tp) && mz > .55 && Math.abs(mx) < .75 && !busy && this.stunT <= 0 && this.slideT <= 0 && this.grounded | this.sprinting;
+    const free = loose(this), canSprint = i.sprint && (!this.runs || this.dashes) && !(this.ninja && this.tp) && (free && this.dashes ? ml > .55 : mz > .55 && Math.abs(mx) < .75) && !busy && this.stunT <= 0 && this.slideT <= 0 && this.grounded | this.sprinting;
     if (canSprint && (this.sprinting || this.sprintLeft > .4)) { if (!this.sprinting && this.stance) { i.want = 0; } if (this.stance === 0) this.sprinting = true; } else if (this.sprinting) { this.sprinting = false; this.sprintOutT = g.sprintOut; }
-    if (this.sprinting) { if (!this.perks.has('endurance') && !this.ninja && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
-    let sp = this.sprinting ? SPRINT : this.runs ? JOG : this.ninja && this.tp ? 6.7 : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
+    if (this.sprinting) { if (!this.perks.has('endurance') && !this.hero && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
+    let sp = this.sprinting ? SPRINT * (this.hero === 'hush' ? this.vOn ? 1.5 : 1.25 : 1) : this.runs ? JOG : this.ninja && this.tp ? 6.7 : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
     if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2;
     sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0 && !free) sp *= .88; if (this.cq) sp *= this.cq.on & 14 ? 0 : this.perks.has('stalk') ? .72 : .46; if (this.planting) sp = 0;
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), push = Math.min(1, ml); let wx = (-sy * mz + cy * mx) * sp, wz = (-cy * mz - sy * mx) * sp;
@@ -94,12 +98,12 @@ export class Soldier {
       this.slideT -= dt; const k = Math.exp(-dt * 1.75); this.vx = this.vx * k + wx * dt * 1.2; this.vz = this.vz * k + wz * dt * 1.2;
       if (this.slideT <= 0 && i.sprint && mz > .6) i.want = 0;
     } else if (this.grounded) { const a = 1 - Math.exp(-dt * (free ? Math.hypot(wx, wz) > .1 ? 9 : 10 : Math.hypot(wx, wz) > .1 ? 12 : 14)); this.vx += (wx - this.vx) * a; this.vz += (wz - this.vz) * a; }
-    else { const a = 1 - Math.exp(-dt * 1.7); if (ml > .1) { this.vx += (wx - this.vx) * a; this.vz += (wz - this.vz) * a; } }
+    else if (!this.arc) { const a = 1 - Math.exp(-dt * 1.7); if (ml > .1) { this.vx += (wx - this.vx) * a; this.vz += (wz - this.vz) * a; } }
     // --- jump and mantle
     if (press('jump') && !locked && !this.planting) {
       if (this.tryMantle(free ? push > .1 : mz > .1)) { this.save(); this.common(dt); return; }
       if (this.stance === 2) i.want = 1; else if (this.stance === 1 && this.slideT <= 0) i.want = 0;
-      else if (this.grounded && !(this.jumpLock > now) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { this.vy = this.ninja ? 8.1 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
+      else if (this.grounded && !(this.jumpLock > now) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!(this.hero === 'hush' && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
     } else if (i.jump && !this.grounded && (free ? push : mz) > .3 && this.vy < 3 && this.tryMantle(true)) { this.save(); this.common(dt); return; }
     // --- move
     const ox = this.x, oz = this.z, oy = this.y;
@@ -111,11 +115,11 @@ export class Soldier {
     const f = w.floor(this.x, this.y, this.z, .2, this.grounded ? STEP : .12);
     if (this.grounded) { if (f >= this.y - STEP) { this.y = f; this.vy = 0; } else { this.grounded = false; this.vy = 0; } }
     if (!this.grounded) {
-      this.airT += dt; this.vy -= GRAV * dt; let ny = this.y + this.vy * dt;
+      this.airT += dt; this.vy -= (this.arc || GRAV) * dt; let ny = this.y + this.vy * dt;
       if (this.vy > 0) { const c = w.ceiling(this.x, this.y + h - .1, this.z); if (ny + h > c) { ny = c - h; this.vy = 0; } }
       if (ny <= f && this.vy <= 0) {
-        const v = -this.vy; this.y = f; this.grounded = true; this.vy = 0; this.airT = 0; m.ev('land', this, v); m.noise(this, 6 + v, 'land');
-        if (v > 10.5 && !this.ninja && !this.hops) m.damage(this, null, (v - 10.5) * 26, 'fall'); if (!this.alive) return;
+        const v = -this.vy; this.y = f; this.grounded = true; this.vy = 0; this.airT = 0; this.arc = 0; m.ev('land', this, v); m.noise(this, 6 + v, 'land');
+        if (v > 10.5 && !this.hero && !this.hops) m.damage(this, null, (v - 10.5) * 26, 'fall'); if (!this.alive) return;
         this.landDip = Math.min(1, v / 9);
       } else this.y = ny;
     }
@@ -164,7 +168,7 @@ export class Soldier {
       const fx = this.x + dx * 1.15, fz = this.z + dz * 1.15; if (ledge - this.y > 1.4 || !w.free(fx, ledge + .03, fz, .3, h)) return false;
     }
     const up = ledge - this.y; this.mantle = { t: 0, dur: .3 + up * .2, x0: this.x, y0: this.y, z0: this.z, x1: tx, y1: ledge + .01, z1: tz, dx, dz, up };
-    this.sprinting = false; this.slideT = 0; this.cancelReload(); this.match.ev('mantle', this); this.match.noise(this, 9, 'mantle'); return true;
+    this.sprinting = false; this.slideT = 0; this.arc = 0; this.cancelReload(); this.match.ev('mantle', this); this.match.noise(this, 9, 'mantle'); return true;
   }
   cancelReload() { this.reloadT = 0; }
 
@@ -190,11 +194,12 @@ export class Soldier {
     // reload
     if (this.reloadT > 0) {
       this.reloadT -= dt;
-      if (this.reloadT <= 0) { const n = Math.min(g.mag - G.mag, G.spare); G.mag += n; G.spare -= n; m.ev('reloaded', this); }
+      if (this.reloadT <= 0) { const n = Math.min(g.mag - G.mag, G.spare); G.mag += n; G.spare -= n; if (g.akimbo) { const l = Math.min(g.mag - G.magL, G.spare); G.magL += l; G.spare -= l; } m.ev('reloaded', this); }
       else if (press('fire') && G.mag > 0 && !locked) this.cancelReload();
-    } else if (((press('reload') && !this.useHeld) || (G.mag === 0 && this.fireT <= .0 && !i.fire)) && G.mag < g.mag && G.spare > 0 && this.raiseT <= 0) { this.reloadEmpty = G.mag === 0; this.reloadLen = this.reloadT = g.reload[this.reloadEmpty ? 1 : 0]; this.burstLeft = 0; m.ev('reload', this); m.noise(this, 8, 'reload'); }
+    } else if (((press('reload') && !this.useHeld) || (G.mag === 0 && !(G.magL > 0) && this.fireT <= .0 && !i.fire)) && (G.mag < g.mag || G.magL < g.mag) && G.spare > 0 && this.raiseT <= 0) { this.reloadEmpty = G.mag === 0; this.reloadLen = this.reloadT = g.reload[this.reloadEmpty ? 1 : 0]; this.burstLeft = 0; m.ev('reload', this); m.noise(this, 8, 'reload'); }
     // fire
     const canFire = !locked && this.raiseT <= 0 && this.reloadT <= 0 && !this.sprinting && this.sprintOutT <= 0 && !this.planting;
+    if (g.akimbo) { this.both(dt, G, g, press, canFire); return this.aimState(dt, this.runs && i.ads && !locked && this.raiseT <= .05 && this.reloadT <= 0 && !this.planting); }
     if (i.fire && G.mag === 0 && press('fire')) { m.ev('dry', this); if (G.spare > 0 && this.raiseT <= 0 && this.reloadT <= 0) { this.reloadEmpty = true; this.reloadLen = this.reloadT = g.reload[1]; m.ev('reload', this); } }
     if (g.burst) {
       if (press('fire')) this.wantBurst = true; this.burstWait -= dt;
@@ -204,23 +209,32 @@ export class Soldier {
     else { let guard = 4; while (i.fire && canFire && this.fireT <= 0 && G.mag > 0 && guard--) this.shoot(G, g); }
     this.aimState(dt, i.ads && !locked && this.raiseT <= .05 && this.sprintOutT <= g.sprintOut * .5 && this.reloadT <= 0 && !this.planting && !(g.bolt && this.fireT > g.interval * .25 && this.fireT < g.interval * .85));
   }
+  // one in each hand. Shooters have a trigger for each. Whoever fights up close raises both, and the trigger takes turns, or takes both when there are two to shoot at
+  both(dt, G, g, press, can) {
+    const i = this.in, duo = this.marks?.length > 1, one = this.runs || this.bot, fire = i.fire, L = one ? duo && fire : i.ads; this.fireL = (this.fireL ?? 0) - dt; const now = this.match.time;
+    if (fire && press('fire') && !G.mag && !(G.magL > 0)) { this.match.ev('dry', this); if (G.spare > 0 && this.raiseT <= 0 && this.reloadT <= 0) { this.reloadEmpty = true; this.reloadLen = this.reloadT = g.reload[1]; this.match.ev('reload', this); } return; }
+    if (g.semi) { if (press('fire')) this.qR = now + .14; if (!one && press('ads')) this.qL = now + .14; if (one && this.qR > now && duo) this.qL = this.qR; } const R = g.semi ? this.qR > now : fire, l = g.semi ? this.qL > now : L; if (!can) return;
+    if (one && !duo) { if (R && Math.min(this.fireT, this.fireL) <= 0 && Math.max(this.fireT, this.fireL) < g.interval * .5 + .001) { const left = G.magL > 0 && (this.lastL ? G.mag < 1 : true); if (left || G.mag > 0) { this.qR = 0; this.lastL = left; this.shoot(G, g, left); } } return; }
+    if (R && this.fireT <= 0 && G.mag > 0) { this.qR = 0; this.shoot(G, g, false); } if (l && this.fireL <= 0 && G.magL > 0) { this.qL = 0; this.shoot(G, g, true); }
+  }
   aimState(dt, want) { const g = this.g; this.ads = clamp(this.ads + (want ? dt / g.ads : -dt / (g.ads * .8)), 0, 1); }
 
   spread(g) { // cone half angle in radians
     if (this.cq?.k === 'hold') return g.cls === 'Shotgun' ? g.hip[0] * DEG : (g.side ? .5 : this.perks.has('steady') ? .8 : 1.7) * (1.6 - this.ads * .6) * DEG + this.bloom * .3 * DEG; // one arm around a neck
     if (g.cls === 'Shotgun') return ((g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1)) * (1 - this.ads) + g.adsCone * this.ads) * DEG;
+    if (g.akimbo) return (g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1)) * (this.hero ? .35 : 1) * (this.stance ? .8 : 1) * (1 - this.ads * .55) * DEG + this.bloom * .5 * DEG;
     if (g.noads) return lerp1((g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1)), .95, this.ads) * (this.stance ? .8 : 1) * DEG; if (this.ads > .92) return g.cls === 'LMG' ? .06 * DEG : 0;
     let h = g.hip[0] + (g.hip[1] - g.hip[0]) * clamp(this.moving / 5, 0, 1); if (this.stance === 1) h *= .8; else if (this.stance === 2) h *= .65; if (!this.grounded) h *= 1.5;
     return (h + this.bloom) * (1 - this.ads * .85) * DEG;
   }
-  shoot(G, g) {
-    const m = this.match, r = m.rng; G.mag--; if (this.fireT < -g.interval) this.fireT = 0; this.fireT += g.interval; this.lastShotT = m.time; this.st.shots++;
+  shoot(G, g, left) {
+    const m = this.match, r = m.rng, T = left ? 'fireL' : 'fireT', at = g.akimbo && aimed(this, left), Y = at ? at[0] : this.aimYaw, X = at ? at[1] : this.aimPitch; if (left) G.magL--; else G.mag--; if (this[T] < -g.interval) this[T] = 0; this[T] += g.interval; this.left = !!left; this[left ? 'shL' : 'shR'] = this.lastShotT = m.time; this.st.shots++;
     const sp = this.spread(g), n = (g.pellets || 1) * (g.both && G.mag > 0 ? 2 : 1); if (n > (g.pellets || 1)) G.mag--; m.shotStart(this, g);
-    if (!g.launch) m.crack(this, this.aimYaw, this.aimPitch); if (g.launch) m.launch(this, g); else for (let k = 0; k < n; k++) { const a = r.next() * 6.283, q = sp * Math.sqrt(r.next()); m.bullet(this, g, this.aimYaw + Math.cos(a) * q, this.aimPitch + Math.sin(a) * q); }
+    if (!g.launch) m.crack(this, Y, X); if (g.launch) m.launch(this, g); else for (let k = 0; k < n; k++) { const a = r.next() * 6.283, q = sp * Math.sqrt(r.next()); m.bullet(this, g, Y + Math.cos(a) * q, X + Math.sin(a) * q); }
     this.bloom = Math.min(2.4, this.bloom + (g.pellets ? 0 : .32));
-    this.run = m.time - (this.runT ?? -9) < g.interval * 1.6 ? (this.run || 0) + 1 : 1; this.runT = m.time; const stance = (this.stance === 2 ? .65 : this.stance === 1 ? .85 : 1) * (g.soft3 && this.run <= 3 ? g.soft3 : 1) * (this.mount ? .3 : 1), adsK = this.ads > .5 ? 1 : .7;
+    this.run = m.time - (this.runT ?? -9) < g.interval * 1.6 ? (this.run || 0) + 1 : 1; this.runT = m.time; const stance = (this.stance === 2 ? .65 : this.stance === 1 ? .85 : 1) * (g.soft3 && this.run <= 3 ? g.soft3 : 1) * (this.mount ? .3 : 1) * (this.hero === 'hush' ? .04 : 1), adsK = this.ads > .5 ? 1 : .7;
     this.rp += g.kick[0] * DEG * r.range(.8, 1.2) * stance * adsK; this.ry += (r.range(-1, 1) * g.kick[1] - g.kick[2]) * DEG * stance * adsK;
-    m.ev('shot', this);
+    m.ev('shot', this, left ? 1 : 0);
   }
   common(dt) {
     heading(this, dt);
@@ -230,7 +244,7 @@ export class Soldier {
     let sx = 0, sy = 0;
     if ((g.cls === 'Sniper' || g.cls === 'Marksman') && this.ads > .5) { // scope sway, steadied by holding breath
       this.swayT += dt; const steady = this.in.hold && this.holdT < 3.2; if (this.in.hold) this.holdT += dt; else this.holdT = Math.max(0, this.holdT - dt * .8);
-      const a = (g.cls === 'Sniper' ? .42 : .16) * (steady || this.mount ? .08 : 1) * (this.stance === 2 ? .3 : this.stance ? .6 : 1) * DEG; sx = Math.sin(this.swayT * 1.13) * a; sy = Math.sin(this.swayT * 1.71 + 1) * a * .7;
+      const a = (this.hero === 'hush' ? .05 : g.cls === 'Sniper' ? .42 : .16) * (steady || this.mount ? .08 : 1) * (this.stance === 2 ? .3 : this.stance ? .6 : 1) * DEG; sx = Math.sin(this.swayT * 1.13) * a; sy = Math.sin(this.swayT * 1.71 + 1) * a * .7;
     }
     const f = 1 - Math.exp(-28 * dt); this.kp += (this.rp + sy - this.kp) * f; this.ky += (this.ry + sx - this.ky) * f;
     this.pitch = clamp(this.pitch, -1.45, 1.45); this.yaw = wrap(this.yaw);

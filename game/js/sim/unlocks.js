@@ -16,7 +16,7 @@ export const between = (a, b) => LIST.filter(k => AT[k] > a && AT[k] <= b);
 export function spend(f, k) { if (!f.tokens || !AT[k] || kept(f, k) || f.p > PRES) return false; f.tokens--; (f.keep ||= []).push(k); return true; }
 
 // ---- attachments: the same order for every gun, skipping what does not fit it ----
-const ORDER = ['reddot', 'grip', 'suppressor', 'laser', 'holo', 'fastmag', 'brake', 'stub', 'extmag', 'scope3', 'lightstock', 'longbarrel', 'rapid', 'thermal', 'choke', 'slug', 'magnum'], STEP = [2, 3, 5, 7, 9, 11, 14, 17, 20, 23, 26, 29, 32, 36], memo = {};
+const ORDER = ['reddot', 'grip', 'suppressor', 'laser', 'holo', 'fastmag', 'brake', 'stub', 'extmag', 'scope3', 'lightstock', 'longbarrel', 'akimbo', 'rapid', 'thermal', 'choke', 'slug', 'magnum'], STEP = [2, 3, 5, 7, 9, 11, 14, 17, 20, 23, 26, 29, 32, 36, 40, 44], memo = {};
 export const attsOf = id => memo[gunKey(id)] ||= Object.fromEntries([...new Set([...(WEAPONS[gunKey(id)].first || []), ...ORDER])].filter(a => fits(a, gunKey(id))).map((a, i) => [a, STEP[i]]));
 export const attLevel = (id, a) => attsOf(id)[a] || 1;
 // a squadmate's own work with a gun counts for them, and so does yours. A gun that has been prestiged keeps its attachments

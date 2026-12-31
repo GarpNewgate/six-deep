@@ -31,7 +31,7 @@ class Audio {
   yell(l, x, y, z, r, rate) { const dx = x - this.lx, dz = z - this.lz, d = Math.hypot(dx, y - this.ly, dz); if (d > r || !l) return; const q = 1 - d / r; this.speak(l, .95 * q * Math.sqrt(q) * (this.block && this.block(x, y, z) ? .6 : 1), { rate, pan: Math.sin(Math.atan2(dx, -dz) + this.yaw) * Math.min(1, d / 3) * .85 }); }
   muffle(k) { if (this.cx) this.muf.frequency.setTargetAtTime(20000 * Math.pow(.028, clamp(k, 0, 1)), this.cx.currentTime, .06); }
 }
-export const voiceOf = n => ({ steel: 'beanie', mane: 'hood' })[n] || n; // the plain helmet shares the calm voice
+export const voiceOf = n => ({ steel: 'beanie', mane: 'hood', crest: 'helmet', scar: 'boonie', hood9: 'hood' })[n] || n; // the plain helmet shares the calm voice
 export const audio = new Audio();
 // The word filter. Lines mark a caught word as #n, n letters long.
 const SYM = '#%$&@!*';

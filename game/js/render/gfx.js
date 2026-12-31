@@ -27,12 +27,18 @@ out vec3 vP, vN, vC, vSk, vLa; out vec2 vU, vLm; flat out float vLy; out float v
 out vec3 vO, vON;
 #endif
 uniform vec3 uAmb; uniform mat4 uB[24]; uniform mat4 uVP, uCamW;
+#if defined(BONES)&&!defined(VIEW)
+uniform vec4 uCut; out float vCt;
+#endif
 void main(){ vec3 p=position, n=normal;
 #if defined(GUNC)
  vO=p; vON=n;
 #endif
 #if defined(BONES)
  mat4 m=uB[int(aB.x+.5)]*(1.-aB.z)+uB[int(aB.y+.5)]*aB.z; p=(m*vec4(p,1.)).xyz; n=mat3(m)*n;
+#if !defined(VIEW)
+ vCt=dot(p,uCut.xyz)-uCut.w;
+#endif
 #endif
 #if defined(VIEW)
  vP=(uCamW*vec4(p,1.)).xyz; vN=normalize(mat3(uCamW)*n); gl_Position=uVP*vec4(p,1.); gl_Position.z=gl_Position.z*.04-.955*gl_Position.w;
@@ -48,7 +54,10 @@ void main(){ vec3 p=position, n=normal;
 }`;
 const FRAG = COMMON + `
 in vec3 vP, vN, vC, vSk, vLa; in vec2 vU, vLm; flat in float vLy; in float vG; out vec4 o;
-uniform vec3 uFlash; uniform float uRim;
+uniform vec3 uFlash; uniform float uRim, uFade;
+#if defined(BONES)&&!defined(VIEW)
+in float vCt; uniform float uCutT;
+#endif
 #if defined(CAMO)
 uniform vec3 uCm[4]; uniform vec2 uCmS; float hh(vec2 p){ return texture(tA,vec3(p,20.)).r; }
 #endif
@@ -88,7 +97,11 @@ void finish(vec3 V, vec3 N, out vec3 c, out vec3 e, out float m){
 #endif
 const float SP[21]=float[21](.03,.04,.05,.05,.03,.10,.07,.30,.22,.42,.10,.10,.02,.03,.08,.02,.34,.16,.05,.1,.0);
 const float CK[21]=float[21](.55,.7,.34,.42,.6,.8,.8,.7,.9,.8,.7,.75,.75,.6,.45,.16,.8,.8,.5,1.,1.);
-void main(){ int L=int(vLy+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 a=mix(textureLod(tA,vec3(vU,float(L)),9.).rgb,texture(tA,vec3(vU,float(L))).rgb,CK[L]); vec3 t=texture(tN,vec3(vU,float(L))).xyz*2.-1.; t.xy*=CK[L]*.85;
+void main(){ if(uFade>.01&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uFade) discard;
+#if defined(BONES)&&!defined(VIEW)
+ if(uCutT>0.){ if(vCt<0.) discard; if(!gl_FrontFacing||vCt<.004){ o=vec4(vec3(.006)+vec3(9.,2.6,.5)*exp(-uCutT*2.2)*step(vCt,.004),1.); return; } }
+#endif
+ int L=int(vLy+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 a=mix(textureLod(tA,vec3(vU,float(L)),9.).rgb,texture(tA,vec3(vU,float(L))).rgb,CK[L]); vec3 t=texture(tN,vec3(vU,float(L))).xyz*2.-1.; t.xy*=CK[L]*.85;
  vec3 dp1=dFdx(vP), dp2=dFdy(vP); vec2 d1=dFdx(vU), d2=dFdy(vU); vec3 q1=cross(dp2,n), q2=cross(n,dp1), tt=q1*d1.x+q2*d2.x, bb=q1*d1.y+q2*d2.y; float iv=inversesqrt(max(max(dot(tt,tt),dot(bb,bb)),1e-12)); vec3 N=normalize(tt*iv*t.x+bb*iv*t.y+n*t.z);
  vec3 al=a*vC;
 #if defined(CAMO)
@@ -118,12 +131,15 @@ void main(){ int L=int(vLy+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; 
 #if defined(GUNC)
  if(gM>0.){ vec3 env=skyCol(R.y)/max(.05,dot(uMid,vec3(.33)))*lum; c=mix(c,al*(env*1.7+E*.35)+al*uSunCol*s*pow(max(0.,dot(N,H)),36.)*2.2+al*f*lum*1.4,gM*.8); } c+=gE*(.55+lum*.5);
 #endif
- c+=vC*vG*a; c+=uRim*f*lum*.45; c=mix(c,uFlash,clamp(uFlash.r*.0,0.,1.));
+ c+=vC*vG*a; c+=(uRim+uFade*2.5)*f*lum*.45; c=mix(c,uFlash,clamp(uFlash.r*.0,0.,1.));
+#if defined(BONES)&&!defined(VIEW)
+ if(uCutT>0.){ c*=mix(.12,1.,smoothstep(.0,.05,vCt)); c+=vec3(7.,2.,.35)*exp(-uCutT*1.7)*smoothstep(.022,.004,vCt); }
+#endif
 #if !defined(VIEW)
  c=fogged(c,vP);
 #endif
  o=vec4(max(c,vec3(0.)),1.); }`;
-export function mat(defs = {}, uni = {}, opt = {}) { return new T.ShaderMaterial({ glslVersion: G3, defines: defs, uniforms: { ...U, uAmb: { value: new V3(.5, .5, .5) }, uFlash: { value: new V3() }, uRim: { value: 0 }, ...uni }, vertexShader: VERT, fragmentShader: FRAG, ...opt }); }
+export function mat(defs = {}, uni = {}, opt = {}) { return new T.ShaderMaterial({ glslVersion: G3, defines: defs, uniforms: { ...U, uAmb: { value: new V3(.5, .5, .5) }, uFlash: { value: new V3() }, uRim: { value: 0 }, uFade: { value: 0 }, ...(defs.BONES && !defs.VIEW ? { uCut: { value: new T.Vector4() }, uCutT: { value: 0 } } : {}), ...uni }, vertexShader: VERT, fragmentShader: FRAG, ...opt }); }
 export const depthMat = (bones, uni = {}) => new T.ShaderMaterial({ glslVersion: G3, uniforms: uni, defines: bones ? { BONES: 1 } : {}, colorWrite: false, side: T.DoubleSide, vertexShader: `in vec4 aB; uniform mat4 uB[24]; void main(){ vec3 p=position;
 #ifdef BONES
  p=((uB[int(aB.x+.5)]*(1.-aB.z)+uB[int(aB.y+.5)]*aB.z)*vec4(p,1.)).xyz;

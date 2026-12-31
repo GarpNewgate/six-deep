@@ -2,12 +2,12 @@
 // The rules follow the old co-op mode people know. All its numbers are in survdata.js.
 import { drop, lift, downs } from './downs.js';
 import { clamp, dist2, lerp } from './util.js'; import { BULLET } from './world.js'; import { WEAPONS, ATTACHMENTS, STREAKS, fits, clash } from './data.js'; import { Thing, GEAR } from './streaks.js'; import { Dog } from './dog.js'; import { Grunt } from './grunt.js';
-import { Fiend, fell, tend, isBoss, shade } from './fiend.js'; import { ASSIST, SEATS, ALLIES, FOES, CAP, REST, BLEED, LIFT, SELF, TIER, START, KIND, BEAST, WAVES, WAVEPAY, TASKS, STORES, GUNPAY, GUNPRICE, AMMO, ATTPAY, ATTREST, GOODS } from './survdata.js';
+import { fell, tend, isBoss, shade } from './fiend.js'; import { BRAIN, isVillain } from './villains.js'; import { drawn } from './rival.js'; import { HERO, HEROES } from './data.js'; import { ASSIST, SEATS, ALLIES, FOES, CAP, REST, BLEED, LIFT, SELF, TIER, START, KIND, BEAST, WAVES, WAVEPAY, TASKS, STORES, GUNPAY, GUNPRICE, AMMO, ATTPAY, ATTREST, GOODS } from './survdata.js';
 
 const LOOK = {
   easy: { head: 'beanie', face: 'shemagh', rig: 'light', camo: 'dune' }, regular: { head: 'cap', face: 'bala', rig: 'light', camo: 'ash' }, hardened: { head: 'helmet', face: 'bala', rig: 'plate', camo: 'ash' }, veteran: { head: 'helmet', face: 'visor', rig: 'plate', camo: 'night' }, elite: { head: 'nvg', face: 'plate', rig: 'plate', camo: 'night' },
   bomber: { head: 'hood', face: 'half', rig: 'heavy', camo: 'dune' }, miner: { head: 'boonie', face: 'bala', rig: 'plate', camo: 'dune' }, gas: { head: 'hood', face: 'gas', rig: 'plate', camo: 'night' }, jug: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'ash' }, jugshield: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'dune' }, jugarmor: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'night' },
-  leaper: { head: 'hood', face: 'plate', rig: 'light', camo: 'night' }, alucard: { head: 'mane', face: 'pale', rig: 'coat', camo: 'suit', skin: 0, size: 1.03 },
+  leaper: { head: 'hood', face: 'plate', rig: 'light', camo: 'night' }, alucard: { head: 'mane', face: 'pale', rig: 'coat', camo: 'suit', skin: 0, size: 1.03 }, general: { head: 'crest', face: 'jaw', rig: 'exo', camo: 'suit', skin: 0, size: 1.02 }, volt: { head: 'scar', face: 'none', rig: 'greatcoat', camo: 'suit', skin: 0, size: 1.06 }, medium: { head: 'hood9', face: 'mask9', rig: 'straps', camo: 'suit', skin: 0, size: 1 },
   delta: { head: 'helmet', face: 'visor', rig: 'plate', camo: 'dune' }, guard: { head: 'helmet', face: 'plate', rig: 'heavy', camo: 'dune' },
 };
 export const lookOf = k => ({ skin: 1, size: KIND[k].big ? 1.06 : 1, ...LOOK[k] });
@@ -26,24 +26,24 @@ export const survival = {
   init(m) {
     m.rs = 'live'; m.roundT = 0; m.tags = []; m.drops = []; m.seats = clamp(m.o.seats ?? SEATS, 1, SEATS); m.tier = clamp(m.o.tier ?? TIER[m.map.id] ?? 0, 0, 3); m.wave = 0; m.phase = 'rest'; m.phaseT = m.preT + 12; m.queue = []; m.spawnAt = 0; m.took = {}; m.paid = {}; m.left0 = 0; m.stores = placeStores(m);
     for (const s of m.soldiers) { s.seat = s.id < SEATS; s.foe = s.team === 1; s.cash = 0; s.belt = {}; s.perkGot = null; s.down = null; s.self = 0; s.tasks = []; s.wv = fresh(); s.kind = s.seat ? null : s.foe ? 'easy' : 'delta'; s.off = s.seat && s.id >= m.seats; if (!s.seat || s.off) { s.bot = null; s.human = false; } }
-    for (const s of m.soldiers) s.ninja = !!s.seat && !!s.def.ninja; for (const s of m.soldiers) s.cqc = !!s.seat && (s.ninja ? true : m.o.fight ? m.o.fight === 'cqc' : !!s.def.cqc); m.close = m.soldiers.some(s => s.cqc);
+    for (const s of m.soldiers) { s.hero = s.seat && s.def.hero || null; s.ninja = s.hero === 'blade'; } for (const s of m.soldiers) s.cqc = !!s.seat && (s.hero ? true : m.o.fight ? m.o.fight === 'cqc' : !!s.def.cqc); m.close = m.soldiers.some(s => s.cqc);
     m.ghost = m.soldiers[m.soldiers.length - 1]; // owns the dogs and helicopters, and never sets foot on the map
     for (const s of m.soldiers) if (s.seat && !s.off) this.kit(m, s);
   },
   setup(m) { },
   // what this map hands you on the first day, and again every time you come back from the dead
-  kit(m, s) { const K = START[m.tier]; s.belt = {}; s.ready.length = 0; s.perkGot = null; s.lo = { ...blank('', 'delta').loadout, primary: K.guns[0], lethal: 'frag', tactical: 'flash', gcamo: s.def.loadout?.gcamo || 'black', arms: K.guns.map((g, i) => ARMS(g, i ? [] : K.att || [])) }; if (s.ninja) { s.lo.arms = [ARMS('katana'), ARMS('m1911', ['suppressor'])]; s.lo.primary = 'katana'; s.lo.lethal = 'knife'; } s.basePerks = new Set(); s.stock = { l: s.ninja ? 6 : K.lethal, t: K.tactical, armor: K.armor, self: K.self }; s.resetGuns(); },
+  kit(m, s) { const K = START[m.tier]; s.belt = {}; s.ready.length = 0; s.perkGot = null; s.lo = { ...blank('', 'delta').loadout, primary: K.guns[0], lethal: 'frag', tactical: 'flash', gcamo: s.def.loadout?.gcamo || 'black', arms: K.guns.map((g, i) => ARMS(g, i ? [] : K.att || [])) }; if (s.ninja) { s.lo.arms = [ARMS('katana'), ARMS('m1911', ['suppressor'])]; s.lo.primary = 'katana'; s.lo.lethal = 'knife'; } else if (s.hero) { const H = HERO(s.hero); s.lo = { ...s.lo, hero: s.hero, primary: H.primary, lethal: H.lethal, tactical: H.tactical, arms: [ARMS(H.primary, H.att), ...(H.secondary ? [ARMS(H.secondary, H.att2)] : [])] }; } s.basePerks = new Set(s.hero && !s.ninja ? HERO(s.hero).perks : []); s.stock = { l: s.ninja ? 6 : s.lo.lethal === 'none' ? 0 : K.lethal, t: s.lo.tactical === 'none' ? 0 : s.hero ? 2 : K.tactical, armor: K.armor, self: K.self }; s.resetGuns(); },
   spawned(m, s) { s.down = null; s.life = 0; if (!s.seat) return; const k = s.stock; if (k) { s.nLethal = k.l; s.nTac = k.t; s.armor = k.armor; s.self = k.self; s.stock = null; } },
 
   // ---------- waves ----------
   plan(m, n) { const T = WAVES[m.tier], L = T.length, w = n <= L ? T[n - 1] : T[L - 4 + (n - L - 1) % 4], more = (n > L ? 1 + (n - L) * .12 : 1) * (1 + (m.soldiers.filter(s => s.seat && !s.off).length - 2) * .15); return w.map(([k, c]) => [k, KIND[k]?.big || k === 'helo' ? c + (n > L ? Math.floor((n - L) / 6) : 0) : Math.round(c * Math.max(.8, more))]); },
   // with the White Blade around, some of them leap, and every fifth wave Alucard comes instead of anything heavy
-  hunt(m, P) { if (!m.soldiers.some(s => s.ninja && !s.off)) return P; const five = m.wave % 5 === 0, L = []; let n = 0; for (const [k, c] of P) { if (KIND[k]?.big || k === 'helo') { if (!five) L.push([k, c]); continue; } if (!['regular', 'hardened', 'veteran', 'elite', 'easy'].includes(k)) { L.push([k, c]); continue; } const q = m.wave < 3 ? 0 : Math.round(c * .3); n += q; L.push([k, Math.max(1, Math.round((c - q) * (five ? .6 : 1)))]); } if (n) L.push(['leaper', n]); if (five) L.push(['alucard', 1]); return L; },
+  hunt(m, P) { if (!m.soldiers.some(s => s.seat && s.hero && !s.off)) return P; const five = m.wave % 5 === 0, L = []; let n = 0; for (const [k, c] of P) { if (KIND[k]?.big || k === 'helo') { if (!five) L.push([k, c]); continue; } if (!['regular', 'hardened', 'veteran', 'elite', 'easy'].includes(k)) { L.push([k, c]); continue; } const q = m.wave < 3 ? 0 : Math.round(c * .3); n += q; L.push([k, Math.max(1, Math.round((c - q) * (five ? .6 : 1)))]); } if (n) L.push(['leaper', n]); if (five) L.push([m.vk ||= drawn(m.o), 1]); return L; },
   begin(m) {
     m.wave++; m.phase = 'fight'; m.phaseT = m.time; m.queue = []; m.spawnAt = m.time + 1.5; const P = this.hunt(m, this.plan(m, m.wave)), big = [], small = []; for (const [k, c] of P) for (let i = 0; i < c; i++) (KIND[k]?.big || KIND[k]?.boss || k === 'helo' ? big : small).push(k);
     m.rng.shuffle(small); const head = Math.min(4, small.length); m.queue = [...small.slice(0, head), ...big, ...small.slice(head)]; m.left0 = m.queue.length; m.tasks = m.rng.shuffle(Object.keys(TASKS)).slice(0, 2);
     for (const s of m.soldiers) if (s.seat) { s.wv = fresh(); s.wv.shots = s.st.shots; s.wv.hits = s.st.hits; s.tasks = m.tasks.map(id => ({ id, n: 0, did: 0 })); s.set = false; }
-    m.ev('wave', m.wave, 'start', P.filter(q => q[0] !== 'easy' && q[0] !== 'regular').map(q => q[0]).join(' ')); m.say(0, big.includes('alucard') ? 'alucard' : big.includes('helo') ? 'their_helo' : big.length ? 'jugg' : small.some(k => k.endsWith('dog')) ? 'their_dogs' : 'wave');
+    m.ev('wave', m.wave, 'start', P.filter(q => q[0] !== 'easy' && q[0] !== 'regular').map(q => q[0]).join(' ')); m.say(0, big.some(k => KIND[k]?.boss) ? big.find(k => KIND[k]?.boss) : big.includes('helo') ? 'their_helo' : big.length ? 'jugg' : small.some(k => k.endsWith('dog')) ? 'their_dogs' : 'wave');
   },
   end(m) {
     m.phase = 'rest'; m.phaseT = m.time + REST; m.score[0] = m.wave; const len = m.time - m.wv0;
@@ -83,10 +83,10 @@ export const survival = {
   // puts one of theirs, or one of the squad you called in, on the map
   raise(m, s, k, p, yaw = 0) {
     const K = KIND[k], h = 1 + Math.max(0, m.wave - 20) * .04; s.kind = k; s.name = K.name; s.big = !!K.big; s.def = { ...s.def, temper: K.temper, look: lookOf(k), name: K.name }; s.baseHp = Math.round(K.hp * (s.foe ? h : 1)); s.basePerks = perksOf(s); s.lo = { ...blank('', k).loadout, arms: K.shield ? [ARMS('shield'), ARMS(K.gun)] : [ARMS(K.gun)] };
-    s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, yaw, m.time); s.hp = s.maxHp; s.spawnT = m.time - .3; s.mines = K.mines || 0; s.falls = 0; s.hops = !!(K.leap || K.boss); if (K.boss) { m.boss = s; m.ev('boss', s, 'here'); } s.actT = m.time + 5; s.bot = m.o.guest ? null : new (K.boss ? Fiend : Grunt)(m, s, K, clamp(K.aim + m.rng.gauss() * .05, .02, 1)); if (s.bot) s.bot.onSpawn(); m.ev('spawn', s); m.ev('raise', s, k);
+    s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, yaw, m.time); s.hp = s.maxHp; s.spawnT = m.time - .3; s.mines = K.mines || 0; s.falls = 0; s.shed = s.charged = false; s.boost = 0; s.hops = !!(K.leap || K.boss); if (K.boss) { m.boss = s; m.ev('boss', s, 'here'); } s.actT = m.time + 5; s.bot = m.o.guest ? null : new (BRAIN[k] || Grunt)(m, s, K, clamp(K.aim + m.rng.gauss() * .05, .02, 1)); if (s.bot) s.bot.onSpawn(); m.ev('spawn', s); m.ev('raise', s, k);
   },
   special(m, s, now) {
-    if (s.kind === 'alucard') { tend(m, s, now); return; }
+    if (isVillain(s)) { tend(m, s, now); return; }
     const K = KIND[s.kind]; for (const G of s.guns) if (G.spare < G.g.mag) G.spare = G.g.mag; // they never run dry
     if (K.bomb && !s.lit) for (const q of m.soldiers) if (q.team === 0 && up(q) && dist2(q.x, q.z, s.x, s.z) < 2.3 && Math.abs(q.y - s.y) < 1.5) { s.lit = true; m.damage(s, s, 9999, 'c4'); return; }
     if (s.mines > 0 && now > s.actT && s.grounded && s.moving > .5) { s.actT = now + m.rng.range(6, 11); s.mines--; this.lay(m, s, 'mine', s.x, s.y, s.z); }
@@ -123,14 +123,14 @@ export const survival = {
   near(m, s) { for (const q of m.stores) if (dist2(q.x, q.z, s.x, s.z) < 2.1 && Math.abs(q.y - s.y) < 1.5) s.at = q.k; let bd = 1.5; for (const d of m.drops) { const e = dist2(d.x, d.z, s.x, s.z); if (e < bd && Math.abs(d.y - s.y) < 1.4 && !s.guns.some(G => G.g.id === d.id)) { bd = e; s.by = d; } } },
   around(m, s) {
     s.at = null; for (const q of m.stores) if (dist2(q.x, q.z, s.x, s.z) < 2.1 && Math.abs(q.y - s.y) < 1.5) s.at = q.k; const use = s.in.use && !s.usedT; s.usedT = s.in.use; let b = null, bd = 1.5; for (const d of m.drops) { const e = dist2(d.x, d.z, s.x, s.z); if (e > 1.5 || Math.abs(d.y - s.y) > 1.4) continue; const G = s.guns.find(G => G.g.id === d.id); if (G) { if (e < 1.1 && d.ammo > 0 && G.spare < G.g.spare) { const n = d.ammo; G.spare = Math.min(G.g.spare, G.spare + n); d.ammo = 0; m.drops.splice(m.drops.indexOf(d), 1); m.ev('pickup', s, 'ammo', n, d.id); return; } continue; } if (e < bd) { bd = e; b = d; } }
-    s.by = b; if (b && use && !s.net && !s.at && !s.reviving && !m.tags.some(g => dist2(g.x, g.z, s.x, s.z) < 1.9)) this.take(m, s, b); if (s.ninja) s.by = null;
+    s.by = b; if (b && use && !s.net && !s.at && !s.reviving && !m.tags.some(g => dist2(g.x, g.z, s.x, s.z) < 1.9)) this.take(m, s, b); if (s.hero) s.by = null;
   },
-  take(m, s, d) { const i = m.drops.indexOf(d); if (i < 0 || s.ninja) return; m.drops.splice(i, 1); const L = s.lo.arms.slice(), a = ARMS(d.id, d.att), full = L.length > 1; if (full) this.drop(m, s, s.gun); if (full) L[s.cur] = a; else L.push(a); this.arm(m, s, L, full ? s.cur : 1); s.gun.spare = Math.min(s.g.spare, d.ammo); m.ev('pickup', s, 'gun', d.ammo, d.id); },
+  take(m, s, d) { const i = m.drops.indexOf(d); if (i < 0 || s.hero) return; m.drops.splice(i, 1); const L = s.lo.arms.slice(), a = ARMS(d.id, d.att), full = L.length > 1; if (full) this.drop(m, s, s.gun); if (full) L[s.cur] = a; else L.push(a); this.arm(m, s, L, full ? s.cur : 1); s.gun.spare = Math.min(s.g.spare, d.ammo); m.ev('pickup', s, 'gun', d.ammo, d.id); },
   // new guns in hand, and the ones you keep hold on to their rounds
   arm(m, s, arms, cur) { const old = s.guns; cur = clamp(cur ?? s.cur, 0, arms.length - 1); s.lo = { ...s.lo, arms, primary: arms[0].id, att: arms[0].att, hand: cur }; s.guns = arms.map(a => { const G = s.mk(a.id, a.att), o = old.find(o => o.g.id === a.id); if (o) { G.mag = Math.min(G.g.mag, o.mag); G.spare = Math.min(G.g.spare, o.spare); } return G; }); s.cur = cur; s.reloadT = 0; s.burstLeft = 0; s.raiseT = Math.max(s.raiseT, s.g.swap); s.ads = 0; m.ev('arm', s); },
   // '' when it can be bought right now, otherwise what is wrong
   wrong(m, s, id) {
-    const p = priceOf(id), k = storeOf(id); if (!(p >= 0) || !k) return 'Not for sale'; if (!up(s)) return 'You are down'; if (!this.open(m, k)) return `Opens after wave ${STORES[k].wave}`; if (s.at !== k) return 'Too far away'; const [t, v] = id.split(':'), g = s.gun; if (s.ninja && (t === 'gun' || t === 'att' || id === 'shield' || id === 'frag')) return 'You carry the sword'; if (s.ninja && id === 'ammo') return s.nLethal >= 6 && s.guns.every(G => G.spare >= G.g.spare) ? 'Full' : s.cash < p ? 'Not enough money' : '';
+    const p = priceOf(id), k = storeOf(id); if (!(p >= 0) || !k) return 'Not for sale'; if (!up(s)) return 'You are down'; if (!this.open(m, k)) return `Opens after wave ${STORES[k].wave}`; if (s.at !== k) return 'Too far away'; const [t, v] = id.split(':'), g = s.gun; if (s.hero && (t === 'gun' || t === 'att' || id === 'shield' || id === 'frag')) return s.ninja ? 'You carry the sword' : 'You have what you need'; if (s.ninja && id === 'ammo') return s.nLethal >= 6 && s.guns.every(G => G.spare >= G.g.spare) ? 'Full' : s.cash < p ? 'Not enough money' : '';
     if (t === 'gun') { if (s.lo.arms.some(a => a.id === v)) return 'You have it'; } else if (t === 'att') { const a = s.lo.arms[s.cur]; if (g.g.hands || g.g.shield || !fits(v, a.id)) return 'Does not fit'; if (a.att.includes(v)) return 'Fitted'; } else if (id === 'ammo') { if (g.g.shield || g.spare >= g.g.spare && g.mag >= g.g.mag) return 'Full'; }
     else { const G = GOODS[id]; if (G.belt && (s.belt[id] || 0) >= G.max || id === 'frag' && s.nLethal >= G.max || id === 'flash' && s.nTac >= G.max || id === 'armor' && s.armor >= 250 || id === 'self' && s.self > 0) return 'Full'; if (id === 'suit' && s.suit) return 'You wear it'; if (id === 'shield' && s.lo.arms.some(a => a.id === 'shield')) return 'You have it'; if (G.perk && s.perks.has(G.perk)) return 'You have it'; } return s.cash < p ? 'Not enough money' : '';
   },
@@ -156,7 +156,7 @@ export const survival = {
 
   // ---------- how they think ----------
   objectives() { return []; },
-  shade, enter(m, s) { s.ninja = !!s.def.ninja; s.cqc = s.ninja ? true : m.o.fight ? m.o.fight === 'cqc' : !!s.def.cqc; if (s.cqc) m.close = true; },
+  shade, enter(m, s) { s.hero = s.def.hero || null; s.ninja = s.hero === 'blade'; s.cqc = s.hero ? true : m.o.fight ? m.o.fight === 'cqc' : !!s.def.cqc; if (s.cqc) m.close = true; },
   charges(s) { return !!KIND[s.kind]?.charge; }, pain(a, kind) { return kind === 'gun' || kind === 'knife' ? KIND[a.kind].hit : kind === 'c4' ? .45 : kind === 'frag' ? .6 : 1; },
   // a bot is asking where to go. true: it has been told
   goal(m, b) { const s = b.s; return s.seat ? shop(m, b) || stay(m, b, anchor(m, s), 9) : stay(m, b, s.boss?.alive ? s.boss : anchor(m, s), 7); },

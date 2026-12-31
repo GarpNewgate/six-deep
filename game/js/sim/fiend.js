@@ -6,7 +6,7 @@ export class Fiend extends Grunt {
   reset() { super.reset(); this.nx = 0; this.high = false; this.side = 1; this.after = null; }
   get duel() { return true; } // the one with the sword comes first
   onHurt(a) {
-    const s = this.s, now = this.m.time; if (!a || a === s || a.team === s.team || !a.g) return; if ((a.seat || !s.foe) && this.r.chance(a.ninja ? .6 : .2)) this.prey = a;
+    const s = this.s, now = this.m.time; if (!a || a === s || a.team === s.team || !a.g) return; if ((a.seat || !s.foe) && this.r.chance(a.hero ? .6 : .2)) this.prey = a;
     if (a.g.sword && !s.cq && now > (this.dgT || 0) && this.r.chance(.4) && dist2(a.x, a.z, s.x, s.z) < 3.5) { this.dgT = now + 2.5; if (hop(this, a, 6, 14, this.r.chance(.5))) { this.high = s.cq.y1 > a.y + 1; this.nx = now + s.cq.d + .3; } }
   }
   // a blade against his knife: from the front he turns it aside, and answers

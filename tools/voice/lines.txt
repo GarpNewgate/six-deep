@@ -398,6 +398,11 @@ wave: Enemy forces inbound. | Here they come. | Next wave, incoming.
 alucard: Alucard is here. Watch the rooftops. | Something fast is coming. It's Alucard.
 alucard_down: He's down. Finish him before he heals. | He is healing. Somebody get hold of him.
 alucard_up: He's back up. | He got up again. Of course he did.
+general: The General is here. Two swords. Keep your distance. | That's the General. Do not let him close in.
+general_shed: He dropped the armour. He is faster now, but he can bleed. | Armour is off. Shoot him.
+volt: Colonel Volt is here. Do not stand together. | That's Volt. When his hands light up, find a wall.
+medium: The Medium is here. Do not trust your eyes. | Something is floating out there. That's the Medium.
+villain_dead: That one is not coming back soon. | He's down. Good. Breathe.
 jugg: Juggernaut inbound. | Heads up. Juggernaut.
 waveclear: Area clear. | Wave clear. Resupply. | That's the last of them. For now.
 store_guns: The weapon armory is open.

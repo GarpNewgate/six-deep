@@ -112,6 +112,12 @@ d = 1.6; t = T(d); sfx('rcar', lp(sum(((f * t) % 1 - .5) * a for f, a in ((235, 
 seed('crash'); sfx('crash', mix((0, sweep(.4, 120, 40, .1) * 1.2), (0, bp(nz(.5), 120, 2600) * ex(.5, .06)), (.02, click(700, .03, .2)), (.09, click(1100, .02, .15) * .5), (.16, bp(nz(.5), 300, 3000) * ex(.5, .1) * .25)), .8)
 seed('zap'); d = .34; t = T(d); sfx('zap', mix((0, np.sign(np.sin(2 * np.pi * np.cumsum(2400 * np.exp(-t * 7) + 160) / SR + 5 * np.sin(2 * np.pi * 87 * t))) * ex(d, .08) * .5), (0, hp(nz(d) * (R.random(int(d * SR)) > .8), 1800) * ex(d, .1)), (.0, click(3200, .008, .06))), .6)
 seed('emp'); d = 2.4; t = T(d); sfx('emp', np.tanh(mix((0, sweep(d, 900, 28, .9, .35) * 1.3), (0, bp(nz(.9), 200, 4200) * ex(.9, .16)), (.1, hp(nz(2) * (R.random(int(2 * SR)) > .93), 1500) * ex(2, .5) * .6)) * 1.4), .9)
+# heroes and villains
+seed('fist'); d = 1.1; t = T(d); sfx('fist', np.tanh(mix((0, hp(nz(.05), 1200) * ex(.05, .008) * 1.2), (0, sweep(.3, 260, 60, .06) * 1.2), (.02, bp(nz(d), 300, 4200) * np.minimum(1, t * 30) * ex(d, .28) * 1.1), (.02, bp(nz(d), 90, 420) * ex(d, .3))) * 1.5), .8)
+seed('veil'); d = .8; t = T(d); sfx('veil', bp(nz(d), 1400, 7800) * np.sin(np.pi * t / d) ** 2 * .7 + sum(np.sin(2 * np.pi * f * (1 + .35 * t) * t) for f in (1180, 1772, 2365)) * np.sin(np.pi * t / d) ** 2 * .12, .45, 64)
+seed('hum'); d = 1.5; t = T(d); e = np.minimum(1, t * 6) * np.minimum(1, (d - t) * 2.2); sfx('hum', (sum(np.sin(2 * np.pi * f * t + 1.6 * np.sin(2 * np.pi * 5.5 * t)) for f in (98, 147.5, 233)) * .3 + bp(nz(d), 500, 1900) * (.4 + .6 * np.sin(2 * np.pi * 11 * t) ** 2) * .35) * e, .6, 64)
+seed('thunder'); d = 1.9; sfx('thunder', np.tanh(mix((0, hp(nz(.12), 1800) * ex(.12, .02) * 1.6), (0, hp(nz(.7) * (R.random(int(.7 * SR)) > .8), 1500) * ex(.7, .12) * 1.1), (.01, sweep(.7, 170, 38, .2, .06) * 1.3), (.05, bp(nz(d), 50, 700) * ex(d, .42) * .9)) * 1.7), .9, 96)
+seed('sizzle'); d = 1.3; t = T(d); sfx('sizzle', mix((0, bp(nz(d), 2600, 9500) * (.45 + .55 * (R.random(int(d * SR)) > .6)) * ex(d, .34) * np.minimum(1, t * 60)), (0, hp(nz(d) * (R.random(int(d * SR)) > .996), 1500) * ex(d, .5) * 2.2)), .5, 64)
 def mp3(x, br):
     b = io.BytesIO(); wavfile.write(b, SR, (np.clip(x, -1, 1) * 32767).astype(np.int16)); return subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', '-', '-ac', '1', '-b:a', f'{br}k', '-write_xing', '0', '-id3v2_version', '0', '-f', 'mp3', '-'], input=b.getvalue(), stdout=subprocess.PIPE, check=True).stdout
 from concurrent.futures import ThreadPoolExecutor

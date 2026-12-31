@@ -97,6 +97,7 @@ export const ATTACHMENTS = {
   fastmag: { name: 'Taped mags', slot: 'mag', cost: 1, desc: 'Reload a third faster.', no: ['Launcher'] },
   lightstock: { name: 'Light stock', slot: 'stock', cost: 1, desc: 'Strafe faster while aiming.', no: ['Sidearm', 'Launcher'] },
   rapid: { name: 'Rapid fire', slot: 'stock', cost: 2, desc: '15% faster fire, more kick.', no: ['Sniper', 'Shotgun', 'Marksman', 'Sidearm', 'Launcher'] },
+  akimbo: { name: 'Akimbo', slot: 'stock', cost: 2, desc: 'A second one for the other hand. One trigger each, no aiming, and twice the bullets.', only: ['Sidearm', 'k7', 'pdw57', 'vector'] },
   // what people really do to shotguns
   sawn: { name: 'Sawn-off', slot: 'barrel', cost: 1, desc: 'Barrels and stock cut down. Very quick to raise, very wide, no reach.', only: ['dbarrel'] },
   choke: { name: 'Full choke', slot: 'muzzle', cost: 1, desc: 'Squeezes the pattern a third tighter while you aim.', only: ['Shotgun'] },
@@ -110,7 +111,7 @@ export const ATTACHMENTS = {
   ejector: { name: 'Ejectors', slot: 'under', cost: 1, desc: 'Empty shells jump out by themselves. Reload a quarter faster.', only: ['dbarrel'] },
 };
 // two attachments that cannot be on the same gun: they sit in the same place, or one cuts off what the other needs
-export const clash = (a, b) => ATTACHMENTS[a].slot === ATTACHMENTS[b].slot || (a === 'sawn' ? b === 'choke' : a === 'choke' && b === 'sawn');
+export const clash = (a, b) => ATTACHMENTS[a].slot === ATTACHMENTS[b].slot || (a === 'sawn' ? b === 'choke' : a === 'choke' && b === 'sawn') || (a === 'akimbo' || b === 'akimbo') && [a, b].some(k => ['optic', 'under'].includes(ATTACHMENTS[k].slot));
 export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', barrel: 'Barrel', under: 'Underbarrel', mag: 'Magazine', stock: 'Stock' };
 
 // Ten points for everything: each gun, attachment, perk, wildcard, lethal and tactical costs one. One perk per tier unless a wildcard says otherwise.
@@ -257,8 +258,23 @@ export const maxAttach = lo => lo.wild.includes('gunfighter') ? 5 : 3, maxAttach
 
 // Make a loadout legal, whatever was saved or generated.
 // the White Blade: a class of his own that nobody can change. arm: who gets to be him, and nobody else walks in with his sword
+// Heroes: classes of their own that nobody can change. What each can do is in heroes.js
+export const HEROES = {
+  blade: { name: 'White Blade', line: 'One sword, and nothing else is needed.', does: ['Three cuts, one after the other', 'Turns bullets aside', 'Kicks, flips and throwing knives'] },
+  bobcat: { name: 'Bobcat', line: 'Six more than enough. Twelve to be polite.', does: ['A revolver in each hand', 'Aims at two people at once', 'His bullets come off walls at whoever hides'] },
+  hush: { name: 'Hush', line: 'You will not hear her. You will not see her either.', does: ['Fades away while she sprints', 'Leaps onto roofs', 'A silent rifle that does not kick'] },
+  alligator: { name: 'Alligator', line: 'He lost an arm. The new one is better.', does: ['Rocket Fist: steer it with your eyes', 'Shock Palm and Breaker up close', 'Long Reach pulls people into his grip'] },
+};
+const plain9 = { wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' };
+export const HERO = id => ({
+  blade: () => BLADE(),
+  bobcat: () => ({ primary: 'saa', att: ['akimbo'], secondary: null, att2: [], lethal: 'none', tactical: 'flash', perks: ['hands', 'nerve'], ...plain9, hero: 'bobcat' }),
+  hush: () => ({ primary: 'vks', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'smoke', perks: ['quickdraw', 'soft', 'endurance'], ...plain9, hero: 'hush' }),
+  alligator: () => ({ primary: 'sc2010', att: ['reddot', 'suppressor'], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'none', perks: ['flak', 'hands', 'endurance'], ...plain9, hero: 'alligator' }),
+})[id]();
+export const heroOf = lo => lo?.primary === 'katana' ? 'blade' : typeof lo?.hero === 'string' && Object.hasOwn(HEROES, lo.hero) ? lo.hero : null;
 export const BLADE = () => ({ primary: 'katana', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
-export const arm = (m, ok) => !ok && m.ninja ? arm({ ...m, ninja: false }, ok) : ok && m.ninja ? { ...m, loadout: BLADE() } : m.loadout.primary === 'katana' ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
+export const arm = (m, ok) => !ok && m.hero ? arm({ ...m, hero: null }, ok) : ok && m.hero ? { ...m, loadout: HERO(m.hero) } : heroOf(m.loadout) ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
 export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);
@@ -286,6 +302,7 @@ export function resolveGun(id, att, perks) {
   if (has('slug')) { g.slug = true; g.pellets = 0; g.dmg = [146, 76]; g.range = [has('longbarrel') ? 17 : has('sawn') ? 9 : 13, has('longbarrel') ? 42 : has('sawn') ? 24 : 34]; g.adsCone = has('sawn') ? .7 : has('choke') ? .12 : .22; g.hip[0] *= 1.25; g.hip[1] *= 1.25; g.headMul = 1.3; g.pen = .6; g.kick[0] *= 1.15; } if (has('linked')) { g.both = true; if (g.slug) g.dmg = g.dmg.map(v => v * .8); else g.dmg = g.dmg.map(v => v * .85); g.kick[0] *= 1.6; g.adsCone *= 1.1; }
   // Ironclad comes last and has a floor, so no attachment or other perk can buy the speed back
   if (p('heavy')) { g.ads = Math.max(g.ads * HEAVY.ads, w.ads * 1.7); g.hip[0] = Math.max(g.hip[0] * HEAVY.hip, w.hip[0] * 1.7); g.hip[1] = Math.max(g.hip[1] * HEAVY.hip, w.hip[1] * 1.7); g.adsMove = Math.min(g.adsMove, w.adsMove); }
+  if (has('akimbo')) { g.akimbo = true; g.sight = 'iron'; g.zoom = 62; g.spare *= 2; g.reload = g.reload.map(v => v * 1.35); g.hip[0] *= 1.12; g.hip[1] *= 1.12; g.kick[0] *= .8; g.swap *= 1.2; g.move *= .98; }
   g.interval = 60 / g.rpm; return g;
 }
 

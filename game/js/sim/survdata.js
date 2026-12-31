@@ -25,6 +25,9 @@ export const KIND = {
   jugarmor: { name: 'Armored Juggernaut', hp: 2000, pace: .55, aim: .4, hit: 0.62, pay: 500, gun: 'ameli', temper: 'rusher', big: 1, charge: 1 },
   leaper: { name: 'Leaper', hp: 150, pace: 1.18, aim: .34, hit: .5, pay: 150, gun: 'vector', temper: 'flanker', leap: 1 },
   alucard: { name: 'Alucard', hp: 2400, pace: 1.3, aim: 1, hit: .5, pay: 2500, gun: 'blade', temper: 'flanker', boss: 1 },
+  general: { name: 'The General', hp: 2600, pace: 1.05, aim: 1, hit: 1, pay: 2500, gun: 'katana', temper: 'rusher', boss: 1 },
+  volt: { name: 'Colonel Volt', hp: 3000, pace: .95, aim: 1, hit: 1, pay: 2500, gun: 'hands', temper: 'rusher', boss: 1, big: 1 },
+  medium: { name: 'The Medium', hp: 2000, pace: 1.05, aim: 1, hit: 1, pay: 2500, gun: 'hands', temper: 'flanker', boss: 1 },
   delta: { name: 'Fire team', hp: 500, pace: 1, aim: .6, hit: 1, pay: 0, gun: 'sc2010', temper: 'objective' },
   guard: { name: 'Shield team', hp: 500, pace: .95, aim: .5, hit: 1, pay: 0, gun: 'vector', temper: 'objective', shield: 1 },
 };

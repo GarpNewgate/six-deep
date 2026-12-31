@@ -1,11 +1,12 @@
 // Ground War: two armies, five flags, squads of four and four classes. What you carry is up to you, the class only decides your two gadgets and what you do for the others.
-import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS } from './data.js'; import { Rng } from './util.js';
+import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js';
 export const KITS = {
   assault: { name: 'Assault', gads: ['rocket', 'vest'], desc: 'Breaks positions open.', perk: 'Carries twice the lethal equipment.' },
   medic: { name: 'Medic', gads: ['medbag', 'cloud'], desc: 'Keeps everyone else in the fight.', perk: 'Revives anyone in a second, at full health.' },
   support: { name: 'Support', gads: ['ammobag', 'trophy'], desc: 'Feeds the line and holds it.', perk: 'Carries twice the ammunition.' },
   recon: { name: 'Recon', gads: ['flare', 'beacon'], desc: 'Finds them, and gets the squad in close.', perk: 'Enemies you hit show up on everyone\'s map.' },
 };
+for (const [k, g, d, p] of [['bobcat', ['cloud', 'flare'], 'Two revolvers that never miss their two targets.', 'His bullets come off walls at whoever hides.'], ['hush', ['flare', 'beacon'], 'A silent rifle, and nobody sees her coming.', 'Fades away while she sprints, and leaps onto roofs.'], ['alligator', ['medbag', 'cloud'], 'One arm of flesh, one that flies.', 'Rocket Fist, Shock Palm, Breaker and Long Reach.']]) KITS[k] = { name: HEROES[k].name, gads: g, desc: d, perk: 'Brings their own gear instead of your loadout. ' + p, own: true };
 KITS.blade = { name: 'White Blade', gads: ['cloud', 'flare'], desc: 'A sword, a silenced pistol and throwing knives.', perk: 'Brings his own gear instead of your loadout. Stops bullets with the blade, jumps onto roofs and never minds the fall.', own: true };
 export const GADS = {
   rocket: { name: 'Rocket', wait: 45, desc: 'One rocket, straight ahead.' }, vest: { name: 'Vest plates', wait: 60, desc: 'Half a body of extra armor.' }, medbag: { name: 'Medical crate', wait: 28, life: 26, r: 5.5, desc: 'Heals everyone close to it.' }, cloud: { name: 'Smoke', wait: 24, desc: 'A smoke grenade to cover a revive.' },

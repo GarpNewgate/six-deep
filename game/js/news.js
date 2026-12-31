@@ -1,6 +1,15 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.8.3';
+export const VERSION = '1.9.0';
 export const NOTES = [
+  { v: '1.9.0', title: 'Four Against Four', date: 'December 2026', items: [
+    ['Three more secret heroes', 'If you know the old code for the Survival screen, there are four of them now. Bobcat carries two revolvers, aims at two people at once, and his bullets come off walls at whoever hides. Hush fades away while she sprints, leaps onto roofs, and carries a silent rifle that does not kick. Alligator has an arm that flies, shocks, breaks and pulls people in. Whoever already has the White Blade has them all.'],
+    ['Every hero has a villain', 'When somebody plays a hero, one of four comes for them and stays for the whole match: Alucard, The General with his two swords, Colonel Volt, or The Medium. Each of them has a weakness. Volt shrugs off bullets only while he is charged, and the Medium cannot stand being grabbed.'],
+    ['Heroes against villains', 'With close combat on, Find Match, Custom Match and your party can put the three other heroes on your side and all four villains on theirs. Ground War has the same switch.'],
+    ['Akimbo', 'Two of the same gun, one trigger each: the revolver and the other sidearms, and the small submachine guns. No aiming, twice the bullets. It unlocks like any other attachment.'],
+    ['Clean cuts', 'A kill with a sword parts the body along the cut. No blood: the edge glows for a moment, smokes and goes dark. Settings can turn it off.'],
+    ['Fixed: a match could freeze', 'Being shot at from far away could stop a whole match in rare cases. That is over.'],
+    ['Fixed: the VIP with the wrong gun', 'Friends playing online sometimes saw the VIP with last round\'s rifle in hand.']
+  ] },
   { v: '1.8.3', title: 'On the Move', date: 'December 2026', items: [
     ['No more flickering', 'The tire on the main menu is fixed. Then every model in the game was checked for the same mistake: cars, props, guns, gear and soldiers. Nearly half of them had surfaces lying inside each other, and none of them do now.'],
     ['New animations', 'Walking, running, crouching, punches, grabs, throws, chokes, getting up and everything the White Blade does were animated again from scratch, as real movement from one pose to the next. Feet stay where they step, and hits throw the whole body around.'],
