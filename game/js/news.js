@@ -1,6 +1,9 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.12.0';
+export const VERSION = '1.12.1';
 export const NOTES = [
+  { v: '1.12.1', title: 'Say Any Name, Really', date: 'December 2026', items: [
+    ['The voices download', 'Settings, Sound, Say any name: pressing it did nothing, on every device. Now it opens, and the download runs. Sorry about that.']
+  ] },
   { v: '1.12.0', title: 'Shared Screen', date: 'December 2026', items: [
     ['Split screen', 'Two players on one screen, each with their own half, their own soldier and their own display. Switch it on under Split screen in Custom Match, Survival or Boogeyman, press start, and player two presses A on the other controller. A keyboard and mouse works as one of the two as well.'],
     ['With or against', 'Play on the same side, or against each other in Custom Match. No looking.'],

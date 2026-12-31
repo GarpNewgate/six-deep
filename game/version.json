@@ -1,5 +1,5 @@
 {
- "version": "1.12.0",
+ "version": "1.12.1",
  "shell": 1,
  "desk": 1,
  "files": {
@@ -160,7 +160,7 @@
   "js/net/room.js": "df839fb4fd742c1751b4ee2b3c4e09d817bbf6a5896e81b4ab6420924e2cf0fd",
   "js/net/visits.js": "6b75a7a38dae03d68f925888bd972740527916a318c84bdb5ca47c2283feb8ac",
   "js/net/wire.js": "8421eaf26e4cf3a3ccced058da626017dc520596c072c7e7fd3a5c054e813a60",
-  "js/news.js": "f363953f993a7ce4c157c91656c4712a034398feb2b2dcba1de708386f2ccf4a",
+  "js/news.js": "a3ebb84f761ed8f963eb2ef8301ab61baf3869bb2c61d6c6facd3d1127d8f180",
   "js/render/cast.js": "90c3cf9e0e728168ce900ef4800956a26e6ef045c2044a8452204c1d56607bac",
   "js/render/fx.js": "a452e650957c248dcefcdb99ce5e1050245248030053c0dc6d20def094d55e9c",
   "js/render/geo.js": "7f30da0200b7cccf5c62a7b5eeb5d0e9fe5c4c70e3c9b4f80dc0c0d0c294697f",
@@ -214,7 +214,7 @@
   "js/ui/emblem.js": "f435ee1917deb4f13ddf299654cfe5f0148b62910b028adfe9de0b3e66953964",
   "js/ui/online.js": "1e26f9f65530a739ff0dcdc6b33e7592a3394338b9be4d0da4ff527bb73ada54",
   "js/ui/ranks.js": "284802a80ec07f852b1a1ca68caab1cf34632bd9220653c1554a9a0639252b4b",
-  "js/ui/screens.js": "315952c9fffc79eabcb00d9946125e19c7d9f2dc354c5d2364b84134f1b29603",
+  "js/ui/screens.js": "e4159040e7718b92891c5538ef628d7dc47d73412375602d993ac511203524c1",
   "js/ui/store.js": "0e6dea127bd14e9bc61f203b3d4af01a8674371c957379b8d0cc54e26aeaf33d",
   "js/ui/ui.js": "735951af4e6eb9e55e70c7c4b40af3d1a7debd921a6ec380fdb28154fca6285f",
   "js/ui/unlocks.js": "406c946b201b8541306da80bfea64de659f8013903e6849a4a87401ade033c54",
