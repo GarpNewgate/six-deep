@@ -73,7 +73,7 @@ export class Soldier {
       if (t >= 1) { this.mantle = null; this.vx = q.dx * 2.6; this.vz = q.dz * 2.6; this.vy = 0; this.grounded = true; this.raiseT = Math.max(this.raiseT, .12); }
       this.viewY = this.y; this.eye = damp(this.eye, EYE[this.stance], 10, dt); this.common(dt); return;
     }
-    if (this.wall && against(this, dt, press, locked)) return; if (this.bot && this.tp && this.runs && !this.wall && !this.cq && !this.foe) rests(this, dt);
+    if (this.wall && !this.wall.net && against(this, dt, press, locked)) return; if (this.bot && this.tp && this.runs && !this.wall && !this.cq && !this.foe) rests(this, dt);
     if (this.mount) this.resting(dt, i, press, locked); else if (this.back) this.stepBack(dt, i);
     // --- stance
     if (i.slide && this.runs && this.grounded && !locked && this.slideCool <= 0 && Math.hypot(i.mx, i.mz) > .4 && act(m, this, this.stance === 2 ? 'log' : this.ads > .3 && i.mz < -.5 ? 'hop' : 'roll', this.stance === 2 ? Math.sign(i.mx) : i.mx, this.stance === 2 ? 0 : i.mz)) { this.slideCool = this.stance === 2 ? .5 : 1; i.slide = false; if (this.cq) { closeBody(this, dt); return; } }
