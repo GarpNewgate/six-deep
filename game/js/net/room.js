@@ -39,9 +39,9 @@ export class Room {
   }
   // they are not coming back, so the place is free for the next one
   drop(id) { if (this.c) this.c.people = this.wire.people = this.c.people.filter(p => p.peer !== id); this.net?.leave(id); const s = this.net?.m?.soldiers.find(s => s.peer === id); if (s) s.peer = null; this.net?.loaded.delete(id); this.net?.gone.delete(id); this.P = this.P.filter(p => p.id !== id); this.link.tell({ free: id }); this.share(); }
-  mine() { const q = this.app.mine(), id = this.app.save.squad.lead; return { ...q, lead: q.members.findIndex(m => m.id === id), members: q.members.map(({ id, name, temper, look, loadout, rank, novip, cqc, ninja }) => ({ id, name, temper, look, loadout, rank, ...(cqc ? { cqc } : {}), ...(ninja ? { ninja } : {}), ...(novip ? { novip } : {}) })) }; }
+  mine() { const q = this.app.mine(), id = this.app.save.squad.lead; return { ...q, lead: q.members.findIndex(m => m.id === id), members: q.members.map(({ id, name, say, temper, look, loadout, rank, novip, cqc, ninja }) => ({ id, name, ...(say ? { say } : {}), temper, look, loadout, rank, ...(cqc ? { cqc } : {}), ...(ninja ? { ninja } : {}), ...(novip ? { novip } : {}) })) }; }
   card(id, squad, side) { const l = squad.members[squad.lead]; return { id, squad, name: l.name, squadName: squad.name, rank: l.rank, side, here: true, lead: l }; }
-  draw() { const u = this.app.ui; if (this.pub && u.cur?.name === 'seeking' && this.up && this.P.length) return this.app.inRoom(this); if (u.cur?.name === 'room') { this.app.lineRoom(); u.draw(); } }
+  draw() { this.app.names?.sync(); const u = this.app.ui; if (this.pub && u.cur?.name === 'seeking' && this.up && this.P.length) return this.app.inRoom(this); if (u.cur?.name === 'room') { this.app.lineRoom(); u.draw(); } }
   note(t) { this.app.game?.hud.note(t, '#ffd98a'); if (this.host) this.soon('note', 700, () => this.link.send({ m: 'note', t })); }
   // at most once per gap, never lost: whatever guests do, the host stays under the relay's limit
   soon(key, gap, fn) { const T = this.T ||= new Map(), t = T.get(key), now = performance.now(); if (t?.on) { t.fn = fn; return; } const go = q => { q.at = performance.now(); q.on = null; if (!this.dead) q.fn(); }, q = { fn, at: t?.at ?? -1e9 }; T.set(key, q); const w = q.at + gap - now; if (w <= 0) go(q); else q.on = setTimeout(go, w, q); }

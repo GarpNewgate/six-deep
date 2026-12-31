@@ -69,8 +69,27 @@ public class MainActivity extends Activity implements SensorEventListener {
     @JavascriptInterface public void ready(String v) { prefs.edit().putInt("tries", 0).apply(); }
     @JavascriptInterface public String update() { return ready; }
     @JavascriptInterface public void releases() { final String r = releasesUrl(); if (r.length() > 0) runOnUiThread(new Runnable() { public void run() { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(r))); } catch (Exception e) { } } }); }
+    @JavascriptInterface public void kit(String list) { startKit(list); }
+    @JavascriptInterface public String kitState() { return kitGot + "," + kitAll + "," + (kitOn ? "busy" : new File(kitDir(), "done").exists() ? "yes" : "no") + "," + kitErr; }
+    @JavascriptInterface public void kitDrop() { kitRun++; kitOn = false; kitErr = ""; wipe(kitDir()); }
     @JavascriptInterface public void restart() { runOnUiThread(new Runnable() { public void run() { ready = ""; pickVersion(); web.clearCache(true); web.loadUrl("https://" + HOST + "/index.html?v=" + System.currentTimeMillis()); } }); }
   }
+
+  // ---------- the optional voice download: only files from our own repository, each with the size and fingerprint the game expects ----------
+  volatile long kitGot, kitAll; volatile boolean kitOn; volatile String kitErr = ""; volatile int kitRun;
+  File kitDir() { return new File(getFilesDir(), "kit"); }
+  synchronized void startKit(final String list) {
+    if (kitOn) return; kitOn = true; kitErr = ""; kitGot = 0; final int run = ++kitRun; new Thread(new Runnable() { public void run() {
+      try {
+        String[] L = list.split("\n"); long all = 0; for (String l : L) { String[] q = l.split(" "); if (q.length != 3 || !q[0].matches("[a-z0-9\\-.]{1,40}") || q[0].contains("..") || !q[1].matches("[0-9]{1,9}") || !q[2].matches("[0-9a-f]{64}")) throw new IOException("bad list"); all += Long.parseLong(q[1]); } if (L.length > 20 || all > 200000000L) throw new IOException("bad list"); kitAll = all; long was = 0; String src = source().replaceFirst("game/$", "voicekit/"); File d = kitDir(); d.mkdirs(); new File(d, "done").delete(); if (d.getUsableSpace() < all + 20000000L) throw new IOException("not enough free space");
+        for (String l : L) { String[] q = l.split(" "); File f = new File(d, q[0]); long size = Long.parseLong(q[1]); if (!(f.length() == size && shaOf(f).equals(q[2]))) { File t = new File(d, q[0] + ".part"); pull(src + q[0], t, size, was, run); if (!shaOf(t).equals(q[2])) { t.delete(); throw new IOException("a file arrived damaged"); } f.delete(); if (!t.renameTo(f)) throw new IOException("rename"); } was += size; kitGot = was; }
+        if (run == kitRun) write(new File(d, "done"), list.getBytes("UTF-8"));
+      } catch (Exception e) { if (run == kitRun) kitErr = String.valueOf(e.getMessage()); } if (run == kitRun) kitOn = false; } }).start();
+  }
+  void pull(String u, File to, long size, long was, int run) throws IOException {
+    HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection(); c.setConnectTimeout(8000); c.setReadTimeout(20000); c.setUseCaches(false); try { if (c.getResponseCode() != 200) throw new IOException("the server said " + c.getResponseCode()); InputStream i = c.getInputStream(); FileOutputStream o = new FileOutputStream(to); try { byte[] b = new byte[65536]; int n; long g = 0; while ((n = i.read(b)) > 0) { if (run != kitRun) throw new IOException("stopped"); g += n; if (g > size) throw new IOException("a file has the wrong size"); o.write(b, 0, n); kitGot = was + g; } o.getFD().sync(); } finally { o.close(); i.close(); } } finally { c.disconnect(); }
+  }
+  static String shaOf(File f) throws Exception { MessageDigest m = MessageDigest.getInstance("SHA-256"); InputStream i = new FileInputStream(f); try { byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) m.update(b, 0, n); } finally { i.close(); } StringBuilder s = new StringBuilder(); for (byte x : m.digest()) s.append(String.format("%02x", x)); return s.toString(); }
 
   // ---------- files: the downloaded version if there is a good one, the built in one otherwise ----------
   static byte[] read(InputStream i) throws IOException { try { ByteArrayOutputStream o = new ByteArrayOutputStream(); byte[] b = new byte[65536]; int n; while ((n = i.read(b)) > 0) o.write(b, 0, n); return o.toByteArray(); } finally { i.close(); } }
@@ -82,7 +101,7 @@ public class MainActivity extends Activity implements SensorEventListener {
   }
   static void wipe(File f) { File[] l = f.listFiles(); if (l != null) for (File c : l) wipe(c); f.delete(); }
   static boolean safe(String p) { return p.matches("[A-Za-z0-9_\\-./]+") && !p.contains("..") && !p.startsWith("/"); }
-  InputStream open(String p) throws IOException { if (base != null) { File f = new File(new File(webDir, base), p); if (f.exists()) return new FileInputStream(f); } return getAssets().open("www/" + p, AssetManager.ACCESS_STREAMING); }
+  InputStream open(String p) throws IOException { if (p.startsWith("kit/")) return new FileInputStream(new File(kitDir(), p.substring(4))); if (base != null) { File f = new File(new File(webDir, base), p); if (f.exists()) return new FileInputStream(f); } return getAssets().open("www/" + p, AssetManager.ACCESS_STREAMING); }
   static String mime(String p) { String x = p.substring(p.lastIndexOf('.') + 1); switch (x) { case "html": return "text/html"; case "js": return "text/javascript"; case "css": return "text/css"; case "json": return "application/json"; case "jpg": return "image/jpeg"; case "png": return "image/png"; case "webp": return "image/webp"; case "woff2": return "font/woff2"; case "mp3": return "audio/mpeg"; } return "application/octet-stream"; }
   class Client extends WebViewClient {
     @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {

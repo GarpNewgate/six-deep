@@ -16,7 +16,7 @@ function pick() {
   if (cmp(v, bundled.version) <= 0 || !fs.existsSync(path.join(d, 'version.json'))) { keep({ version: '', tries: 0 }); wipe(WEB); return; }
   if ((pref.tries || 0) >= 3) { keep({ version: '', tries: 0, bad: v }); return; } keep({ tries: (pref.tries || 0) + 1 }); base = v;
 }
-function open(p) { if (base) { const f = path.join(WEB, base, p); if (fs.existsSync(f)) return fs.readFileSync(f); } return fs.readFileSync(path.join(WWW, p)); }
+const KIT = path.join(DATA, 'kit'); function open(p) { if (p.startsWith('kit/')) return fs.readFileSync(path.join(KIT, p.slice(4))); if (base) { const f = path.join(WEB, base, p); if (fs.existsSync(f)) return fs.readFileSync(f); } return fs.readFileSync(path.join(WWW, p)); }
 // the page only ever gets the game's own files. Nothing else on the internet is reachable through it, except the online play relay
 function serve(r) { const u = new URL(r.url), h = { 'Cache-Control': 'no-store' }; if (u.host === HOST) { const p = decodeURIComponent(u.pathname).replace(/^\/+/, '') || 'index.html'; if (safe(p)) try { return new Response(open(p), { headers: { ...h, 'Content-Type': TYPE[p.split('.').pop()] || 'application/octet-stream' } }); } catch { } } return new Response('', { status: 404, headers: h }); }
 async function get(u) { const r = await net.fetch(u, { bypassCustomProtocolHandlers: true, cache: 'no-store', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(r.status + ' ' + u); return Buffer.from(await r.arrayBuffer()); }
@@ -30,11 +30,20 @@ let busy = false; async function update() {
     for (const o of fs.readdirSync(WEB)) if (o !== v && o !== base) wipe(path.join(WEB, o)); tell(v);
   } catch (e) { console.log('no update:', e.message); } finally { busy = false; }
 }
+// the optional voice download: only files from our own repository, each with the size and fingerprint the game expects
+const kit = { got: 0, all: 0, on: false, err: '', run: 0 }; async function pull(list) {
+  if (kit.on || typeof list !== 'string') return; const run = ++kit.run; Object.assign(kit, { on: true, err: '', got: 0 }); try {
+    const L = list.split('\n').map(l => l.split(' ')); if (L.length > 20 || L.some(q => q.length !== 3 || !/^[a-z0-9\-.]{1,40}$/.test(q[0]) || q[0].includes('..') || !/^\d{1,9}$/.test(q[1]) || !/^[0-9a-f]{64}$/.test(q[2]))) throw new Error('bad list'); kit.all = L.reduce((a, q) => a + +q[1], 0); if (kit.all > 2e8) throw new Error('bad list'); fs.rmSync(path.join(KIT, 'done'), { force: true }); let was = 0;
+    for (const [f, n, h] of L) { const t = path.join(KIT, f), size = +n; if (!(fs.existsSync(t) && fs.statSync(t).size === size && sha(fs.readFileSync(t)) === h)) { const r = await net.fetch(FROM.replace(/game\/$/, 'voicekit/') + f, { bypassCustomProtocolHandlers: true, cache: 'no-store' }); if (!r.ok) throw new Error('the server said ' + r.status); const b = Buffer.alloc(size); let g = 0; for await (const c of r.body) { if (run !== kit.run) return; if (g + c.length > size) throw new Error('a file has the wrong size'); b.set(c, g); g += c.length; kit.got = was + g; } if (sha(b) !== h) throw new Error('a file arrived damaged'); put(t, b); } was += size; kit.got = was; }
+    if (run === kit.run) put(path.join(KIT, 'done'), Buffer.from(list));
+  } catch (e) { if (run === kit.run) kit.err = e.message; } finally { if (run === kit.run) kit.on = false; }
+}
 // what the game can ask for. Only the game's own page is listened to
 const SAVE = path.join(DATA, 'save.json'), BAK = path.join(DATA, 'save.bak'), on = (k, f) => ipcMain.on(k, (e, a) => { let r = ''; try { if (new URL(e.senderFrame.url).host === HOST) r = f(a) ?? ''; } catch (x) { console.warn(k, x.message); } e.returnValue = r; });
 on('load', () => { for (const f of [SAVE, BAK]) try { const t = fs.readFileSync(f, 'utf8'); JSON.parse(t); return t; } catch { } });
 on('save', t => { if (typeof t !== 'string' || t.length > 8e6) return; JSON.parse(t); if (fs.existsSync(SAVE)) fs.copyFileSync(SAVE, BAK); put(SAVE, t); });
 on('ready', () => { keep({ tries: 0 }); }); on('update', () => ready); on('releases', () => { shell.openExternal(SRC.releases); }); on('full', () => { full(); }); on('quit', () => { app.quit(); });
+on('kit', l => { pull(l); }); on('kitState', () => [kit.got, kit.all, kit.on ? 'busy' : fs.existsSync(path.join(KIT, 'done')) ? 'yes' : 'no', kit.err].join(',')); on('kitDrop', () => { kit.run++; kit.on = false; kit.err = ''; wipe(KIT); });
 on('restart', () => { ready = ''; pick(); setImmediate(() => win.loadURL(HOME + '?v=' + Date.now())); });
 const full = () => { const f = !win.isFullScreen(); win.setFullScreen(f); keep({ window: !f }); };
 if (!app.requestSingleInstanceLock()) app.quit(); else {

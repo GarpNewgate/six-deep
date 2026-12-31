@@ -2,9 +2,9 @@
 @helmet am_michael 1.04 | the guy from the trailer who has never once talked over anyone
 start: Alright squad, stay sharp. Just like we practiced. | Okay team, let's stick together and communicate. | Beautiful morning for it. Let's move in. | Great to have you with us. Take point, we've got your back.
 contact: Tango spotted! Weapons free! | I've got eyes on one, looks well armed. | Contact front! Great callout, me! | Heads up, hostile on the move. Let's use the environment.
-kill: Target neutralized. Nice and clean. | Boom! Headed your way next time, pal. | Tango down. This gunplay feels amazing. | One less problem for the team.
+kill: Target neutralized. Nice and clean. | Boom! Headed your way next time, pal. | Tango down. This gunplay feels amazing. | One less problem for the team. | Got one! And I didn't even need the tutorial! | Down goes the bad guy!
 multi: Did you guys see that? Tell me somebody got that on camera! | Two for two! I love this weapon. | And that is why we customize our loadouts.
-down: I'm hit! Go on without me! | Aw, man. They really thought of everything. | Tell my wife I hit Platinum. | Oh #4. Um. Can we cut that?
+down: I'm hit! Go on without me! | Aw, man. They really thought of everything. | Tell my wife I hit Platinum. | Oh #4. Um. Can we cut that? | They're better than the ones in rehearsal! | I'm out, team! Keep the energy up!
 mandown: Man down! He had two days left. | We lost one! Regroup, regroup! | No! Not him! He had a backstory!
 hurt: Taking fire! I need a moment! | I'm hurt, but I'm still in this fight! | Oof. That one felt very next gen.
 reload: Reloading! Cover my left! | Swapping mags, watch my angle. | Reloading! Look at the detail on this thing.
@@ -19,21 +19,34 @@ loss: Good hustle, team. We learned a lot. | We'll get 'em next round. Heads up.
 streak: Calling it in! You're gonna love this. | Support inbound. Watch the skies!
 thanks: I owe you one, friend! | Back in the fight! Thanks, pal!
 order: Copy that, moving up! | You got it, boss. | Roger, on my way.
-idle: So quiet out here. Almost too quiet. | You know, I think this destruction is fully dynamic. | Anyone else notice how good the lighting is? | After this, first round's on me. | Remember, folks, no two matches are the same.
+idle: So quiet out here. Almost too quiet. | You know, I think this destruction is fully dynamic. | Anyone else notice how good the lighting is? | After this, first round's on me. | Remember, folks, no two matches are the same. | I could really go for a sponsored beverage. | Is anybody else getting chills? Just me?
 bomb: I've got the bomb. Escort me in. | Package secured. Let's deliver it.
-taunt: Good game, friend. No hard feelings! | Sorry about that! Great match so far! | Don't take it personal. You fought well.
+taunt: Good game, friend. No hard feelings! | Sorry about that! Great match so far! | Don't take it personal. You fought well. | Great effort! Really great effort! | We should do this again sometime!
 blind: I can't see! Everything's white! | Flashbang! My eyes! Wow, so immersive!
 spotted: He's here! Run! Oh gosh, run! | He sees me! Stick to the plan! There is no plan!
 near: Quiet. I think he's close. | Do you hear breathing? That's not me.
-trash: I respectfully believe that you #4! | Language, everybody! Oh, #4 it. #4 you too! | This lobby is not rated for me right now! | I will write a very #7 review about you! | My agent said you people would be nice! | You are a #7 disgrace to teamwork! | I hope your next demo crashes, you #7!
+trash: I respectfully believe that you #4! | Language, everybody! Oh, #4 it. #4 you too! | This lobby is not rated for me right now! | I will write a very #7 review about you! | My agent said you people would be nice! | You are a #7 disgrace to teamwork! | I hope your next demo crashes, you #7! | You are a #7 first draft of a player! | Whoever cast you in this lobby should be #7 fired! | I say this with love! #4 every one of you!
 rage: Oh, come ON! What the #4 was that! | That is NOT how we rehearsed it, you #7! | I had a LINE there! I had a #7 LINE! | Cut! Cut! #4 this guy! | I am calling my #7 manager!
+rage_knife: He STABBED me! That was not in the #7 script! | A knife? In a #7 gunfight? Who approved this! | Right in the back! In front of the whole audience!
+rage_hands: He put his HANDS on me! Where is my #7 stunt double! | He threw me! He picked me up and he #7 THREW me! | Is that even allowed? Somebody check if that's #7 allowed!
+rage_boom: The special effects are too #7 close! | Pieces! I am in #7 pieces!
+down_close: He's got a knife! Oh, he's very good with it! | They came right up to me! No personal space!
+down_boom: That one had my name on it!
+kill_close: Up close and personal! | No gun required, team!
+kill_boom: Now that is a set piece!
+youdied_close: Ooh, they snuck right up on you. Check behind you next time, champ!
+picked: Okay, that's three times. Is it something I said? | Why is it always me? I'm the nice one!
+defend: Hey now! We don't talk to teammates like that! | Leave them alone! They are doing their best! | Pick on somebody who's winning, you #7 bully!
+answer: Fine! Sorry! Didn't know they had a manager! | Nobody asked you, trailer guy!
+even: And that is what we call a character arc! | Remember me? I had a comeback planned!
+thanksdef: Thanks for sticking up for me, friend. That meant a lot.
 
 @nvg am_onyx 1.02 | tactical milsim tryhard, owns the plates for real
 start: Comms check. Sectors are assigned. Do not be a hero. | Listen up. Noise discipline from here on out. | Hydrate. Check your corners. Trust nobody. | This is not a game. Well. It is. But act like it's not.
 contact: Contact, front, one times rifleman. | Eyes on. Two mikes out. Actually he's right there. | Hostile, two o'clock, danger close. | Movement. Hold. Hold. I said hold!
-kill: Good effect on target. | Tango down. Moving. | Hostile is KIA. Two to the chest, one to the ego. | Dropped him. Muscle memory.
+kill: Good effect on target. | Tango down. Moving. | Hostile is KIA. Two to the chest, one to the ego. | Dropped him. Muscle memory. | Threat removed. Shifting. | Confirmed. Next sector.
 multi: Multiple EKIA. Clean room. | That's a stack. That's a whole #7 stack. | Two down. Textbook. I wrote the textbook.
-down: I'm down. Continue mission. | Negative. That was a lucky shot. | They had thermals. They must have had thermals.
+down: I'm down. Continue mission. | Negative. That was a lucky shot. | They had thermals. They must have had thermals. | Man down. The man is me. | I'm off the net. Carry the plan.
 mandown: We have a casualty. Do not stop moving. | Man down. He was out of his sector. | That's why we slice the pie, people.
 hurt: I'm hit. Tourniquet. Tourniquet! | Taking effective fire! | Plates caught it. Plates did not catch it.
 reload: Mag change! | Tactical reload. Retaining the mag. | Black on ammo, reloading.
@@ -41,28 +54,41 @@ nade: Frag out! | Frag going long. | Posting a grenade. Do not follow it.
 plant: On the objective. Pull security. | Arming the device. Nobody breathe.
 defuse: EOD work. Give me sixty seconds of quiet. | On the device. Watch my six and shut the #4 up.
 last: You're the last callsign. Slow is smooth. | One element remaining. That's you. Breathe. | Stop sprinting. Stop. Sprinting.
-youdied: You crossed a danger area without cover. Why. | You flagged yourself. We talked about this. | I had overwatch. You ignored overwatch.
+youdied: You crossed a danger area without cover. Why. | You flagged yourself. We talked about this. | I had overwatch. You ignored overwatch. | You were exactly where I told you not to be. | Noted. I will be reviewing your decisions.
 goodkill: Solid hit. | Good kill. Reset your angle. | Clean. I'd deploy with that.
 win: Mission complete. Debrief in ten. Attendance is mandatory. | End ex. Good work. | Textbook. Exfil to the parking lot.
 loss: We trained for this. Some of us trained for this. | That was a #6 disgrace. Everybody owes me pushups. | Unacceptable. After action report. Tonight.
 streak: Fires inbound. Heads down. | Asset on station.
 thanks: Back up. I'll log that. | Solid copy. You did good.
 order: Solid copy. | Wilco. Moving. | Roger. Displacing now.
-idle: Stay off the skyline. | Whose light was that. Whose light. | I wear this to the grocery store too. | Check your sector. No. Your sector. | My knees sound louder than my rifle.
+idle: Stay off the skyline. | Whose light was that. Whose light. | I wear this to the grocery store too. | Check your sector. No. Your sector. | My knees sound louder than my rifle. | Radio check. Nobody answer. That was a test. | I packed three days of food for this.
 bomb: I have the device. Two up front, one trail. | Device in hand. Form a wedge. A wedge!
-taunt: You were silhouetted. Fix it. | Your drills are weak. | Bring plates next time.
+taunt: You were silhouetted. Fix it. | Your drills are weak. | Bring plates next time. | Textbook ambush. Study it. | You will be reviewed. Harshly.
 blind: Flashed! I'm flashed! | NODs are whited out! #4!
 spotted: Compromised! Break contact! | He's made me! Peeling! I'm peeling!
 near: Freeze. He's right outside. | Lights off. Radios down.
-trash: I will #4 your whole #7 bloodline, tactically! | You have the trigger discipline of a #7 toddler! | I ran drills harder than you with your MOM! | Eat my #7 plates, civilian! | I have three hundred confirmed #5 on YOUR couch! | Your loadout is a #7 war crime! | Drop your address! I will breach your #7 pantry!
+trash: I will #4 your whole #7 bloodline, tactically! | You have the trigger discipline of a #7 toddler! | I ran drills harder than you with your MOM! | Eat my #7 plates, civilian! | I have three hundred confirmed #5 on YOUR couch! | Your loadout is a #7 war crime! | Drop your address! I will breach your #7 pantry! | You fight like a #7 mall cop on break! | I have seen better formations in a #7 school play! | Your whole team is a #7 training accident!
 rage: NEGATIVE! NEGATIVE! That is #8! | Hacks! Report that #7 immediately! | My plates are real! My PLATES are REAL, you #7! | I was CHECKING MY SECTOR, you piece of #4! | Mom! MOM! I said not during an OP!
+rage_knife: BLADE! He had a #7 BLADE! | Who let him inside my #7 perimeter! | Stabbed! In my own #7 sector!
+rage_hands: He disarmed me! ME! I teach that #7 class! | I tapped! I was TAPPING, you #7! | That is not a regulation #7 throw!
+rage_boom: WHO forgot to check for #7 explosives! | Incoming! That was #7 INCOMING!
+down_close: Contact at arm's length! Too close! | Blade. He had a blade. Respect.
+down_boom: Blast injury. All of it. All of me.
+kill_close: Silent. As trained. | Hand to hand. Finally.
+kill_boom: Good splash. Good splash.
+youdied_close: You let a man walk up and touch you. Think about that.
+picked: Same hostile. Third time. I am being hunted. | He has my pattern. Changing my pattern.
+defend: Stand down. That's one of mine you're talking to. | Check your tone. They're doing their job. | You want a target? I'm right here, #7.
+answer: Did I hit a nerve, sergeant? | Cute. You brought your own security.
+even: Debt settled. Moving on. | I studied you. It paid off.
+thanksdef: Appreciate the cover. On the radio, I mean.
 
 @boonie am_adam .96 | somebody's dad, playing after the kids are in bed
 start: Alright, I got one hour before the wife wakes up. | Hey fellas. Go easy on me, I got work tomorrow. | Which button's crouch again? Kidding. Mostly. | Okay team, have fun out there. That's the main thing.
 contact: Whoa, there's a fella right there. | Got one over yonder. | Hey, hey, hey. Company. | There he is. Look at him go.
-kill: Got him. Sorry, bud. | Still got it. | That's for my son's college fund. | Down he goes. Easy does it.
+kill: Got him. Sorry, bud. | Still got it. | That's for my son's college fund. | Down he goes. Easy does it. | Well, that worked out. | There we go. Like riding a bike.
 multi: Two of 'em! Honey! Honey, come see this! | Oh, that's going on the fridge. | Not bad for bifocals.
-down: Ah, son of a biscuit. | Well, #4. | Yep. That's about right. | My back went before he shot me.
+down: Ah, son of a biscuit. | Well, #4. | Yep. That's about right. | My back went before he shot me. | That's me done. Anybody want a coffee? | Shucks. I was just getting comfy.
 mandown: Aw, they got the kid. | Lost one. Shame. Nice fella. | Man down. Somebody call his mother.
 hurt: Ow, ow, okay, message received. | I'm too old for this. | They got me in the bad hip!
 reload: Hang on, reloading. | Changing batteries here. | Reloading. Hold your horses.
@@ -77,21 +103,34 @@ loss: Eh. It's just a game. #4 game. | Can't win 'em all. | I blame the internet
 streak: Calling in the big one. | Watch this. Best part of the whole game.
 thanks: Appreciate ya. | Oh, thank you. Knees are shot.
 order: Sure thing, boss. | On my way. Slowly. | Can do.
-idle: Did you guys lock your cars? | My boy says I play like a mailbox. | Nice day. You could grill in this. | Anybody else's hands go numb? No? | In my day we had one map, and we liked it.
+idle: Did you guys lock your cars? | My boy says I play like a mailbox. | Nice day. You could grill in this. | Anybody else's hands go numb? No? | In my day we had one map, and we liked it. | I left the grill on. No, wait. No, I didn't. | My knee says it's gonna rain.
 bomb: I got the thing. Where do I put the thing? | Carrying the bomb. Feels like groceries.
-taunt: Sorry about that, son. | Good try, sport. | Beat by a dad. Sleep on that one.
+taunt: Sorry about that, son. | Good try, sport. | Beat by a dad. Sleep on that one. | No hard feelings, neighbor. | You'll get there. Keep practicing.
 blind: Who turned the sun on? | Can't see a #4 thing!
 spotted: Nope. Nope, nope, nope. | He's right behind me! Tell my kids I ran fast!
 near: Shh. I hear boots. | Nobody move. Same trick works on bears.
-trash: I #4 your dad at bowling, and I will #4 you too! | I have a mortgage older than you, you little #4! | Turn down your music, you #7 gremlin! | Son, I will ground your #7 whole team! | My kids are asleep and I will STILL #4 you up! | I paid SEVENTY dollars to hear this #8? | Your mother makes a lovely lasagna! AND I #4 HER!
+trash: I #4 your dad at bowling, and I will #4 you too! | I have a mortgage older than you, you little #4! | Turn down your music, you #7 gremlin! | Son, I will ground your #7 whole team! | My kids are asleep and I will STILL #4 you up! | I paid SEVENTY dollars to hear this #8? | Your mother makes a lovely lasagna! AND I #4 HER! | I have thrown out #7 furniture with better aim than you! | I'm not mad, I'm #7 disappointed! And I am ALSO mad! | You kids couldn't find your own #7 socks!
 rage: Oh, you little #4! | Honey! Honey, the boy SHOT me again! #4! | I put down my #7 sandwich for this? | That is it! I am taking the #7 router! | Back in my day we aimed, you #7!
+rage_knife: He stuck me like a #7 Thanksgiving turkey! | A knife! Who raised you, you little #4! | Honey, he STABBED me! In the #7 kidneys!
+rage_hands: My BACK! He threw out my #7 back! | You do NOT put hands on a grown man, you #7! | I have a #7 desk job! You can't just throw people!
+rage_boom: Blown up! Right before my #7 birthday! | That was LOUD! I have #7 tinnitus!
+down_close: Fella had a knife. Who brings a knife? | He got me in a headlock! Like my brother used to!
+down_boom: Well. That blew up in my face.
+kill_close: Sorry, bud. Had to sneak up on ya. | Learned that one from my brother.
+kill_boom: Ha! Fourth of July came early!
+youdied_close: Snuck right up behind you, huh? My dog does that too.
+picked: This fella again? What did I ever do to him? | Okay, that boy has got a problem with me.
+defend: Hey! You be nice. That's somebody's kid. | That's enough out of you. We're all here to have fun. | You wouldn't talk like that at my #7 dinner table!
+answer: Aw, did I upset your dad? | Okay, okay, pops. Easy.
+even: Told you I'd get him eventually. | There. Now we're square, son.
+thanksdef: Hey, thanks for speaking up for me. You're a good egg.
 
 @cap am_puck 1.12 | loudest bro in the lobby
 start: Let's go, boys! Easy lobby, easy lobby! | Yo, I'm locked in. I had two energy drinks. | If we lose this I'm blaming whoever's bottom. | Drop your pin, boys, we're farming.
 contact: One right here! One right here, bro! | He's one! He's so one! | Yo, they're stacked, they're stacked! | On me! On me! Bro, on me!
-kill: Sit down! | Get that #4 out of here! | Yo, he is free! | Bro was playing with his feet. | Absolutely cooked him.
+kill: Sit down! | Get that #4 out of here! | Yo, he is free! | Bro was playing with his feet. | Absolutely cooked him. | Next! | He folded like laundry, bro! | Too easy, give me two more!
 multi: I'm him! I am him! | Somebody clip that! Clip that right now! | They can't guard me, bro! That's two!
-down: Bro, what? What? | No shot. No #7 shot. | He's hacking. I'm reporting him. | My controller died, bro, I swear.
+down: Bro, what? What? | No shot. No #7 shot. | He's hacking. I'm reporting him. | My controller died, bro, I swear. | Nah. Nah, nah, nah. No way. | Bro, I was literally about to go off! | They're all on me, bro, I'm too famous!
 mandown: Bro, trade him! Trade him! | We're so bad, dude. | One down, it's fine, I'm him, it's fine.
 hurt: I'm one shot! I'm one shot! | Bro, help! Help! Why is nobody helping! | I'm weak, I'm weak, I'm weak!
 reload: Reloading, don't ego push! | I'm loading, bro, cover! | Loading, loading, loading!
@@ -99,30 +138,43 @@ nade: Nade! Cook that! | Take that, you #5! | Yeet!
 plant: I'm planting, watch my butt! | Planting! Nobody peek! Nobody peek, bro!
 defuse: I'm on it! Stick with me! | Bro, he's gonna swing, watch the door!
 last: You're him. You are literally him. | Clutch up! Clutch or kick! | Bro, play your life! Play your life!
-youdied: Bro. What was that. | Actual bot. No offense. | My grandma holds that angle, dude. | You had him, bro! You had him!
+youdied: Bro. What was that. | Actual bot. No offense. | My grandma holds that angle, dude. | You had him, bro! You had him! | Shake it off, bro, shake it off!
 goodkill: Yo! Okay! I see you! | That's my dog right there! | Sheesh! Filthy!
 win: Easy! Too easy! Next! | Put us in the league, bro! | Get those #4s back to the lobby!
 loss: I was carrying, by the way. Check the board. | This team is so cooked, bro. | Whatever, I wasn't even trying.
 streak: I got streaks! Look up, look up! | It's raining, baby!
 thanks: My guy! I owe you a pizza! | You're a real one, bro.
 order: Say less. | Bet. | Pushing, pushing, pushing!
-idle: Bro, who's on for legs tomorrow? | I'm on my backup account, by the way. | Yo, does anybody smell toast? | No talking, I'm locked in. Okay, but listen.
+idle: Bro, who's on for legs tomorrow? | I'm on my backup account, by the way. | Yo, does anybody smell toast? | No talking, I'm locked in. Okay, but listen. | Bro, I could eat like nine tacos right now. | Chat, are we winning? I don't have a chat.
 bomb: I got bomb, escort the king! | Bomb's with me, bro, go go go!
-taunt: Sit down, little bro! | You're so free it's crazy! | Check the scoreboard, bud!
+taunt: Sit down, little bro! | You're so free it's crazy! | Check the scoreboard, bud! | Go back to the menu, bro! | Tell your friends about me!
 blind: I can't see #4! | Bro, I'm blind! Actually blind!
 spotted: Oh #4! Oh #4! He's on me! | Take him, not me, bro! Take him!
 near: Bro. Bro. He's right there. | Don't breathe. Kyle, stop breathing.
-trash: I #4 YOUR MOM! I #5 YOUR DAD TOO! | YOUR WHOLE FAMILY CAN #4 MY #4! | I WAS WITH YOUR SISTER LAST NIGHT! WE PLAYED CHESS! SHE #7 SUCKS! | UNINSTALL! UNINSTALL, YOU #7 DORK! | YOUR GRANDMA GOT BETTER RECOIL CONTROL, AND I SHOULD #7 KNOW! | ONE V ONE ME ON RUST, YOU #4! | I WILL #4 MY OWN CONTROLLER BEFORE I LOSE TO YOU!
+trash: I #4 YOUR MOM! I #5 YOUR DAD TOO! | YOUR WHOLE FAMILY CAN #4 MY #4! | I WAS WITH YOUR SISTER LAST NIGHT! WE PLAYED CHESS! SHE #7 SUCKS! | UNINSTALL! UNINSTALL, YOU #7 DORK! | YOUR GRANDMA GOT BETTER RECOIL CONTROL, AND I SHOULD #7 KNOW! | ONE V ONE ME ON RUST, YOU #4! | I WILL #4 MY OWN CONTROLLER BEFORE I LOSE TO YOU! | YOU PLAY LIKE YOU'RE HOLDING THE #7 CONTROLLER WITH YOUR FEET! | YOUR DOG WATCHES YOU PLAY AND HE'S #7 EMBARRASSED! | I GOT MORE KILLS THAN YOU GOT FRIENDS, YOU #4! | BRO THINKS HE'S HIM! YOU'RE NOT EVEN #7 THEM!
 rage: BROOO! WHAT THE #4! | NO #7 WAY! NO #7 WAY! | YOU ARE SO #7 LUCKY, BRO! | I SPILLED MY #7 DRINK! | I AM GONNA #4 YOUR #7 MOM, DUDE!
+rage_knife: HE KNIFED ME! WHO THE #4 KNIFES PEOPLE! | BRO, BEHIND ME? BEHIND ME? THAT'S SO #7 CHEAP! | PUT THE KNIFE AWAY AND FIGHT ME, YOU #4!
+rage_hands: BRO JUST BODY SLAMMED ME! WHAT GAME IS THIS! | HE CHOKED ME OUT, BRO! I SAW #7 STARS! | GET YOUR HANDS OFF ME, YOU #7 WEIRDO!
+rage_boom: BLOWN UP! REAL #7 SKILLED, BRO! | YOU THREW THAT WITH YOUR #7 EYES CLOSED!
+down_close: He ran up on me, bro! With a knife! | Bro grabbed me! He actually grabbed me!
+down_boom: They blew me up, bro! That doesn't count!
+kill_close: Caught him lacking! Up close! | Hands, bro! These are rated E for everyone!
+kill_boom: Boom! Get out of here!
+youdied_close: Bro. He walked up to you. He walked.
+picked: Why is he only looking at me, bro? | This dude is obsessed with me! Get a hobby!
+defend: Yo, back off! Only I get to talk to them like that! | Chill, bro! That's my teammate! | Say it to me, bro! Say it to MY face, you #4!
+answer: Oh, you brought your bodyguard! That's so cute! | Aw, look, they're holding hands!
+even: That's payback, bro! That's PAYBACK! | Who's laughing now! Me! It's me!
+thanksdef: Yo, good looking out, bro. For real.
 
 @beanie af_nicole 1.2 | very calm, possibly asleep
 start: Hey. We doing this? Cool. | Morning. Or whatever it is. | I just woke up, so. No promises. | Good vibes only. And, like, headshots.
 contact: There's a guy. | Oh, hey. Someone's here. | Two o'clock. Or three. Somewhere right. | Uh, dude with a gun. Heads up.
-kill: Night night. | He's gone now. | Bummer for him. | Oh, cool, I hit that.
+kill: Night night. | He's gone now. | Bummer for him. | Oh, cool, I hit that. | Oh. He's sleeping now. | That one was almost on purpose.
 multi: Huh. That was two. | Whoa. Go me, I guess. | They just kept walking in.
-down: Aw. Dang. | Yeah, I'm dead. It's peaceful. | Ow. #4. Anyway. | I was mid sip.
+down: Aw. Dang. | Yeah, I'm dead. It's peaceful. | Ow. #4. Anyway. | I was mid sip. | Cool. Free break. | I'm just gonna lie here.
 mandown: We're missing one. | He went to a better lobby. | Rest easy, man.
-hurt: Ow. Rude. | I'm, like, super shot. | That's a lot of holes.
+hurt: Ow. Rude. | I'm, like, super shot. | That's a lot of holes. | I need, like, a big bandaid.
 reload: Reloading. No rush. | One sec. Bullets. | Loading. Talk among yourselves.
 nade: Here you go. | Grenade. Heads up, or whatever. | Bye, little guy.
 plant: Setting it down. Super chill bomb. | Planting. Shh.
@@ -135,23 +187,36 @@ loss: Oh well. | They wanted it more. I wanted a sandwich. | That sucked. In a f
 streak: Something loud is coming. | Look up. It's pretty.
 thanks: Aw. Thanks. I was getting cold. | You're sweet. #4, that hurt.
 order: Sure. | Okay. Walking. | Mm hm. Going.
-idle: Do you ever just listen to the wind? | What if we're the bots. | I should call my sister. | This wall is nice. | I left the oven on. It's fine.
+idle: Do you ever just listen to the wind? | What if we're the bots. | I should call my sister. | This wall is nice. | I left the oven on. It's fine. | Are clouds just shy? | I think I put my shoes on the wrong feet.
 bomb: I have the bomb. It's ticking. No, that's me. | Carrying. It's heavier than it looks.
-taunt: Sorry. You were just standing there. | Sweet dreams. | Shh. It's over now.
+taunt: Sorry. You were just standing there. | Sweet dreams. | Shh. It's over now. | You can rest now. | Aw. Better luck in the next life.
 blind: Whoa. Bright. | I see colors.
 spotted: Oh no. Oh, he's fast. | He saw me. Rude. Running now.
 near: He's here. I can feel it. | Be a lamp. Just be a lamp.
-trash: I am going to #4 all of you. Alphabetically. | Your dad says hi. He is #7 right now. | You sound like a wet sock. A #7 wet sock. | I #4 your mom. It was fine. Very average. | I have never hated a #7 stranger this gently. | Please take a shower. Then #4 off. | Everyone in this lobby can #4 off. Good night.
+trash: I am going to #4 all of you. Alphabetically. | Your dad says hi. He is #7 right now. | You sound like a wet sock. A #7 wet sock. | I #4 your mom. It was fine. Very average. | I have never hated a #7 stranger this gently. | Please take a shower. Then #4 off. | Everyone in this lobby can #4 off. Good night. | You seem like a person who claps when the #7 plane lands. | I hope both sides of your pillow are #7 wet. | Somebody loves you. I just can't #7 imagine who.
 rage: Wow. #4 you. | I was asleep, you #7. | Okay. I know where you #7 live. | That woke me up. #4 you forever. | Hm. I hope your pillow is always warm, you #4.
+rage_knife: You stabbed me. That is so #7 personal. | Ow. That was a whole #7 knife. | Who sneaks up on a sleepy person, you #4.
+rage_hands: Did you just hug me to #7 death? | Ew. Don't #7 touch me. | I was thrown. Like a #7 blanket.
+rage_boom: That was so #7 loud. | I'm confetti. #7 confetti.
+down_close: Someone poked me. With a knife. | He hugged me really hard. I'm dead.
+down_boom: Boom. Yeah. That was me.
+kill_close: I tucked him in. | Shh, shh, shh. There you go.
+kill_boom: Ooh. Fireworks.
+youdied_close: He was right behind you. I waved. Sorry.
+picked: That guy really likes me. | Three times. Should I be flattered?
+defend: Hey. Be nice. Or I'll wake up. | That's my friend. Say sorry. | You're being really #7 loud at somebody I like.
+answer: Aw. You have a guard dog. That's sweet. | Okay. I'll be mean to you instead.
+even: Told you I'd remember. I wrote it down. | Karma. It's a circle. Like a pizza.
+thanksdef: You stood up for me. I'm gonna cry. Later.
 
 @hood am_liam 1.14 | plays for a team that does not exist, blames everyone else
 start: Play your roles. I will know if you don't. | Default. We're running default. Do you know what default means? | Nobody peek until I say. Nobody. | I dropped forty last game with worse teammates.
 contact: One long, one long, hit him! | They're rotating. I called that. | Two pushing. Where is everybody? | He's tagged, he's tagged for eighty!
-kill: One. | Trade me that, trade me that. | Free. Literally pre fired it. | He peeks that every single time.
+kill: One. | Trade me that, trade me that. | Free. Literally pre fired it. | He peeks that every single time. | Deleted. Who's next? | Read him like a book. A short book.
 multi: Two. You're welcome. | That's two. What are you guys doing? | Do I have to do everything? I guess I do.
-down: Nobody was watching that? Nobody? | I called that! I literally called that! | Where was my trade? | #7 unbelievable. I had no help.
+down: Nobody was watching that? Nobody? | I called that! I literally called that! | Where was my trade? | #7 unbelievable. I had no help. | Cool. So I just play alone, then. | I gave the info. Nobody used the info.
 mandown: Why would you peek that. Why. | Great. Five versus six. Love it. | Tell him to watch the video. Tell him to watch the #4 video.
-hurt: I'm tagged, swing with me! | One shot, I'm one shot, bait for me. | Heal, heal. Oh wait, nobody covers.
+hurt: I'm tagged, swing with me! | One shot, I'm one shot, bait for me. | Heal, heal. Oh wait, nobody covers. | I'm low! I'm so low! | I'm half! Less than half!
 reload: Loading, hold my angle. My angle. Not yours. | Reloading. Do not leave me.
 nade: Nade's out, swing off it. | Lineup's perfect. Swing now. Now!
 plant: Planting for the default. Cover the cross. | Sticking it. Somebody watch flank. Somebody!
@@ -164,21 +229,34 @@ loss: I'm not playing with you guys again. | I need a new #7 team. | Check my da
 streak: Streaks up. Play off it. | Using streak. Don't waste it.
 thanks: Took you long enough. | About time.
 order: Fine. | I was already going. | Whatever. Rotating.
-idle: My sensitivity feels off. | I get scouted, like, weekly. | Who's making footsteps? Stop making footsteps. | It's the desync. It's always the desync.
+idle: My sensitivity feels off. | I get scouted, like, weekly. | Who's making footsteps? Stop making footsteps. | It's the desync. It's always the desync. | I'm the only one hydrating here, I bet. | Scouts are watching this. Probably.
 bomb: I have bomb. Do not leave me. I mean it. | Bomb's mine. Two in front.
-taunt: Predictable. | You peek like a bot. | Thanks for the clip.
+taunt: Predictable. | You peek like a bot. | Thanks for the clip. | I had your whole route. | You should uninstall. Respectfully.
 blind: Who flashed me? Which one of you? | Full blind! Full #7 blind!
 spotted: He's on me! Somebody bait! Anybody! | Why me? Why is it always me?
 near: He's close. Do not give me away. | If one of you coughs I swear to #3.
-trash: My team are all #7! ALL of them! You are ALSO #7! | I have a trial with a real team, you #7 nobody! | You play like you #4 with your socks on! | I would #4 your mom, but she is on MY team and she is TERRIBLE! | Your aim is mid, your dad is mid, and I #4 both! | I am literally carrying nine #7 bricks! | Say that at a LAN! Say it to my FACE, you #4!
+trash: My team are all #7! ALL of them! You are ALSO #7! | I have a trial with a real team, you #7 nobody! | You play like you #4 with your socks on! | I would #4 your mom, but she is on MY team and she is TERRIBLE! | Your aim is mid, your dad is mid, and I #4 both! | I am literally carrying nine #7 bricks! | Say that at a LAN! Say it to my FACE, you #4! | You're the reason they have a #7 bronze division! | I've beaten better teams with my #7 monitor off! | Your parents pay for this #7 internet, act like it!
 rage: WHERE is my team! Where is my #7 TEAM! | Desync! That was DESYNC, you #4! | I was AROUND the #7 WALL! | Nobody covers! NOBODY #7 COVERS! | Clip it! Send it! That man is #7 CHEATING!
+rage_knife: A KNIFE? In THIS #7 economy? | Nobody watched my #7 flank! Nobody EVER watches my #7 flank! | He ran at me with a #7 butter knife and it WORKED!
+rage_hands: He grabbed me through my #7 SCREEN! | This isn't a #7 wrestling game! Patch it! PATCH IT! | You can't just PICK PEOPLE UP, you #4!
+rage_boom: Random #7 grenade! Zero skill! ZERO! | Oh, great, explosives! The #7 participation trophy!
+down_close: He knifed me. Because nobody watched my back. | Somebody was supposed to be behind me!
+down_boom: Explosive spam. Very skilled. Wow.
+kill_close: Didn't even need ammo. | He never heard me. Headphones, people.
+kill_boom: Lineup. Practiced it all week.
+youdied_close: He was in your ear for five seconds. Buy a headset.
+picked: He's camping me. He is actually camping me. | It's always me, because I'm the threat.
+defend: Leave them alone. They actually listen to my calls. | Look at your own score first, #7. | One more word to my teammate and I'm clipping you.
+answer: Oh, the coach is here, everybody! | Did they pay you to say that?
+even: Adjusted. Adapted. Finished. | That's one back. I keep a list.
+thanksdef: Thanks. You didn't have to say that. Good comms, though.
 
 @headset am_fenrir 1.15 | shot caller, heart rate one ninety
 start: Alright, listen to me and only me! | We go fast, we go loud, we go home! | I want violence! I want it immediately! | Headsets on! Brains optional!
 contact: Contact! Contact! Shoot him! | There! There! Right #7 there! | I see you, you little rat! | They're on us! Light 'em up!
-kill: Get wrecked! | Yes! Yes! Stay down! | Dead! He's so dead! | That's my house, #5!
+kill: Get wrecked! | Yes! Yes! Stay down! | Dead! He's so dead! | That's my house, #5! | Off my screen! | Yes! That's what I'm talking about!
 multi: Somebody stop me! | Two! Give me more! | I am a natural disaster!
-down: No! No! No! | Are you #7 kidding me? | That's garbage! This game is garbage! | I shot first! I shot first!
+down: No! No! No! | Are you #7 kidding me? | That's garbage! This game is garbage! | I shot first! I shot first! | Who had left! Who had LEFT! | I'm down! I'm down! Do something!
 mandown: They got him! Get mad! Get mad! | Man down! Make them pay for it! | Oh, that's it! That is it!
 hurt: I'm hit! I'm hit and I'm angry! | Ow! You absolute #6! | Cover me! Cover me now!
 reload: Reloading! Reloading! | I'm dry! Cover! Cover! | Loading! Hurry up, hands!
@@ -193,14 +271,27 @@ loss: I'm breaking something! I'm breaking it! | #4! #4! #4! | That's coming out
 streak: Hell's coming! Heads down! | Burn it! Burn it all!
 thanks: I'm up! I'm up! Where are they? | Yes! Now give me my gun!
 order: Moving! | Go go go! | On it! Get out of my way!
-idle: Why is it quiet? I hate quiet! | My chair just broke. We keep going. | Neighbors are banging on the wall again. | I'm calm. I'm so calm.
+idle: Why is it quiet? I hate quiet! | My chair just broke. We keep going. | Neighbors are banging on the wall again. | I'm calm. I'm so calm. | Water break! Ten seconds! Go! | Nobody is talking! Why is nobody talking!
 bomb: I've got the bomb! Follow me or get trampled! | Bomb's mine! Clear a path!
-taunt: Sit down! Stay down! | How's the floor? | Go cry about it!
+taunt: Sit down! Stay down! | How's the floor? | Go cry about it! | Stay in the lobby! | That's what you get! That's what you get!
 blind: I can't see! Shoot everything! | My eyes! You #7!
 spotted: He's on me! He's on me! | Run! Run! Move your #4!
 near: I'm being quiet! This is me quiet! | He's here. I'm gonna scream.
-trash: EVERYBODY SHUT THE #4 UP AND LET ME YELL! | I WILL #4 YOU! I WILL #4 YOUR DOG! NO! NOT THE DOG! THE DOG IS COOL! | PUSH! PUSH! #4! WHO AM I EVEN TALKING TO! | YOUR MOM CALLED! SHE WANTS TO #4! | I HAVE NOT SLEPT SINCE #7 TUESDAY! | SHUT YOUR #7 MOUTH BEFORE I #4 IT! | MY HEART RATE IS TWO HUNDRED, AND I #4 YOUR MOM AT ONE NINETY!
+trash: EVERYBODY SHUT THE #4 UP AND LET ME YELL! | I WILL #4 YOU! I WILL #4 YOUR DOG! NO! NOT THE DOG! THE DOG IS COOL! | PUSH! PUSH! #4! WHO AM I EVEN TALKING TO! | YOUR MOM CALLED! SHE WANTS TO #4! | I HAVE NOT SLEPT SINCE #7 TUESDAY! | SHUT YOUR #7 MOUTH BEFORE I #4 IT! | MY HEART RATE IS TWO HUNDRED, AND I #4 YOUR MOM AT ONE NINETY! | I WILL PAY YOU TO #7 LOG OFF! | MY LITTLE COUSIN WOULD #7 DESTROY YOU, AND SHE'S A CAT! | YOU ARE THE WORST THING ON MY #7 SCREEN, AND I GOT DEAD PIXELS!
 rage: AAAH! #4! #4! #7! | THAT IS MY THIRD #7 KEYBOARD! | I CALLED IT! I #7 CALLED IT, AND NOBODY LISTENED! | I AM GONNA THROW THIS #7 MONITOR! | GET OUT OF MY #7 HOUSE!
+rage_knife: WITH A KNIFE! HE DID ME WITH A #7 KNIFE! | TURN AROUND, I SAID! I SHOULD HAVE #7 TURNED AROUND! | WHO SPRINTS AT PEOPLE WITH A #7 KNIFE!
+rage_hands: HE THREW ME! I WEIGH TWO HUNDRED POUNDS! | LET GO OF ME! LET #7 GO OF ME! | I GOT SUPLEXED! IN A #7 SHOOTER!
+rage_boom: I HATE GRENADES! I #7 HATE GRENADES! | THERE WAS NOWHERE TO #7 GO!
+down_close: Knife! Knife! He's got a knife! | He came out of nowhere! He grabbed me!
+down_boom: It landed right on me! Right ON me!
+kill_close: Bare hands! BARE HANDS! | Sliced him! Next!
+kill_boom: Kaboom! Yes! YES!
+youdied_close: Behind you! He was BEHIND you! I was SCREAMING!
+picked: It's him again! It's HIM again! | Somebody get this guy off me!
+defend: Hey! HEY! You talk to my team, you talk to ME! | Shut your #7 mouth and leave them alone! | They're worth ten of you, you #4!
+answer: Oh, now you're all brave, huh? | Aw, group hug! Now go sit down!
+even: THAT'S FOR THE LAST THREE TIMES! | Got you! Finally! I GOT you!
+thanksdef: You had my back! That's a teammate! THAT'S a teammate!
 
 @announcer bm_daniel 1.0 | clean, not on squad radio
 lead: We've taken the lead. | We're ahead. Keep it that way.

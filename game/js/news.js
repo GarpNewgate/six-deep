@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.8.1';
+export const VERSION = '1.8.2';
 export const NOTES = [
+  { v: '1.8.2', title: 'Say My Name', date: 'December 2026', items: [
+    ['They talk about what happened', 'Nobody complains about being shot when you knifed them. Knives, bare hands, explosions and everything else have lines of their own now, about 260 new ones in all seven voices.'],
+    ['Somebody has your back', 'When one enemy keeps getting the same person, they complain, a teammate tells the enemy to back off, and sometimes the enemy answers. That goes for you too, on both ends of it. Getting even is noticed.'],
+    ['Halftime', 'The trash talk goes after somebody by name, mostly whoever is having a bad day, and their team hits back.'],
+    ['Names', 'All seven voices know the names of all the bots and use them.'],
+    ['Your name as well, if you like', 'Settings, Sound, Say any name: with one optional download of 97 MB the voices can say any name, yours and your friends\'. Names are made on your own device while you are in the menus, and are kept. If one sounds wrong, open that soldier and spell it the way it sounds. In the Android and Windows apps this needs the newest copy of the app from the download page.']
+  ] },
   { v: '1.8.1', title: 'Firm Grip', date: 'December 2026', items: [
     ['A new way to move', 'Close combat in third person has its own movement now. Your soldier turns and runs wherever you push the stick, at the same speed in every direction, and the camera swings around freely. Push halfway to walk quietly. There is no sprint. Aim, and you square up and strafe.'],
     ['The White Blade, animated from scratch', 'The sword rides in a scabbard on the hip and only comes out for a fight. New run, new guard, three new cuts that go where you push the stick, and a flourish when it is put away. The arm that throws bends the way an arm should.'],

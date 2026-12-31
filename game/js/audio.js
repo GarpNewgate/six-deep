@@ -22,13 +22,16 @@ class Audio {
   ambience(k, v = .5) { if (this.cx) this.bed('amb', k, v, this.world); }
   // voices are loaded per character, decoded when spoken
   async cast(names) { await Promise.all(names.map(voiceOf).map(async n => { if (!this.voices[n]) try { const [i, b] = await Promise.all([get(`${this.base}voice/${n}.json`, 'json'), get(`${this.base}voice/${n}.bin.mp3`, 'arrayBuffer')]); this.voices[n] = { i, b, last: {} }; } catch { } })); }
-  line(n, key) { n = voiceOf(n); const v = this.voices[n], L = v?.i[key]; if (!L) return null; let k = Math.floor(Math.random() * L.length); if (L.length > 1 && k === v.last[key]) k = (k + 1) % L.length; v.last[key] = k; return { e: L[k], text: L[k][3], dur: L[k][2], b: v.b }; }
-  async speak(l, vol = 1, o = {}) { if (!this.cx || !l) return; try { const b = await this.cx.decodeAudioData(this.slice(l.b, l.e)), s = this.cx.createBufferSource(), g = this.cx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = vol; s.connect(g); let n = g; if (o.pan) { n = this.cx.createStereoPanner(); n.pan.value = o.pan; g.connect(n); } n.connect(this.voice); s.start(); return s; } catch { } }
+  // ok: which of the lines fit what just happened. Not the same one twice in a row
+  line(n, key, ok) { n = voiceOf(n); const v = this.voices[n], A = v?.i[key]; if (!A) return null; const L = ok ? A.filter(e => ok(e[3])) : A; if (!L.length) return null; let k = Math.floor(Math.random() * L.length); if (L.length > 1 && L[k][3] === v.last[key]) k = (k + 1) % L.length; v.last[key] = L[k][3]; return { e: L[k], text: L[k][3], dur: L[k][2], b: v.b }; }
+  // a name in somebody's voice, when it has been recorded
+  name(n, m, only) { const who = m?.say || m?.name, v = this.voices[voiceOf(n)]; if (!v || !who) return null; const e = (v.names ||= Object.fromEntries(Object.keys(v.i).filter(k => k.startsWith('n:')).map(k => [k.slice(2).toLowerCase(), v.i[k][0]])))[who.toLowerCase()]; if (e) return { e, text: m.name + '!', dur: e[2], b: v.b }; const t = !only && this.typed?.(voiceOf(n), m); return t ? { ...t, text: m.name + '!' } : null; }
+  async speak(l, vol = 1, o = {}) { if (!this.cx || !l) return; try { const b = l.buf || await this.cx.decodeAudioData(this.slice(l.b, l.e)), s = this.cx.createBufferSource(), g = this.cx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = vol; s.connect(g); let n = g; if (o.pan) { n = this.cx.createStereoPanner(); n.pan.value = o.pan; g.connect(n); } n.connect(this.voice); s.start(); return s; } catch { } }
   // somebody shouting somewhere out there
   yell(l, x, y, z, r, rate) { const dx = x - this.lx, dz = z - this.lz, d = Math.hypot(dx, y - this.ly, dz); if (d > r || !l) return; const q = 1 - d / r; this.speak(l, .95 * q * Math.sqrt(q) * (this.block && this.block(x, y, z) ? .6 : 1), { rate, pan: Math.sin(Math.atan2(dx, -dz) + this.yaw) * Math.min(1, d / 3) * .85 }); }
   muffle(k) { if (this.cx) this.muf.frequency.setTargetAtTime(20000 * Math.pow(.028, clamp(k, 0, 1)), this.cx.currentTime, .06); }
 }
-const voiceOf = n => ({ steel: 'beanie', mane: 'hood' })[n] || n; // the plain helmet shares the calm voice
+export const voiceOf = n => ({ steel: 'beanie', mane: 'hood' })[n] || n; // the plain helmet shares the calm voice
 export const audio = new Audio();
 // The word filter. Lines mark a caught word as #n, n letters long.
 const SYM = '#%$&@!*';
