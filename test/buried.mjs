@@ -1,0 +1,8 @@
+// Boxes you should see but do not, because an invisible collision block swallowed their faces (steps between two walls lose two sides, that is fine). node test/buried.mjs [maps]
+import { ALLMAPS } from '../game/js/maps/index.js'; let bad = 0; const list = process.argv[2]?.split(',') || Object.keys(ALLMAPS);
+for (const id of list) { const M = (await import(`../game/js/maps/${id}.js`)).default(), W = M.world, key = b => [b.x, b.z, b.y0, b.hx, b.hz].map(v => v.toFixed(2)).join(), seen = new Set(M.boxes.map(key)); let n = 0;
+  for (const b of M.boxes) { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), F = [[1, 0, b.hx, b.hz], [-1, 0, b.hx, b.hz], [0, 1, b.hz, b.hx], [0, -1, b.hz, b.hx]]; let lost = 0; const by = new Set();
+    for (const [nx, nz, d, w] of F) { let gone = true, fake = false; for (const u of [.04, .5, .96]) for (const v of [.04, .5, .96]) { const a = nx * (d + .012) + (nx ? 0 : (u * 2 - 1) * w), e = nz * (d + .012) + (nz ? 0 : (u * 2 - 1) * w), x = b.x + a * c + e * s, z = b.z - a * s + e * c, y = b.y0 + (b.y1 - b.y0) * v; let hit = null; for (const q of W.gather(x, z, .01)) if (q.flags & 2 && q.tag !== 'thin' && y > q.y0 + .004 && y < W.topAt(q, x, z) - .004 && W.over(q, x, z, 0)) { hit = q; if (seen.has(key(q))) break; } if (!hit) gone = false; else if (!seen.has(key(hit))) { fake = true; by.add(hit.mat); } } if (gone && fake) lost++; }
+    if (lost > 2) { n++; bad++; if (n < 7) console.log(' ', id, 'box', b.mat, 'at', b.x.toFixed(1), b.y0.toFixed(1), b.z.toFixed(1), 'size', (b.hx * 2).toFixed(2), (b.y1 - b.y0).toFixed(2), (b.hz * 2).toFixed(2), 'lost', lost, 'sides to', [...by].join()); } }
+  console.log(n ? 'FAIL' : 'ok  ', id, n); }
+process.exit(bad ? 1 : 0);

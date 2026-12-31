@@ -29,6 +29,8 @@ const GUARD = { hy: .875, hz: -.02, hp: 4, hw: -22, cp: 7, cw: -34, np: 2, nw: 4
 const LOWG = { hy: .93, cp: 5, cw: -8, lz: .12, rz: -.12, bx: .1, by: -.44, bz: .14, sx: -.1, sy: -.55, sz: .82, ax: -.09, ay: -.46, az: .08 };
 export const FLOAT = row({ hy: 1.27, hz: 0, hp: 5, cp: 8, np: 10, lx: -.07, ly: .4, lz: -.1, lt: -52, lo: 4, rx: .09, ry: .5, rz: .02, rt: -48, ro: 6, ax: -.3, ay: -.3, az: .16, bx: .3, by: -.28, bz: .18, el: .9, er: .9 }); // hangs in the air by nothing
 export const READY = row({ hy: .915, hz: .02, hp: 6, cp: 7, lz: .2, lo: 4, rx: .15, rz: -.19, ro: 28 }); // behind a raised gun: left foot ahead, weight over it
+// the block: blade upright across the front, both hands on the grip, knees soft
+export const BLOCK = row({ hy: .885, hz: -.02, hp: 5, hw: -14, cp: 6, cw: -12, np: 4, nw: 6, lx: -.13, lz: .24, lo: 6, rx: .15, rz: -.22, ro: 32, bx: -.13, by: -.2, bz: .40, sx: -.34, sy: .92, sz: .3, ax: .255, ay: -.3, az: .39, er: .75, el: .55 });
 export const SWORDUP = row(GUARD), SWORDLOW = row(LOWG);
 // ---- moves. d: how long, K: keys, L R: whose hands the keys own (a gun keeps its own hands), cut: when the blade is live
 const mv = (d, K, o = {}) => { let b = o.from || BASE; return { d, ...o, K: K.map(([t, q]) => { b = { ...b, ...q }; return [t, row(b)]; }) }; };

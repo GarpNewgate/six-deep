@@ -1,7 +1,7 @@
 // What the Zombies mode puts into the building: doors, boards, machines, guns on the wall, the evidence locker, the things to pick up, the people, and the two who are not people any more.
 import { T, mat, depthMat } from './gfx.js'; import { Mesh } from './geo.js'; import { glyph } from './props.js'; import { Body, gunGeo, V } from './soldiers.js'; import { Form, foeFile } from './invidia.js'; import { now9 } from '../sim/deadstory.js'; import { FOLK, PERK, UPS, PLANKS } from '../sim/deaddata.js'; import { clamp, damp, wrap, smooth } from '../sim/util.js';
 const OAK = '#8d6a45', IRON = '#4a5054', STEEL = '#76807f', DARK = '#2a2e30';
-const word = (m, text, y, z, h, c, glow) => [...text].forEach((ch, i) => { const a = h * .8, x = (i + .5) * a - text.length * a / 2; m.at(0, 0, z - .14, () => glyph(m, ch, x, y, a * .76, h, c, glow)); });
+const word = (m, text, y, z, h, c, glow) => [...text].forEach((ch, i) => { const a = h * .8, x = (i + .5) * a - text.length * a / 2; m.at(0, 0, z, () => glyph(m, ch, x, y, a * .76, h, c, glow, [-1])); });
 // ---- doors, w wide and h high, standing on their own middle
 const DOOR = {
   planks(m, w, h) { for (const s of [-1, 1]) { const n = Math.ceil(h / .34); for (let i = 0; i < n; i++) { const q = (i * 7 + (s > 0 ? 3 : 0)) % 5; m.mat('planks', ['#9a7750', '#84623f', '#a5825a', '#77583a', '#8d6a45'][q]); m.at(0, .1 + i * (h - .16) / n, s * (.05 + q % 2 * .02), () => m.box(0, 0, 0, w + .12 + q * .03, .2, .035, .005), 0, 0, (q - 2) * 2.6); } } m.mat('wood', '#6d5136'); for (const x of [-.36, .34]) m.at(x * w, 0, 0, () => m.box(0, .04, 0, .12, h - .12, .07, .005), 0, 0, x * 9); },

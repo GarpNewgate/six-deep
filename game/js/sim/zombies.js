@@ -23,9 +23,9 @@ export const zombies = {
   base: s => new Set(['steady', ...(s.hero ? HERO(s.hero).perks : [])]),
   kit(m, s) { s.got = new Set(); s.baseHp = 100; s.basePerks = this.base(s); s.lo = { ...blank('', 'delta').loadout, primary: SPAWNGUN, lethal: 'frag', tactical: 'none', gcamo: s.def.loadout?.gcamo || 'black', gcamo2: s.def.loadout?.gcamo || 'black', arms: [ARMS(SPAWNGUN)] }; if (s.hero) { const H = HERO(s.hero); s.lo = { ...s.lo, hero: s.hero, primary: H.primary, lethal: H.lethal, tactical: H.tactical, arms: [ARMS(H.primary, H.att), ...(H.secondary ? [ARMS(H.secondary, H.att2)] : [])] }; } s.resetGuns(); },
   spawned(m, s) { s.down = null; s.life = 0; s.nLethal = s.ninja ? 5 : s.lo.lethal === 'none' ? 0 : 2; s.wasDown = false; },
-  // two in the yard, two in the garage. Later: next to somebody who is still standing
+  // all of you together in the yard. Later: next to somebody who is still standing
   comeIn(m, s, first) {
-    const P = m.map.spots; if (first) return P[['starta0', 'starta1', 'startb0', 'startb1'][m.seats < 3 ? s.id : s.id]]; const n = m.nav, q = live(m).find(q => q !== s && q.human) || live(m).find(q => q !== s); if (!q) return P.starta0; const me = n.nodeAt(q.x, q.y, q.z); let b = null, bv = 1e9;
+    const P = m.map.spots; if (first) return P['starta' + s.id]; const n = m.nav, q = live(m).find(q => q !== s && q.human) || live(m).find(q => q !== s); if (!q) return P.starta0; const me = n.nodeAt(q.x, q.y, q.z); let b = null, bv = 1e9;
     for (let t = 0; t < n.m; t++) { const d = dist2(n.tx[t], n.tz[t], q.x, q.z); if (d < 2 || d > 14 || Math.abs(n.ty_[t] - q.y) > 1 || !n.joined(n.t[t], me)) continue; let v = d; for (const z of m.dogs) if (dist2(z.x, z.z, n.tx[t], n.tz[t]) < 5) v += 12; if (v < bv) { bv = v; b = t; } } return b === null ? { x: q.x, y: q.y, z: q.z, yaw: q.yaw } : { x: n.tx[b], y: n.ty_[b], z: n.tz[b], yaw: Math.atan2(n.tx[b] - q.x, n.tz[b] - q.z) };
   },
 

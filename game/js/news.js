@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.13.0';
+export const VERSION = '1.13.1';
 export const NOTES = [
+  { v: '1.13.1', title: 'Hold the Blade Right', date: 'December 2026', items: [
+    ['The block', 'The White Blade held his sword over his head with one arm when blocking. He now holds it upright in front of him, with both hands.'],
+    ['Zombies: together from the start', 'Two of you used to start in the yard and two in the garage under the building. Now all of you start in the yard.'],
+    ['Zombies: whole machines', 'The machines had no sides, so you saw a sign and some bottles floating at the wall. Their signs, the sign on the evidence crate and the one on the press also hung in the air in front of them.']
+  ] },
   { v: '1.13.0', title: 'Night Shift', date: 'December 2026', items: [
     ['Zombies', 'Four of you in the police station of Possum City on its last night, and the rounds never stop. You start with a pistol. Hits pay points, points open doors, buy the guns on the walls and wake up the machines. Alone, with your squad, or with a friend in split screen. This is a first version, so tell us what is off.'],
     ['There is a way out', 'Somebody is calling from the west office. Start there. What is left to do is listed on the left, and it goes a long way down. Under Way out you choose whether you lead, or your squad goes looking for it too.'],
