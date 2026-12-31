@@ -15,14 +15,16 @@ export class Names {
   async whole() { if (D()) return this.shell().s === 'yes' && this.app.set.nameKit === KIT.files.map(f => f[2].slice(0, 6)).join(''); for (const f of KIT.files) if (!await this.box.match(at(f[2]))) return false; return true; }
   tell() { const u = this.app.ui; if (this.app.state === 'menu' && !u.pop && (u.cur?.name === 'settings' && u.cur.tab === 3 || u.cur?.name === 'soldier' && !u.cur.ed)) u.draw(); }
   // ---------- the download ----------
-  async fetch() {
-    if (this.state === 'busy' || this.state === 'yes' || !this.can) return; this.state = 'busy'; this.err = ''; this.got = 0; this.stop = false; this.tell(); if (D()) { D().kit(KIT.files.map(f => f.join(' ')).join('\n')); return this.watch(); }
+  // a connection that drops is picked up again by itself, from where it was
+  retry(m) { if (this.stop) return; if (this.tries < 5 && !/quota|space|ENOSPC|bad list/i.test(m)) { const n = this.tries + 1; this.err = 'The connection dropped. Trying again.'; setTimeout(() => { if (!this.stop && this.state === 'no') this.fetch(n); }, 1500 * n); return; } this.err = /quota|space|ENOSPC/i.test(m) ? 'There is not enough free space.' : (/resolve|connect|network|fetch|timeout|timed/i.test(m) ? 'No connection to github.com, where the voices are kept.' : 'The download stopped: ' + m + '.') + ' What has arrived is kept.'; }
+  async fetch(again) {
+    if (this.state === 'busy' || this.state === 'yes' || !this.can) return; this.state = 'busy'; this.err = ''; this.got = 0; this.stop = false; this.tries = again || 0; this.tell(); if (D()) { D().kit(KIT.files.map(f => f.join(' ')).join('\n')); return this.watch(); }
     try {
       this.box ||= await caches.open(BOX); navigator.storage?.persist?.().catch(() => { }); const [u] = await this.code(['namer.js']), w = this.dl = new Worker(u, { type: 'module' });
       await new Promise((ok, no) => { this.dlNo = no; w.onerror = e => no(Error(e.message || 'worker')); w.onmessage = e => { const d = e.data; if (d.got !== undefined) { this.got = d.got; this.tell(); } else if (d.err) no(Error(d.err)); else ok(); }; w.postMessage({ fetch: KIT.files.map(f => [FROM + f[0], f[1], f[2], at(f[2])]), box: BOX }); }); URL.revokeObjectURL(u); this.state = 'yes'; this.done();
-    } catch (e) { this.state = 'no'; if (!this.stop) this.err = /quota/i.test(e.name + e.message) ? 'There is not enough free space.' : 'The download stopped: ' + e.message + '. What has arrived is kept.'; } this.dl?.terminate(); this.dl = null; this.tell();
+    } catch (e) { this.state = 'no'; this.retry(e.name + ' ' + e.message); } this.dl?.terminate(); this.dl = null; this.tell();
   }
-  async watch() { this.state = 'busy'; for (;;) { await sleep(500); const q = this.shell(); this.got = q.g; if (q.s === 'yes') { this.app.set.nameKit = KIT.files.map(f => f[2].slice(0, 6)).join(''); this.app.persist(); this.state = 'yes'; this.done(); this.tell(); return; } if (q.s !== 'busy') { this.state = 'no'; if (!this.stop) this.err = q.e ? 'The download stopped: ' + q.e : ''; this.tell(); return; } this.tell(); } }
+  async watch() { this.state = 'busy'; for (;;) { await sleep(500); const q = this.shell(); this.got = q.g; if (q.s === 'yes') { this.app.set.nameKit = KIT.files.map(f => f[2].slice(0, 6)).join(''); this.app.persist(); this.state = 'yes'; this.done(); this.tell(); return; } if (q.s !== 'busy') { this.state = 'no'; if (q.e) this.retry(q.e); this.tell(); return; } this.tell(); } }
   cancel() { this.stop = true; if (D()) D().kitDrop(); else this.dlNo?.(Error('stopped')); }
   // the download goes; names already made stay
   async drop() { this.quit(); this.stop = true; this.todo = []; if (D()) D().kitDrop(); else for (const f of KIT.files) await this.box?.delete(at(f[2])); this.state = 'no'; this.err = ''; this.tell(); }

@@ -1,6 +1,6 @@
 // Builds everything visible in a map from its description plus the baked light.
 import { T, U, mat, geometry, lightTexture, skyMesh, Shadow, depthMat, hex } from './gfx.js';
-import { Mesh, mapQuads, lmUV, layerOf, TILE, LAYERS } from './geo.js';
+import { Mesh, settle, mapQuads, lmUV, layerOf, TILE, LAYERS } from './geo.js';
 import { PROPS } from './props.js'; import { Rng } from '../sim/util.js';
 const V3 = T.Vector3, tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -22,20 +22,20 @@ export class Level {
     // structure
     const qs = mapQuads(map); onP(.5); await tick(); const cells = new Map(), cell = (x, z, k = 16) => { const id = Math.floor(x / k) + ',' + Math.floor(z / k); if (!cells.has(id)) cells.set(id, new Mesh()); return cells.get(id); };
     for (const q of qs) { const cx = (q.c[0][0] + q.c[2][0]) / 2, cz = (q.c[0][2] + q.c[2][2]) / 2, m = q.w > 24 || q.h > 24 ? (cells.get('big') || cells.set('big', new Mesh()).get('big')) : cell(cx, cz), t = (TILE[q.mat] || 2) / (typeof q.uv === 'number' ? q.uv : 1); m.layer = layerOf(q.mat); m.col = q.tint; m.tile = 1; m.glow = q.mat === 'emit' ? 2 : 0; const n = q.n, ax = Math.abs(n[1]) > .7 ? 1 : 0; const id = q.c.map((p, i) => { let u, v; if (ax) { u = p[0]; v = -p[2]; } else { const tx = n[2], tz = -n[0], hl = Math.hypot(tx, tz) || 1; u = (p[0] * tx + p[2] * tz) / hl; v = p[1]; } const k = m.v(p[0], p[1], p[2], n[0], n[1], n[2], u / t, v / t), L = lmUV(q, i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); m.lm[k * 2] = L[0]; m.lm[k * 2 + 1] = L[1]; return k; }); m.tri(id[0], id[1], id[2]); m.tri(id[0], id[2], id[3]); }
-    const LM = mat({ LMAP: 1 }), PM = this.PM = mat({}, {}, { side: T.DoubleSide }), D = depthMat(false); this.mats = [LM, PM, D]; const put = (m, M, sh = true) => { if (!m.i.length) return; const g = m.lm[0] >= 0 ? geometry(m) : geometry(m, bakeVerts(m, this.probes, m.h0)), o = new T.Mesh(g, M); o.matrixAutoUpdate = false; this.scene.add(o); if (sh) { const s = new T.Mesh(g, D); s.matrixAutoUpdate = false; this.shadowScene.add(s); } this.stat.push(g); return o; };
+    const LM = mat({ LMAP: 1 }), PM = this.PM = mat({}, {}, { side: T.DoubleSide }), D = depthMat(false); this.mats = [LM, PM, D]; const put = (m, M, sh = true) => { if (!m.i.length) return; m.set = true; const g = m.lm[0] >= 0 ? geometry(m) : geometry(m, bakeVerts(m, this.probes, m.h0)), o = new T.Mesh(g, M); o.matrixAutoUpdate = false; this.scene.add(o); if (sh) { const s = new T.Mesh(g, D); s.matrixAutoUpdate = false; this.shadowScene.add(s); } this.stat.push(g); return o; };
     for (const m of cells.values()) put(m, LM); cells.clear(); onP(.65); await tick();
     // skirt of ground beyond the walls
     const sk = new Mesh(); sk.mat(map.ground, map.groundTint || '#ffffff'); { const X = map.size.x / 2, Z = map.size.z / 2, F = Math.max(210, X + 90), R4 = [[-F, -F, F, -Z], [-F, Z, F, F], [-F, -Z, -X, Z], [X, -Z, F, Z]]; for (const [a, b, c, d] of R4) { const y = (map.base || 0) - .01; sk.flat([[a, y, d], [c, y, d], [c, y, b], [a, y, b]]); } }
     if (!map.indoor) put(sk, PM, false);
     // props
-    const glass = new Mesh(), fence = new Mesh(); let count = 0;
+    const glass = new Mesh(), fence = new Mesh(), made = new Map(); let count = 0;
     for (const p of map.props) {
       if (p.type === 'backdrop') { this.backdrop(p.kind, put, PM); continue; } const deg = p.yaw * 180 / Math.PI;
       if (p.type === 'glass') { glass.mat('panel', '#a8c4c8').at(p.x, p.y, p.z, () => { glass.flat([[-p.w / 2, 0, .012], [p.w / 2, 0, .012], [p.w / 2, p.h, .012], [-p.w / 2, p.h, .012]]); }, deg); continue; }
       if (p.type === 'fence') { fence.mat('panel', '#9ea4a6').at(p.x, p.y, p.z, () => { fence.tile = 1; fence.flat([[-p.w / 2, 0, 0], [p.w / 2, 0, 0], [p.w / 2, p.h, 0], [-p.w / 2, p.h, 0]], [[0, 0], [p.w, 0], [p.w, p.h], [0, p.h]]); }, deg); }
       const f = PROPS[p.type]; const m = cell(p.x, p.z, 18); if (!m.h0) m.h0 = []; const v0 = m.p.length / 3; m.glow = 0; m.bone = 0;
       if (p.type === 'fence') m.at(p.x, p.y, p.z, () => { m.mat('metal', '#8b9092'); const n = Math.max(1, Math.round(p.w / 2.6)); for (let i = 0; i <= n; i++) m.cyl(-p.w / 2 + i * p.w / n, 0, 0, .035, p.h + .06, 7); m.box(0, p.h - .02, 0, p.w, .045, .045); }, deg);
-      else if (f) m.at(p.x, p.y, p.z, () => f(m, p), deg); else console.warn('no prop', p.type);
+      else if (f) { const { x: _x, y: _y, z: _z, yaw: _w, seed, ...kind } = p, kk = JSON.stringify(kind); let o = made.get(kk) || made.get(kk + seed); if (!o) { let own = false; o = new Mesh(); f(o, { ...p, get seed() { own = true; return seed; } }); settle(o); made.set(own ? kk + seed : kk, o); } m.at(p.x, p.y, p.z, () => m.stamp(o), deg); } else console.warn('no prop', p.type);
       for (let i = v0; i < m.p.length / 3; i++) m.h0[i] = p.y; if (++count % 60 === 0) await tick();
     }
     for (const m of cells.values()) put(m, PM); onP(.85); await tick();

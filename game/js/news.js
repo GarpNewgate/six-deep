@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.8.2';
+export const VERSION = '1.8.3';
 export const NOTES = [
+  { v: '1.8.3', title: 'On the Move', date: 'December 2026', items: [
+    ['No more flickering', 'The tire on the main menu is fixed. Then every model in the game was checked for the same mistake: cars, props, guns, gear and soldiers. Nearly half of them had surfaces lying inside each other, and none of them do now.'],
+    ['New animations', 'Walking, running, crouching, punches, grabs, throws, chokes, getting up and everything the White Blade does were animated again from scratch, as real movement from one pose to the next. Feet stay where they step, and hits throw the whole body around.'],
+    ['Guns while sprinting', 'The rifle is carried across the chest and no longer cuts through the arm.'],
+    ['The name download does not give up', 'If the connection drops while the voices for "Say any name" are loading, it picks up where it stopped. If it still cannot go on, it tells you why, and keeps what has arrived.'],
+    ['Soldiers far away', 'They stand up straight again. Some of them walked half bent over.']
+  ] },
   { v: '1.8.2', title: 'Say My Name', date: 'December 2026', items: [
     ['They talk about what happened', 'Nobody complains about being shot when you knifed them. Knives, bare hands, explosions and everything else have lines of their own now, about 260 new ones in all seven voices.'],
     ['Somebody has your back', 'When one enemy keeps getting the same person, they complain, a teammate tells the enemy to back off, and sometimes the enemy answers. That goes for you too, on both ends of it. Getting even is noticed.'],

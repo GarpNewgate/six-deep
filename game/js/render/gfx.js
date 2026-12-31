@@ -1,6 +1,6 @@
 // Renderer core: one lighting model shared by levels, soldiers and guns, plus shadows, sky and post.
 import * as T from '../../lib/three.module.min.js';
-import { LAYERS, hex } from './geo.js';
+import { LAYERS, hex, settle } from './geo.js';
 export { T };
 const G3 = T.GLSL3, V3 = T.Vector3;
 export const U = { // shared uniforms
@@ -132,6 +132,7 @@ export const depthMat = (bones, uni = {}) => new T.ShaderMaterial({ glslVersion:
 
 // Mesh builder output -> GPU geometry
 export function geometry(m, light) {
+  if (!m.set) { settle(m, 0, m.gap || .0015, m.gap ? .000003 : .00005); m.set = true; }
   const n = m.p.length / 3, g = new T.BufferGeometry(), nn = new Int8Array(n * 4), c = new Uint8Array(n * 4), ly = new Uint8Array(n), b = new Uint8Array(n * 4);
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) { nn[i * 4 + k] = Math.round(m.n[i * 3 + k] * 127); c[i * 4 + k] = Math.min(255, Math.sqrt(Math.max(0, m.c[i * 3 + k])) * 255 + .5); } c[i * 4 + 3] = Math.min(255, m.g[i] / 8 * 255); ly[i] = m.l[i]; const q = m.b[i] | 0; b[i * 4] = q & 31; b[i * 4 + 1] = q >> 5 & 31; b[i * 4 + 2] = (q >> 10) * 4.05; }
   g.setAttribute('position', new T.BufferAttribute(new Float32Array(m.p), 3)); g.setAttribute('normal', new T.BufferAttribute(nn, 4, true)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(m.uv), 2)); g.setAttribute('aC', new T.BufferAttribute(c, 4, true)); g.setAttribute('aLy', new T.BufferAttribute(ly, 1)); if (m.lm[0] >= 0) g.setAttribute('aLm', new T.BufferAttribute(new Float32Array(m.lm), 2));
