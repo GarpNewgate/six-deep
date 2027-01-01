@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.17.0';
+export const VERSION = '1.18.0';
 export const NOTES = [
+  { v: '1.18.0', title: 'Gone, Then There', date: 'January 2027', items: [
+    ['Every blow is a flash', 'The one from the second code no longer walks up to people. Strike, and he is gone in black smoke and stands next to them, each time on another side. Keep striking and point the stick at the next one: he goes through a whole group like that.'],
+    ['Blows that land', 'When he hits, both stop dead for a blink, the camera is knocked in, the controller kicks, and whoever got it snaps back at once. He winds up lower and goes in deeper, and the third one sends somebody flying.'],
+    ['The coat and his arms', 'His arms no longer come through the coat when he runs, strikes, dodges or stops. His neck no longer stretches when he leans into the run.'],
+    ['Steady with the trigger held', 'Holding the left trigger while he walks, he picks one person in front of you and stays with them, instead of turning to everybody who shoots.'],
+    ['Fixed', 'In the middle of a flash, bullets went past him but a throw could still catch him. Not any more.']
+  ] },
   { v: '1.17.0', title: 'A Walk and a Pistol', date: 'January 2027', items: [
     ['His own way to move', 'The one from the second code no longer moves like anybody else. He strolls, hands down, in no hurry. Sprint is a run so fast and so low that only his shadow keeps up. When he stops, he slides to it. His body goes where he goes, not where you look, so you can walk one way and look another.'],
     ['His own camera', 'It follows him on a long, calm line, drops low behind the run, and comes in close when he fights or aims.'],

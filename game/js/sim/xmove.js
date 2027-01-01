@@ -4,15 +4,17 @@ import { STEP, BULLET } from './world.js'; import { clamp, dist2, wrap } from '.
 export const WALK = 1.95, EASY = 1.55, BLITZ = 14.5, BOTRUN = 11, DODGE = { t: .15, v: 17, wait: .55 }, G9 = 21;
 const dirOf = a => [-Math.sin(a), -Math.cos(a)];
 
-// whoever matters most to him right now: the one who shoots at him, or else the nearest one he can see. Looked up a few times a second, on every machine
+// whoever matters most to him right now: the one who shoots at him, or else the nearest one he can see. Looked up a few times a second, on every machine.
+// While he stands open to bullets his whole body turns to them, so then it has to be somebody the camera looks at too, and he stays with them: two who shoot in turns do not get to spin him round
 export function minds(m, s, dt) {
-  const ok = o => o && (o.dmgBy ? o.alive && !o.down && !(o.cloak > .5) : o.hp > 0 && !o.gone) && dist2(o.x, o.z, s.x, s.z) < 36; if (s.xo && !ok(s.xo)) s.xo = null; if ((s.xoT = (s.xoT || 0) - dt) > 0) return s.xo; s.xoT = .14; let b = null, bv = 34;
-  for (const o of m.dogs.length ? [...m.soldiers, ...m.dogs] : m.soldiers) { if (o.team === s.team || o.friend || !ok(o) || Math.abs(o.y - s.y) > 7) continue; const d = dist2(o.x, o.z, s.x, s.z), shot = o === s.xBy && m.time - (s.xT ?? -9) < 1.6, v = d - (shot ? 26 : 0) - (o === s.xo ? 2.5 : 0); if (v < bv && m.world.clear(s.x, s.y + 1.6, s.z, o.x, o.y + (o.eye || 1) * .85, o.z, BULLET)) { bv = v; b = o; } } return s.xo = b;
+  const now = m.time, E = s.ads > .4 || !!s.in.ads, old = s.xo, view = o => !E || !!s.bot || Math.abs(wrap(toward(s, o) - s.yaw)) < (o === old ? 1.75 : 1.2), ok = o => o && (o.dmgBy ? o.alive && !o.down && !(o.cloak > .5) : o.hp > 0 && !o.gone) && dist2(o.x, o.z, s.x, s.z) < 36; if (old && !(ok(old) && view(old))) { s.xo = null; s.xoT = 0; } if ((s.xoT = (s.xoT || 0) - dt) > 0) return s.xo; s.xoT = .14; let b = null, bv = 34;
+  for (const o of m.dogs.length ? [...m.soldiers, ...m.dogs] : m.soldiers) { if (o.team === s.team || o.friend || !ok(o) || Math.abs(o.y - s.y) > 7 || !view(o)) continue; const d = dist2(o.x, o.z, s.x, s.z), shot = o === s.xBy && now - (s.xT ?? -9) < 1.6, v = d - (shot ? 26 : 0) - (o === s.xo ? !E ? 2.5 : now - s.xoL < 2.5 ? 60 : 7 : 0); if (v < bv && m.world.clear(s.x, s.y + 1.6, s.z, o.x, o.y + (o.eye || 1) * .85, o.z, BULLET)) { bv = v; b = o; } }
+  if (b) s.xoS = now; else if (E && s.xo && now - s.xoS < .8) b = s.xo; if (b !== s.xo) s.xoL = now; return s.xo = b;
 }
 export const toward = (s, o) => Math.atan2(s.x - o.x, s.z - o.z);
 
 // where the body of somebody else's Xeno points, as seen from here
-export function faces(m, s, dt) { const v = Math.hypot(s.vx, s.vz); let to = s.head, k = 9; if (s.xOn && s.xo) { to = toward(s, s.xo); k = 7; } else if (v > .5) to = Math.atan2(-s.vx, -s.vz); s.head = wrap(s.head + wrap(to - s.head) * (1 - Math.exp(-k * dt))); }
+export function faces(m, s, dt) { const v = Math.hypot(s.vx, s.vz); let to = s.head, k = 9; if (s.xOn && s.xo) { to = toward(s, s.xo); k = 7; } else if (v > .5 && !(s.xOn && m.time - (s.xoS ?? -9) < 2.5)) to = Math.atan2(-s.vx, -s.vz); s.head = wrap(s.head + wrap(to - s.head) * (1 - Math.exp(-k * dt))); }
 
 // something low in the way of his run: he goes over it without breaking step
 function hop(m, s, dx, dz, v) {
@@ -39,7 +41,7 @@ export function gait9(s, dt, press, locked) {
       if (s.sprinting) { s.sprinting = false; if (V > 7) s.xK = Math.max(s.xK || 0, now + .26); }
       if (s.xK > now) { drive(s, 0, 0, V > 5 ? 8.5 : 13, dt); if (s.xKa !== undefined && V < 6) { turn(s, s.xKa, 22, dt); } } // the soles on the ground, and what is left of it runs out under him
       else { s.xKa = undefined; const sp = (ease ? EASY : WALK) * pace * (push < .62 ? .62 : .62 + (push - .62) / .38 * .38) * (s.stance ? .7 : 1);
-        if (ease) { turn(s, o ? toward(s, o) : push ? want : s.head, 6.5, dt); drive(s, push ? dx * sp : 0, push ? dz * sp : 0, 7, dt); } // at ease: squared up to whoever is shooting, and he can walk any way he likes
+        if (ease) { turn(s, o ? toward(s, o) : push && now - (s.xoS ?? -9) > 2.5 ? want : s.head, 6.5, dt); drive(s, push ? dx * sp : 0, push ? dz * sp : 0, 7, dt); } // at ease: squared up to whoever is shooting, and he can walk any way he likes
         else if (push) { turn(s, want, bot ? 12 : 6.2, dt); const e = Math.abs(wrap(want - s.head)), [fx, fz] = dirOf(s.head), g = e > 1.9 ? .12 : Math.max(.3, Math.cos(e * .7)); drive(s, fx * sp * g, fz * sp * g, 6.5, dt); } else drive(s, 0, 0, 8, dt); }
     }
   } else if (!s.arc && push) drive(s, dx * Math.max(V, 2.5), dz * Math.max(V, 2.5), 1.2, dt);

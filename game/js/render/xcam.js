@@ -21,8 +21,10 @@ export function xcam(G, p, c, vb, dt) {
   const hx = p.x, hy = p.y + 1.5, hz = p.z; let X = K.x + K.ex * K.e + rX * side - gx * far, Y = K.y + K.h + idle * Math.sin(T * .47) * .02 - gy * far, Z = K.z + K.ez * K.e + rZ * side - gz * far; Y = Math.max(Y, p.y + .22);
   // never inside of something. From his head outwards, quick to come in and slow to go back out
   const ox = X - hx, oy = Y - hy, oz = Z - hz, l = Math.hypot(ox, oy, oz) || 1, a = W.ray(hx, hy, hz, ox / l, oy / l, oz / l, l + .28, BULLET)?.t ?? 1e9, b = W.ray(hx, hy, hz, ox / l, oy / l, oz / l, l + .28, 1), w = b && b.t < a && b.box?.mat === 'metal' ? b.t : a, f = w < 1e8 ? Math.max(.05, (w - .28) / l) : 1; K.F = f < K.F ? f : damp(K.F, f, 4.5, dt); X = hx + ox * K.F; Y = hy + oy * K.F; Z = hz + oz * K.F;
+  // a blow that lands knocks the camera in and a little out of true, and a flash pulls it wide
+  const hit = K.hit = damp(K.hit || 0, 0, 7, dt), wide = G.fovX = damp(G.fovX || 0, 0, 7, dt);
   // into the bends with it, and the ground shakes a little under a run
   const wr = dt > 0 ? wrap(h.face - K.a) / dt : 0; K.a = h.face; K.r = damp(K.r, run ? clamp(wr * .022, -.085, .085) : 0, 5, dt); const v = Math.min(1, h.moving / 13) * (run && h.grounded ? 1 : 0) * (G.set.bob ?? 1); K.b = (K.b || 0) + dt * 17;
-  c.position.set(X + rX * Math.sin(K.b * .5) * .025 * v, Y + Math.sin(K.b) * .03 * v, Z + rZ * Math.sin(K.b * .5) * .025 * v); c.rotation.set(pi + Math.sin(K.b + 1) * .004 * v, ya, K.r); const sh = G.shake * G.shake * (G.set.shake ?? 1); if (sh) { c.rotation.x += (Math.random() - .5) * .04 * sh; c.rotation.y += (Math.random() - .5) * .04 * sh; } c.fov = clamp(vb + K.f, 30, 95);
+  c.position.set(X + rX * Math.sin(K.b * .5) * .025 * v, Y + Math.sin(K.b) * .03 * v, Z + rZ * Math.sin(K.b * .5) * .025 * v); c.rotation.set(pi + Math.sin(K.b + 1) * .004 * v, ya, K.r); const sh = G.shake * G.shake * (G.set.shake ?? 1); if (sh) { c.rotation.x += (Math.random() - .5) * .04 * sh; c.rotation.y += (Math.random() - .5) * .04 * sh; } c.rotation.z += hit * .035 * (K.hs || 1); c.fov = clamp(vb + K.f - hit * 9 + wide * 11, 30, 105);
   G.ret = null; return l * K.F > .7;
 }

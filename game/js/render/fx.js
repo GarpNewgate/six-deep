@@ -70,6 +70,8 @@ export class FX {
     if (e.head && o.hp < GEAR[o.kind].hp * .4 && Math.random() < dt * 14) this.part(o.x, o.y + 1, o.z, 0, 1, 0, 1.2, .25, 1, [.06, .06, .06], .5, -1, 1); g.updateMatrixWorld(true); for (const [a, b] of e.p) { b.visible = a.visible; b.position.setFromMatrixPosition(a.matrixWorld); b.quaternion.setFromRotationMatrix(a.matrixWorld); }
   }
   streakTo(a, b) { for (let i = 0; i < 26; i++) { const k = i / 26; this.part(lerp(a.x, b.x, k), lerp(a.y, b.y, k), lerp(a.z, b.z, k), rnd(-.3, .3), rnd(-.2, .3), rnd(-.3, .3), 1 + k * .6, .3, 1.2, [.7, .7, .7], .5, 0, 1); } }
+  // what a foot stamped down hard throws up, low over the ground
+  scuff(x, y, z, n, v) { const c = this.lit(x, y + .3, z, [.5, .48, .43]); for (let i = 0; i < n * this.q; i++) { const a = i / n * 6.28 + rnd(-.3, .3), k = v * rnd(.6, 1.2); this.part(x + Math.cos(a) * .25, y + .08, z + Math.sin(a) * .25, Math.cos(a) * k, rnd(.15, .8), Math.sin(a) * k, rnd(.25, .5), .07, .3, c, .2, .4, 5); } }
   dust(x, y, z) { for (let i = 0; i < 16; i++) { const a = i / 16 * 6.28; this.part(x, y + .1, z, Math.cos(a) * 3.4, .5, Math.sin(a) * 3.4, rnd(.7, 1.3), .4, 1.5, this.lit(x, y + .3, z, [.6, .57, .5]), .45, 0, 3); } }
   drop(o, q) { for (const [, b] of q.p) this.shadow.remove(b); this.scene.remove(q.g); this.gears.delete(o); }
   spark(x, y, z, n = 14, c = [10, 6, 2]) { this.light(x, y, z, 6, c, .1); for (let i = 0; i < n; i++) this.part(x, y, z, rnd(-4, 4), rnd(-1, 5), rnd(-4, 4), rnd(.2, .6), .04, .015, c, 1, 12, 1, 1); this.part(x, y, z, 0, .5, 0, 1.1, .25, 1.1, [.2, .2, .2], .5, -.4, 1); }
