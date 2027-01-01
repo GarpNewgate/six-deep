@@ -125,7 +125,7 @@ export class Hud {
   }
   // Xeno: no ammunition, so the corner is his. The bar is the stance, the three marks are the steps, and under them what the buttons do
   xeno(S, h) {
-    const c = this.c, X = this.W - 40, Y = this.H - 44, L = k => S.input.label(k), v = clamp(h.xS ?? 1, 0, 1), n = h.xC ?? 3, now = S.m.time, out = now < (h.xB || 0), q = h.cq, gun = q?.k === 'xgun' && now - q.st > .42, w = 300, x = X - w, y = Y - 92;
+    const c = this.c, X = this.W - 40, Y = this.H - 44, L = k => S.input.label(k), v = clamp(h.xS ?? 1, 0, 1), n = h.xC ?? 3, now = S.m.time, out = now < (h.xB || 0), q = h.cq, gun = q?.k === 'xgun' && now - q.st > .42, w = 300, x = X - w, y = Y - 92; this.box(x - 12, y - 42, w + 24, 160, 'rgba(10,14,16,.5)', 5);
     if (v < (this.xv ?? 1) - .004) this.xh = 1; this.xh = Math.max(0, (this.xh || 0) - this.dt * 3); this.xv = damp(this.xv ?? v, v, v < (this.xv ?? v) ? 6 : 14, this.dt); this.t(gun ? 'THEIR GUN' : out ? 'FOUND OUT' : h.xOn ? 'AT EASE' : 'STANCE', x, y - 12, 25, gun || h.xOn ? GOLD : out ? FOE : INK, 'left', 700);
     if (gun) { for (let i = 0; i < 3; i++) this.box(X - 92 + i * 32, y - 30, 24, 18, i < q.w ? GOLD : 'rgba(255,255,255,.18)', 3); } this.box(x, y, w, 15, 'rgba(0,0,0,.62)', 3); if (v > .01) this.box(x + 2, y + 2, (w - 4) * v, 11, out ? FOE : h.xOn ? GOLD : '#dfe6ea', 2); if (this.xh > 0 && this.xv > v) this.box(x + 2 + (w - 4) * v, y + 2, (w - 4) * (this.xv - v), 11, '#fff', 1);
     for (let i = 0; i < 3; i++) { const k = clamp(n - i, 0, 1), bx = x + i * 102; this.box(bx, y + 23, 96, 9, 'rgba(0,0,0,.62)', 2); if (k > .02) this.box(bx + 1, y + 24, 94 * k, 7, k >= 1 ? '#8fd0ff' : 'rgba(143,208,255,.4)', 2); }

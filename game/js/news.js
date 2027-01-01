@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.15.0';
+export const VERSION = '1.16.0';
 export const NOTES = [
+  { v: '1.16.0', title: 'Somebody Else', date: 'January 2027', items: [
+    ['One more code', 'The Survival screen knows a second code now. It is the old one with every step turned around. Whoever finds it gets somebody who is on no list, for good, in every mode that has heroes.'],
+    ['Heroes online', 'On a friend\'s match, heroes were missing half of what they can do: Bobcat did not pick his two targets, Hush did not fade away, and in Survival their perks were gone. It is all there now.'],
+    ['Heroes in Zombies', 'Nobody can leap onto the outer walls anymore, where the dead could not reach them and the round never ended.']
+  ] },
   { v: '1.15.0', title: 'Keys and Voices', date: 'January 2027', items: [
     ['Mister Keys', 'Ground War, Outbreak on Possum City: somebody walks the police station now, and he belongs to nobody. He is slow, he always knows who is inside, and you hear his keys before you see him. Follow him into an office or a cell and he locks the doors with both of you in there. Sprint into a locked door to break it open. Put him down and he is back on his feet a minute later.'],
     ['Golgotcha', 'The tunnels and the subway have somebody in them too. It stays out of sight and calls for help, and it likes people who are alone. If it has killed someone, the next voice you hear may be theirs. When the calling stops, it is coming. Shoot it enough and it opens up. Finish it there and your army gets 12 points, but it does not stay dead.'],

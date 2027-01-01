@@ -45,7 +45,7 @@ export function bank(m, s, yaw, pitch) {
 // onto a roof, or just very high. True when it is a real leap with somewhere to land
 export function spring(m, s, x, z) {
   const w = m.world, l = Math.hypot(x, z); if (l < .1) { x = -Math.sin(s.yaw); z = -Math.cos(s.yaw); } else { x /= l; z /= l; } let b = null, bv = 0;
-  for (let a = -1; a <= 1; a++) for (let d = 1.6; d < 14; d += .7) { const c = Math.cos(a * .2), n = Math.sin(a * .2), X = s.x + (x * c - z * n) * d, Z = s.z + (z * c + x * n) * d, y = w.floor(X, s.y + 7.4, Z, .1, 0), up = y - s.y; if (!(up > 1.7)) continue; const v = 6 + up * .8 - d * .55 - Math.abs(a); if (v < bv || !w.free(X, y + .05, Z, .32, 1.7)) continue; const h = Math.max(1.4, up * .5 + 1); if (!arc(w, s, { x: X, y, z: Z }, h)) continue; bv = v; b = { x: X, y, z: Z, h }; }
+  for (let a = -1; a <= 1; a++) for (let d = 1.6; d < 14; d += .7) { const c = Math.cos(a * .2), n = Math.sin(a * .2), X = s.x + (x * c - z * n) * d, Z = s.z + (z * c + x * n) * d, y = w.floor(X, s.y + 7.4, Z, .1, 0), up = y - s.y; if (!(up > 1.7) || m.dead && (up > 3.4 || !m.nav.joined(m.nav.nodeAt(X, y, Z), m.nav.nodeFrom(s.x, s.y, s.z)))) continue; /* nowhere the dead cannot follow */ const v = 6 + up * .8 - d * .55 - Math.abs(a); if (v < bv || !w.free(X, y + .05, Z, .32, 1.7)) continue; const h = Math.max(1.4, up * .5 + 1); if (!arc(w, s, { x: X, y, z: Z }, h)) continue; bv = v; b = { x: X, y, z: Z, h }; }
   if (!b) return false; const G = 30, T = Math.sqrt(8 * b.h / G); s.vx = (b.x - s.x) / T; s.vz = (b.z - s.z) / T; s.vy = (b.y - s.y) / T + G * T / 2; s.arc = G; return true;
 }
 

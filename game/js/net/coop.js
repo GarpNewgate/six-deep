@@ -9,7 +9,7 @@ export const PARTS = {
     get(m, a) {
       if (!a || !m.mode.coop) return; for (const [i, cash, self, belt, perk, set, tasks, down, suit] of a.slice(0, SEATS)) {
         const s = m.soldiers[int(i, 0, SEATS - 1)]; s.cash = int(cash, 0, 1e9); s.self = self ? 1 : 0; s.belt = {}; for (const [k, n] of list(belt).slice(0, 12)) if (own(GOODS, k)) s.belt[k] = int(n, 0, 99); s.set = !!set; if (!!suit !== !!s.suit) { s.suit = !!suit; s.updateSpeed?.(); } s.tasks = list(tasks).slice(0, 4).filter(t => own(TASKS, t?.[0])).map(([id, n, did]) => ({ id, n: int(n, 0, 99), did: int(did, 0, 99) }));
-        const p = own(PERKS, perk, null); if (p !== s.perkGot) { s.perkGot = p; s.basePerks = new Set(p ? [p] : []); s.perks = new Set(s.basePerks); s.updateSpeed?.(); } if (Array.isArray(down)) fall(s, m, down); else s.down = null;
+        const p = own(PERKS, perk, null); if (p !== (s.perkGot || null)) { s.perkGot = p; s.basePerks = new Set(p ? [p] : []); s.perks = new Set(s.basePerks); s.updateSpeed?.(); } if (Array.isArray(down)) fall(s, m, down); else s.down = null;
       }
     },
   },
