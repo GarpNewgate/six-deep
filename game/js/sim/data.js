@@ -267,6 +267,8 @@ export const HEROES = {
   xeno: { name: 'Xeno', line: 'One pistol, one round. Mostly he uses your gun.', does: ['Strolls. When he runs, nobody can follow', 'Stands still, and bullets go past him', 'Is behind you, with a pistol at your head', 'Catches every blow, and takes guns out of hands'] },
 };
 // Xeno has a code of his own, so nobody hears of him before they have it. x: is he out?
+// what a hero can take, next to a hundred for everybody else. Not in Survival and Zombies, which are balanced without it. On the big battlefields there are ten times as many people to shoot at them
+export const TOUGH = { blade: 220, bobcat: 190, hush: 170, alligator: 240, xeno: 230 }, FIELD = 1.3;
 export const heroList = x => Object.keys(HEROES).filter(h => x || h !== 'xeno');
 const plain9 = { wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' };
 export const HERO = id => ({

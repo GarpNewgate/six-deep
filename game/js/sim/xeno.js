@@ -20,7 +20,7 @@ function spent(m, s) { s.xS = 0; s.xOn = false; s.xB = s.xT = m.time + 1.6; m.ev
 const slid = (m, v) => { v.xN = m.time; v.xSd = v.xSd ? 0 : 1; m.ev('slip', v, v.xSd, Math.round(v.xS * 100)); };
 // a bullet is about to hit him. True: it goes past
 export function passes(m, v, a, g, dx, dz) {
-  if (v.xP > m.time) return true; if (!v.xOn || dx * Math.sin(v.face) + dz * Math.cos(v.face) < -.5) { v.xBy = a; return false; } const c = (g.pellets ? g.dmg[0] * .6 : g.cls === 'Sniper' ? 95 : g.dmg[0] * .8) / POOL; if (v.xS < c * .4) { spent(m, v); return false; }
+  if (v.xP > m.time) return true; if (m.big && v.sprinting && v.moving > 7 && a && dist2(a.x, a.z, v.x, v.z) > 12 && m.rng.chance(.6)) { v.xBy = a; return true; } /* a battlefield is wide, and at that speed hardly anybody hits him from across it */ if (!v.xOn || dx * Math.sin(v.face) + dz * Math.cos(v.face) < -.5) { v.xBy = a; return false; } const c = (g.pellets ? g.dmg[0] * .6 : g.cls === 'Sniper' ? 95 : g.dmg[0] * .8) / POOL; if (v.xS < c * .4) { spent(m, v); return false; }
   v.xS = Math.max(0, v.xS - c); v.xT = m.time; v.xBy = a; if (!(m.time - (v.xN ?? -9) < .15)) slid(m, v); return true;
 }
 // whatever else wants to hurt him. True: it did not

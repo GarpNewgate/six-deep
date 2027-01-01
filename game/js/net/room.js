@@ -104,7 +104,7 @@ export class Room {
       } return;
     }
     this.heard = performance.now(); if (o.m === undefined) { this.net?.take(o); return; } switch (o.m) {
-      case 'room': this.P = gate.players(o.P); this.o = gate.options(o.o); this.app.gift(this.o.blades, this.o.xeno); this.party = o.pt === true; this.hunt = this.party ? gate.hunt(o.h) : null; this.phase = o.phase === 'play' ? 'play' : 'lobby'; this.status = ''; if (this.pub) this.timer(gate.int(o.t, 0, 60)); this.draw(); break;
+      case 'room': this.P = gate.players(o.P); this.o = gate.options(o.o); this.party = o.pt === true; this.hunt = this.party ? gate.hunt(o.h) : null; this.phase = o.phase === 'play' ? 'play' : 'lobby'; this.status = ''; if (this.pub) this.timer(gate.int(o.t, 0, 60)); this.draw(); break;
       case 'start': { const c = gate.match(o.c, this.me); if (!c || this.net) break; this.c = c; this.built = false; this.net = new GuestNet(this); this.late = []; this.app.start({ ...c, kit: this.app.save.ground.kit, net: this.net }, 'online'); break; }
       case 'wait': this.waiting((Array.isArray(o.n) ? o.n : []).slice(0, gate.MOST).map(n => gate.words(n, 14))); break; case 'go': if (this.net && this.built) { this.net.go(o); for (const q of this.late || []) this.msg(0, q); this.late = []; this.go_?.(); } break;
       case 'seat': { if (this.net && !this.net.live) { if (this.late?.length < 40) this.late.push(o); break; } const m = this.net?.m, s = m?.soldiers[gate.int(o.s, 0, m.big ? m.side[0].length - 1 : 11)]; if (s && s !== m.human) { if (m.big) m.mode.enlist(m, s); this.net.dress(s, gate.member(o.who)); } break; }

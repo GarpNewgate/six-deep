@@ -26,4 +26,4 @@ export function rival(m, s) {
   if (now && (!need(now.team) || now.human || now.net) && (!s || s === now)) plain(m, now); if (now?.kind || !B.length) return;
   const who = s ? (free(s) && need(s.team) ? s : null) : m.soldiers.filter(o => need(o.team) && free(o)).pop(); if (who) turn(m, who, m.vk ||= drawn(m.o));
 }
-export function arrived(m, s) { if (!s.kind) return; s.falls = 0; if (s.shed) { s.shed = false; s.boost = 0; s.updateSpeed(); } s.charged = false; if (!m.boss?.alive || m.boss === s || !m.o.cast) m.boss = s; m.ev('boss', s, 'here'); const L = m.bossSaid ||= {}; if (m.time - (L[s.kind] ?? -99) > 70) { L[s.kind] = m.time; m.say(1 - s.team, s.kind); } }
+export function arrived(m, s) { if (!s.kind) return; s.falls = 0; if (s.shed) { s.shed = false; s.boost = 0; s.updateSpeed(); } s.charged = false; if (!m.boss?.alive || m.boss === s || !m.o.cast) m.boss = s; m.ev('boss', s, 'here'); }

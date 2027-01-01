@@ -1,11 +1,11 @@
 // One soldier: movement, stance, aim offsets, guns and actions. Human and bots drive the same `in` controls, so nobody gets special physics.
 import { clamp, damp, DEG, smooth, wrap } from './util.js';
 import { STEP, BULLET, MATS } from './world.js';
-import { resolveGun, HEAVY, SUIT, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf } from './data.js'; import { spring, aimed } from './heroes.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js'; import { against, lean, rests } from './cover.js'; import { gait9 } from './xmove.js';
+import { resolveGun, HEAVY, SUIT, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf, TOUGH, FIELD } from './data.js'; import { spring, aimed } from './heroes.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js'; import { against, lean, rests } from './cover.js'; import { gait9 } from './xmove.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
-export const RUN = 5.0, SPRINT = 7.15, JOG = 6.0;
+export const RUN = 5.0, SPRINT = 7.15, JOG = 5.0;
 const GRAV = 16, JUMP = 5.35;
 
 export class Soldier {
@@ -37,7 +37,7 @@ export class Soldier {
   get runs() { return this.cqc && !this.ninja; }
   // two of them come from a later war: they sprint like everybody else
   get dashes() { return this.hero === 'xeno' || this.hero === 'hush' || this.hero === 'alligator'; }
-  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); this.maxHp = this.baseHp || (h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
+  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); const M = this.match; this.maxHp = this.baseHp || (this.hero && TOUGH[this.hero] && M && !M.mode?.coop ? Math.round(TOUGH[this.hero] * (M.big ? FIELD : 1)) : h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
   get aimYaw() { return this.yaw + this.ky; }
@@ -91,7 +91,7 @@ export class Soldier {
     if (this.sprinting) { if (!this.perks.has('endurance') && !this.hero && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
     let sp = this.sprinting ? SPRINT * (this.hero === 'hush' ? this.vOn ? 1.5 : 1.25 : 1) : this.runs ? JOG : this.ninja && this.tp ? 6.7 : RUN; if (this.hero === 'xeno') sp = this.sprinting ? 8.9 : this.xOn ? 2.6 : 5.6; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
     if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2;
-    sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0 && !free) sp *= .88; if (this.cq) sp *= this.cq.on & 14 ? 0 : this.perks.has('stalk') ? .72 : .46; if (this.planting) sp = 0;
+    sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0 && !free) sp *= .88; if (this.cq) sp *= this.cq.on & 14 ? 0 : this.perks.has('stalk') ? .72 : .46; if (this.planting) sp = 0; if (this.stepT > now && this.runs && this.tp) sp *= .12; /* both feet are still in that blow */
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), push = Math.min(1, ml); let wx = (-sy * mz + cy * mx) * sp, wz = (-cy * mz - sy * mx) * sp;
     if (free) { // the body turns into the stick and runs where it points: the same speed all around, a short arc for a turn, a slow step for turning right round. Half a stick walks
       if (push > .12) { const e = wrap(Math.atan2(-wx, -wz) - this.head), v = Math.hypot(this.vx, this.vz), r = (this.stance === 2 ? 2.4 : this.bot ? 17 : 14 - Math.min(1, v / 6) * 5) * dt; this.head = wrap(this.head + clamp(e, -r, r)); const l = Math.abs(e) - Math.min(r, Math.abs(e)), g = this.bot ? Math.max(.55, Math.cos(l)) : .16 + .84 * Math.max(0, .5 + .5 * Math.cos(l)) ** 1.5, a = this.bot ? push : push < .6 ? push * .7 : .42 + Math.min(1, (push - .6) / .32) * .58; wx = -Math.sin(this.head) * sp * a * g; wz = -Math.cos(this.head) * sp * a * g; } else wx = wz = 0;

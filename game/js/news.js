@@ -1,29 +1,16 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.18.1';
+export const VERSION = '1.19.0';
 export const NOTES = [
+  { v: '1.19.0', title: 'Feet on the ground', date: 'January 2027', items: [
+    ['The right arm in close combat', 'The gun no longer hangs straight out from the shoulder while you punch, grab and throw. It goes where the move takes it. Whoever has empty hands, or a gun in each, now strikes with the right arm too, where it used to just hang there.'],
+    ['Punches are planted', 'With the stick held you could slide three meters through a combo. Now a blow is one short step, and your feet stay where they are until it has landed.'],
+    ['A new dive roll', 'Off both feet, over the shoulder, tucked in, up on one knee and on into the run.'],
+    ['A calmer run', 'Running in close combat style is about a sixth slower. Sprint, perks and everybody who plays guns first are as they were.'],
+    ['Bots stop punching the air', 'Once somebody had slipped away, a bot in close combat went on swinging at nothing. Now it comes after you.'],
+  ] },
   { v: '1.18.1', title: 'Back to Possum City', date: 'January 2027', items: [
     ['Possum City loads again', 'On a handheld or a phone the loading bar went to half and you were back at the main menu. The game was working out every walking route in the city on your device, although it comes with them, and ran out of memory. It needs a quarter of that now and loads much faster.'],
     ['Floodline and Night Shift', 'The same slip, only smaller. Both load faster too.'],
-  ] },
-  { v: '1.18.0', title: 'Gone, Then There', date: 'January 2027', items: [
-    ['Every blow is a flash', 'The one from the second code no longer walks up to people. Strike, and he is gone in black smoke and stands next to them, each time on another side. Keep striking and point the stick at the next one: he goes through a whole group like that.'],
-    ['Blows that land', 'When he hits, both stop dead for a blink, the camera is knocked in, the controller kicks, and whoever got it snaps back at once. He winds up lower and goes in deeper, and the third one sends somebody flying.'],
-    ['The coat and his arms', 'His arms no longer come through the coat when he runs, strikes, dodges or stops. His neck no longer stretches when he leans into the run.'],
-    ['Steady with the trigger held', 'Holding the left trigger while he walks, he picks one person in front of you and stays with them, instead of turning to everybody who shoots.'],
-    ['Fixed', 'In the middle of a flash, bullets went past him but a throw could still catch him. Not any more.']
-  ] },
-  { v: '1.17.0', title: 'A Walk and a Pistol', date: 'January 2027', items: [
-    ['His own way to move', 'The one from the second code no longer moves like anybody else. He strolls, hands down, in no hurry. Sprint is a run so fast and so low that only his shadow keeps up. When he stops, he slides to it. His body goes where he goes, not where you look, so you can walk one way and look another.'],
-    ['His own camera', 'It follows him on a long, calm line, drops low behind the run, and comes in close when he fights or aims.'],
-    ['His pistol', 'The weapon swap button draws a long pistol with one round in it. Shoot, and he loads the next one by hand while he walks. Step behind somebody with it out and it ends up at their head.'],
-    ['A real coat', 'His coat is cloth now. It hangs from his shoulders with the sleeves empty, swings on past him when he stops, and lies down again. The suit, the face and the hair are new as well.'],
-    ['Heavier hands', 'The spin kick is gone. His blows have weight: two short ones, then both palms, and somebody flies. He leans out of the way of bullets with his whole body.'],
-    ['Fixed', 'In heroes matches, the notes about the villain (that he is here for you, that he is down, that he is back) never showed up.']
-  ] },
-  { v: '1.16.0', title: 'Somebody Else', date: 'January 2027', items: [
-    ['One more code', 'The Survival screen knows a second code now. It is the old one with every step turned around. Whoever finds it gets somebody who is on no list, for good, in every mode that has heroes.'],
-    ['Heroes online', 'On a friend\'s match, heroes were missing half of what they can do: Bobcat did not pick his two targets, Hush did not fade away, and in Survival their perks were gone. It is all there now.'],
-    ['Heroes in Zombies', 'Nobody can leap onto the outer walls anymore, where the dead could not reach them and the round never ended.']
   ] },
   { v: '1.15.0', title: 'Keys and Voices', date: 'January 2027', items: [
     ['Mister Keys', 'Ground War, Outbreak on Possum City: somebody walks the police station now, and he belongs to nobody. He is slow, he always knows who is inside, and you hear his keys before you see him. Follow him into an office or a cell and he locks the doors with both of you in there. Sprint into a locked door to break it open. Put him down and he is back on his feet a minute later.'],
@@ -42,8 +29,7 @@ export const NOTES = [
     ['Its own display', 'A life bar, a figure that shows whether you stand, crouch, crawl or lean on a wall, and what you can do right now with the button for it.'],
     ['Camera', 'It changes shoulders by itself when you lean out to the left, slides along walls instead of into them, and no longer ends up behind a wire fence.']
   ] },
-  { v: '1.13.1', title: 'Hold the Blade Right', date: 'December 2026', items: [
-    ['The block', 'The White Blade held his sword over his head with one arm when blocking. He now holds it upright in front of him, with both hands.'],
+  { v: '1.13.1', title: 'Start Together', date: 'December 2026', items: [
     ['Zombies: together from the start', 'Two of you used to start in the yard and two in the garage under the building. Now all of you start in the yard.'],
     ['Zombies: whole machines', 'The machines had no sides, so you saw a sign and some bottles floating at the wall. Their signs, the sign on the evidence crate and the one on the press also hung in the air in front of them.']
   ] },
@@ -53,8 +39,6 @@ export const NOTES = [
     ['The night porter', 'You will hear his keys first. He is slow, he does not stay down, and he locks doors behind you. Sprint into a locked door and it gives.'],
     ['Something below', 'If somebody down there calls for help, think twice.'],
     ['Going down', 'You keep a pistol and crawl until somebody picks you up. Whoever is out comes back with the next round.'],
-    ['Heroes', 'If you know the code, you can play Zombies as one of them, and your squadmates can be heroes too. They were never balanced for it.'],
-    ['Heroes against the dead', 'Rocket Fist, Shock Palm, Breaker, Long Reach and the bullets of Bobcat now hit zombies too, also in Outbreak.']
   ] },
   { v: '1.12.1', title: 'Say Any Name, Really', date: 'December 2026', items: [
     ['The voices download', 'Settings, Sound, Say any name: pressing it did nothing, on every device. Now it opens, and the download runs. Sorry about that.']
@@ -75,7 +59,6 @@ export const NOTES = [
     ['The dead are out', 'A new Ground War mode on Possum City: Outbreak. It is Conquest between two armies, in a city where neither is wanted. Pick it under Ground War, Mode. It works alone and with your party.'],
     ['What walks the streets', 'The dead shuffle, walk or run, and they follow noise. Packs of skinless hounds. Things that climb out of sight, hiss, and leap. And the haulers, too big to stop, with a tank on the back that you should aim for. They hunt both sides, and anyone they get costs that army a point.'],
     ['Invidia', 'Somebody is locked in the square, and the road to the middle flag goes right past him. He attacks everyone. Bring him down and he gets up as something worse, twice. The squad that does the most damage wins points for its army each time, and the third time he stays down.'],
-    ['Heroes are welcome', 'You can switch the heroes and villains on in Outbreak too. Nothing about it is balanced.'],
     ['Say any name', 'If the voices download but do not start, the game now says so and lets you try again.'],
     ['Still to come here', 'Two more residents have not moved in.']
   ] },
@@ -88,18 +71,14 @@ export const NOTES = [
     ['Longer views at night', 'On the big maps you can see further in the dark.'],
     ['Fixed on Line Nine', 'A wall stood across the steps of the playground slide, and two trees grew into a building.']
   ] },
-  { v: '1.9.0', title: 'Four Against Four', date: 'December 2026', items: [
-    ['Three more secret heroes', 'If you know the old code for the Survival screen, there are four of them now. Bobcat carries two revolvers, aims at two people at once, and his bullets come off walls at whoever hides. Hush fades away while she sprints, leaps onto roofs, and carries a silent rifle that does not kick. Alligator has an arm that flies, shocks, breaks and pulls people in. Whoever already has the White Blade has them all.'],
-    ['Every hero has a villain', 'When somebody plays a hero, one of four comes for them and stays for the whole match: Alucard, The General with his two swords, Colonel Volt, or The Medium. Each of them has a weakness. Volt shrugs off bullets only while he is charged, and the Medium cannot stand being grabbed.'],
-    ['Heroes against villains', 'With close combat on, Find Match, Custom Match and your party can put the three other heroes on your side and all four villains on theirs. Ground War has the same switch.'],
+  { v: '1.9.0', title: 'One in Each Hand', date: 'December 2026', items: [
     ['Akimbo', 'Two of the same gun, one trigger each: the revolver and the other sidearms, and the small submachine guns. No aiming, twice the bullets. It unlocks like any other attachment.'],
-    ['Clean cuts', 'A kill with a sword parts the body along the cut. No blood: the edge glows for a moment, smokes and goes dark. Settings can turn it off.'],
     ['Fixed: a match could freeze', 'Being shot at from far away could stop a whole match in rare cases. That is over.'],
     ['Fixed: the VIP with the wrong gun', 'Friends playing online sometimes saw the VIP with last round\'s rifle in hand.']
   ] },
   { v: '1.8.3', title: 'On the Move', date: 'December 2026', items: [
     ['No more flickering', 'The tire on the main menu is fixed. Then every model in the game was checked for the same mistake: cars, props, guns, gear and soldiers. Nearly half of them had surfaces lying inside each other, and none of them do now.'],
-    ['New animations', 'Walking, running, crouching, punches, grabs, throws, chokes, getting up and everything the White Blade does were animated again from scratch, as real movement from one pose to the next. Feet stay where they step, and hits throw the whole body around.'],
+    ['New animations', 'Walking, running, crouching, punches, grabs, throws, chokes and getting up were animated again from scratch, as real movement from one pose to the next. Feet stay where they step, and hits throw the whole body around.'],
     ['Guns while sprinting', 'The rifle is carried across the chest and no longer cuts through the arm.'],
     ['The name download does not give up', 'If the connection drops while the voices for "Say any name" are loading, it picks up where it stopped. If it still cannot go on, it tells you why, and keeps what has arrived.'],
     ['Soldiers far away', 'They stand up straight again. Some of them walked half bent over.']
@@ -113,7 +92,6 @@ export const NOTES = [
   ] },
   { v: '1.8.1', title: 'Firm Grip', date: 'December 2026', items: [
     ['A new way to move', 'Close combat in third person has its own movement now. Your soldier turns and runs wherever you push the stick, at the same speed in every direction, and the camera swings around freely. Push halfway to walk quietly. There is no sprint. Aim, and you square up and strafe.'],
-    ['The White Blade, animated from scratch', 'The sword rides in a scabbard on the hip and only comes out for a fight. New run, new guard, three new cuts that go where you push the stick, and a flourish when it is put away. The arm that throws bends the way an arm should.'],
     ['The trigger is your hands', 'In close combat the fire trigger only shoots while you aim. Any other time it strikes, grabs and throws, also with nobody in front of you. The melee button still works.'],
     ['The grip is in your finger', 'Hold the trigger halfway to keep hold of somebody, pull it all the way to choke them, let go and they are free. Let go and press again with the stick to throw. If your trigger only knows on and off, press it a second time to choke.'],
     ['New ways to end it', 'Press again just as you grab to knock their gun away. From a hold, the swap button cuts the throat and the jump button takes them to the ground, where forward and the trigger finish it.'],
@@ -134,7 +112,6 @@ export const NOTES = [
     ['A crosshair that roams', 'In third person the crosshair moves freely inside a box, and the view only turns when it reaches the edge. Change the size of the box or switch it off in the settings. Aim assist and auto aim work with it.'],
     ['Dollhouse, cleaned up', 'The bus is a proper wreck, the swings no longer stand in a fence, the garden stairs are clear and the gap between the floors of both houses is closed. Floodline had a gap like that too. Every map was checked for the same things.'],
     ['Survival enemies have the health they should', 'Juggernauts and others could come in with far too little health. They no longer do.'],
-    ['Somebody else', 'An old code still works in more than one place. Try it on the Survival screen. If you host for friends, you can share what you find.']
   ] },
   { v: '1.7.1', title: 'Next Stop', date: 'December 2026', items: [
     ['Line Nine is a real metro now', 'Rebuilt from scratch at about four times the size: a wide city park, a station on three levels with service tunnels, and a market street with buildings to fight through.'],
@@ -231,7 +208,6 @@ export const NOTES = [
     ['Twenty prestiges', 'Ten more, each with its own badge and uniform, before you become a Prestige Master.'],
     ['One life pays more', 'A kill is worth 500 XP in the modes without respawns, 100 in most others and 50 in Domination. Planting and defusing pay 500 when there is one life. Daily orders pay double.'],
     ['Restart to update', 'After restarting into a new version, the game no longer tells you to restart again.'],
-    ['An old code', 'Something happens if you put the right buttons in on the class screen.'],
   ] },
   { v: '1.2.9', title: 'Eight new guns', date: 'December 2026', items: [
     ['Double Barrel', 'Two shells and two triggers. Saw it off, fire both at once, or load slugs, magnum shells, a choke or ejectors.'],
