@@ -1,0 +1,18 @@
+// How Xeno carries himself: which pose goes with what his legs are doing. He never hurries into anything, and everything he does costs him a moment.
+import { clamp, damp, smooth, wrap } from '../sim/util.js'; import { I, N, CALM, EASE, BEHIND, LAUNCH, SKID, LEAP, LAND, SWAY, CROUCH, steps9 } from './motion.js';
+const DEG = 180 / Math.PI, to = (o, b, k) => { if (k > 0) for (let i = 0; i < N; i++) o[i] += (b[i] - o[i]) * k; };
+// q: what this body remembers from one frame to the next. Returns the pose, its name, how long it takes to get there and how much of a step is on the ground
+export function carry9(q, p, dt, v, u, go, vf, vr, cr, idle) {
+  const X = p.x9, O = q.o ||= new Array(N), spd = Math.hypot(p.vx, p.vz), a = dt > 0 ? (spd - (q.v ?? spd)) / dt : 0; q.v = spd; q.a = damp(q.a || 0, clamp(a, -60, 60), 10, dt); if (p.sprint) { if (!q.run) q.b = 0; q.run = true; q.was = 0; } else { q.run = false; q.was = (q.was ?? 9) + dt; } q.b = (q.b ?? 9) + dt;
+  if (p.land && p.land > 4) { q.l = 0; q.lk = clamp(p.land / 9, .35, 1); } q.l = (q.l ?? 9) + dt; const still = !go && !X.on; q.w = still && X.near > 16 ? (q.w || 0) + dt : 0; if (X.near > 16 && go) q.w = 0;
+  // his eyes stay on whoever it is, as far as the neck goes, and the shoulders help a little
+  const far = X.look === null || X.look === undefined || q.run && spd > 6 ? 0 : Math.abs(X.look) < 1.9 ? clamp(X.look * DEG, -68, 68) : 0; q.n = damp(q.n || 0, far, 5, dt); const look = o => { o[I.nw] += q.n * .82; o[I.cw] += q.n * .2; };
+  let key, fade = .24, duty = 1;
+  if (p.air) { for (let i = 0; i < N; i++) O[i] = LEAP[i]; const y = clamp((p.vy || 0) / 6, -1, 1), k = clamp(spd / 7, .15, 1); O[I.hp] *= k; O[I.cp] = 6 + 18 * k - 6 * y; O[I.lz] = .34 * k + .05; O[I.rz] = -.08 - .48 * k; O[I.ly] += .1 * y; O[I.ry] += .06 * y - .1 * Math.max(0, -y); O[I.hy] += .03 * y; O[I.az] += .1 * (1 - k); O[I.bz] += .1 * (1 - k); O[I.ay] += .14 * Math.max(0, -y); O[I.by] += .14 * Math.max(0, -y); return [O, 'air', .14, 1]; }
+  if (go) { duty = steps9(O, u, v, vf, vr); key = 'x9go'; fade = q.b < .2 ? .1 : .22; const d = Math.min(1, spd / 2); if (!q.run && X.on) { O[I.cp] -= 2; O[I.hw] -= 6 * d; O[I.ax] -= .05; O[I.bx] += .05; O[I.by] += .02; } O[I.cp] += clamp(q.a * .5, -12, 14); O[I.hp] += clamp(q.a * .25, -6, 7); O[I.np] -= q.run ? 30 : 2; O[I.hz] += clamp(q.a * .002, -.05, .05); }
+  else { const b = Math.sin(idle * 1.35), k = smooth(clamp((q.w - 2.6) / .9, 0, 1)); for (let i = 0; i < N; i++) O[i] = (X.on ? EASE : CALM)[i]; to(O, BEHIND, k); O[I.cp] += b * .9; O[I.ay] += b * .005; O[I.by] += b * .005; O[I.hy] -= .004 * b; O[I.hx] += Math.sin(idle * .5) * .013; O[I.hr] += Math.sin(idle * .5) * 1.1; if (k > 0) O[I.nw] += Math.sin(idle * .31) * 16 * k; key = k > .02 ? 'x9behind' : X.on ? 'x9ease' : 'x9calm'; fade = .36; }
+  if (q.b < .16 && q.run) to(O, LAUNCH, Math.sin(Math.PI * clamp(q.b / .16, 0, 1)) * .9); // down onto the back foot, and then he is gone
+  const slow = !q.run && spd > 2.5 && v > 2.5, sk = slow ? clamp((spd - 2.4) / 3.5, 0, 1) : 0, side = slow && q.was > .6; q.s = damp(q.s || 0, side ? 0 : sk, sk ? 20 : 5.5, dt); q.y = damp(q.y || 0, side ? 1 : 0, side ? 26 : 8, dt); if (q.s > .02) { to(O, SKID, smooth(q.s)); key = 'x9skid'; fade = .1; duty = 1; }
+  if (q.y > .02) { for (let i = 0; i < N; i++) O[i] += (SWAY[i] - O[i]) * q.y * .8; if (vr < 0) { O[I.cr] *= 1 - 2 * q.y; O[I.hr] *= 1 - 2 * q.y; } key = 'x9sway'; fade = .08; }
+  if (q.l < .5) to(O, LAND, q.lk * (q.l < .06 ? q.l / .06 : 1 - smooth((q.l - .06) / .44)) * (spd > 6 ? .45 : 1)); if (cr > .05) to(O, CROUCH, cr * .8); look(O); return [O, key, fade, duty];
+}

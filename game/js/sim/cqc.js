@@ -1,7 +1,7 @@
 // Close combat for whoever plays that way: strikes that chain, grabs, holds, throws and wall slams.
 // Two people are always in it together: each one's `cq` says what they are doing, since when, and with whom. The host decides, guests ask and are shown.
-import { clamp, damp, dist2, wrap } from './util.js'; import { STEP, BULLET } from './world.js'; import { EYE, HEIGHT, RADIUS } from './soldier.js'; import { fly, hop } from './leap.js'; import { ARM, arm, arming, yanked, brainy } from './heroes.js'; import { covers, catches, frisked, knock, near, surrender } from './cover.js'; import { MOVES9, wants, doing, drift, buttons, think, counter } from './xeno.js';
-export const KINDS = ['hit', 'reach', 'hold', 'throw', 'take', 'finish', 'stun', 'held', 'thrown', 'floor', 'rise', 'slash', 'leap', 'lunge', 'cast', 'feed', 'spin', 'flip', 'roll', 'hop', 'log', 'arm', 'yank', 'hands', 'frisk', 'xpalm', 'xstep', 'xcatch', 'xgun', 'xspecs'], ASKS = ['arm', 'roll', 'flip', 'tap', 'slash', 'grab', 'choke', 'throw', 'take', 'go', 'hop', 'log', 'slit', 'ground', 'talk', 'frisk', 'step', 'specs'];
+import { faces } from './xmove.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { STEP, BULLET } from './world.js'; import { EYE, HEIGHT, RADIUS } from './soldier.js'; import { fly, hop } from './leap.js'; import { ARM, arm, arming, yanked, brainy } from './heroes.js'; import { covers, catches, frisked, knock, near, surrender } from './cover.js'; import { MOVES9, wants, doing, drift, buttons, think, counter } from './xeno.js';
+export const KINDS = ['hit', 'reach', 'hold', 'throw', 'take', 'finish', 'stun', 'held', 'thrown', 'floor', 'rise', 'slash', 'leap', 'lunge', 'cast', 'feed', 'spin', 'flip', 'roll', 'hop', 'log', 'arm', 'yank', 'hands', 'frisk', 'xpalm', 'xstep', 'xcatch', 'xgun', 'xspecs', 'xone'], ASKS = ['arm', 'roll', 'flip', 'tap', 'slash', 'grab', 'choke', 'throw', 'take', 'go', 'hop', 'log', 'slit', 'ground', 'talk', 'frisk', 'step', 'specs', 'draw'];
 // what the hold is doing, added up: squeezing, cutting, down on one knee with them
 export const SQUEEZE = 1, CUT = 2, LOW = 4, TALK = 8;
 export const LEN = { hit: .44, reach: .24, throw: .62, take: .55, finish: .58, rise: .65, slash: .34, spin: .46, flip: .7, roll: .62, hop: .42, log: .55, frisk: 1.3 }, GAP = .46, REACH = 2.15, CHOKE = 1.25, WINDOW = 1.5;
@@ -11,9 +11,9 @@ const VICTIM = new Set(['stun', 'held', 'thrown', 'floor', 'rise', 'yank', 'hand
 export const loose = s => !!s.tp && !s.cq && s.ads < .3 && !s.in.ads && !s.down && !s.wall && !(s.slideT > 0) && !s.throwing && !s.mount && !s.planting && !(s.meleeT > 0) && s.match.time - s.lastShotT > .3;
 // where the body points while it is not running freely. A loose one that is run by this machine has already been turned by its own steps
 export function heading(s, dt) {
-  if (!s.tp) { s.head = undefined; return; } if (s.head === undefined) s.head = s.yaw; const q = s.cq, o = q?.o; let to = s.yaw, k = 17;
+  if (!s.tp) { s.head = undefined; return; } if (s.head === undefined) s.head = s.yaw; if (s.hero === 'xeno' && !s.cq && !s.down) { if (!s.mine) faces(s.match, s, dt); return; } const q = s.cq, o = q?.o; let to = s.yaw, k = 17;
   if (loose(s)) { if (s.mine) return; const v = Math.hypot(s.vx, s.vz); if (v < .6) return; to = Math.atan2(-s.vx, -s.vz); k = 12; }
-  else if (s.wall && !q && s.ads < .3 && !s.in.ads && !s.throwing) { to = Math.atan2(-s.wall.nx, -s.wall.nz); k = 11; } else if (q) { if (VICTIM.has(q.k)) k = 99; else if (q.k === 'slash' || q.k === 'throw' || q.k === 'lunge' || q.k === 'roll' || q.k === 'arm' || MOVES9.has(q.k)) { if (!q.x && !q.z) return; to = q.k === 'xstep' && q.n === 1 && s.match.time - q.st > q.d * .5 ? s.yaw : Math.atan2(-q.x, -q.z); k = q.k === 'xgun' ? 18 : 26; } else if (q.k === 'hold') k = 7; else if (o && o !== s) { to = Math.atan2(s.x - o.x, s.z - o.z); k = 20; } else return; }
+  else if (s.wall && !q && s.ads < .3 && !s.in.ads && !s.throwing) { to = Math.atan2(-s.wall.nx, -s.wall.nz); k = 11; } else if (q) { if (VICTIM.has(q.k)) k = 99; else if (q.k === 'slash' || q.k === 'throw' || q.k === 'lunge' || q.k === 'roll' || q.k === 'arm' || MOVES9.has(q.k)) { if (!q.x && !q.z) return; to = q.k === 'xstep' && q.n === 1 && s.match.time - q.st > q.d * .5 ? s.yaw : Math.atan2(-q.x, -q.z); k = q.k === 'xgun' || q.k === 'xone' ? 16 : 26; } else if (q.k === 'hold') k = 7; else if (o && o !== s) { to = Math.atan2(s.x - o.x, s.z - o.z); k = 20; } else return; }
   s.head = wrap(s.head + wrap(to - s.head) * (1 - Math.exp(-k * dt)));
 }
 export const helpless = s => !!s.cq && VICTIM.has(s.cq.k), busy = s => !!s.cq && s.cq.k !== 'hold', holding = s => s.cq?.k === 'hold' ? s.cq.o : null;
@@ -114,7 +114,7 @@ export function run(m, dt) {
       case 'hands': surrender(m, s, q); break; case 'frisk': if (o.cq?.k === 'hands') o.cq.t1 = now; else { s.cq = null; break; } if (t >= q.d) { s.cq = null; frisked(m, s, o); } break;
       case 'arm': arming(m, s, q, t); break; case 'yank': yanked(m, s, q, t); break;
       case 'flip': if (t >= q.d) { s.cq = null; if (q.next && s.ninja) spin(m, s, 1); } break;
-      case 'xpalm': case 'xstep': case 'xcatch': case 'xgun': case 'xspecs': doing(m, s, q, t); break;
+      case 'xpalm': case 'xstep': case 'xcatch': case 'xgun': case 'xspecs': case 'xone': doing(m, s, q, t); break;
       default: if (t >= q.d) s.cq = null;
     }
   }

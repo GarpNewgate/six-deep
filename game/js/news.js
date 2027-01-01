@@ -1,6 +1,14 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.16.0';
+export const VERSION = '1.17.0';
 export const NOTES = [
+  { v: '1.17.0', title: 'A Walk and a Pistol', date: 'January 2027', items: [
+    ['His own way to move', 'The one from the second code no longer moves like anybody else. He strolls, hands down, in no hurry. Sprint is a run so fast and so low that only his shadow keeps up. When he stops, he slides to it. His body goes where he goes, not where you look, so you can walk one way and look another.'],
+    ['His own camera', 'It follows him on a long, calm line, drops low behind the run, and comes in close when he fights or aims.'],
+    ['His pistol', 'The weapon swap button draws a long pistol with one round in it. Shoot, and he loads the next one by hand while he walks. Step behind somebody with it out and it ends up at their head.'],
+    ['A real coat', 'His coat is cloth now. It hangs from his shoulders with the sleeves empty, swings on past him when he stops, and lies down again. The suit, the face and the hair are new as well.'],
+    ['Heavier hands', 'The spin kick is gone. His blows have weight: two short ones, then both palms, and somebody flies. He leans out of the way of bullets with his whole body.'],
+    ['Fixed', 'In heroes matches, the notes about the villain (that he is here for you, that he is down, that he is back) never showed up.']
+  ] },
   { v: '1.16.0', title: 'Somebody Else', date: 'January 2027', items: [
     ['One more code', 'The Survival screen knows a second code now. It is the old one with every step turned around. Whoever finds it gets somebody who is on no list, for good, in every mode that has heroes.'],
     ['Heroes online', 'On a friend\'s match, heroes were missing half of what they can do: Bobcat did not pick his two targets, Hush did not fade away, and in Survival their perks were gone. It is all there now.'],

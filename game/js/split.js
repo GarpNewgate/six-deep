@@ -46,7 +46,7 @@ export function pictures(A, B, dt) {
   for (const i of [0, 1]) {
     const v = V[i], o = V[1 - i], r = R[i], undo = []; o.vm.put(false); put(v);
     if (i) { // the bodies were posed for the first player: give them back theirs, and take away our own
-      const O = hidden(A), H = hidden(B), of = b => [b.m, b.gm, b.g2?.[0], ...(b.hp || []).map(L => L[0]), b.bk?.[0]].filter(Boolean), set = (m, on) => { undo.push([m, m.visible]); m.visible = on; }; if (O && O !== H) { const b = A.body(O); if (b.visible) { set(b.m, true); set(b.gm, !!b.gun); if (b.g2) set(b.g2[0], !!b.g2.on); } } if (H) for (const m of of(A.body(H))) set(m, false);
+      const O = hidden(A), H = hidden(B), of = b => [b.m, b.gm, b.g2?.[0], b.coat?.m, ...(b.hp || []).map(L => L[0]), b.bk?.[0]].filter(Boolean), set = (m, on) => { undo.push([m, m.visible]); m.visible = on; }; if (O && O !== H) { const b = A.body(O); if (b.visible) { set(b.m, true); set(b.gm, !!b.gun); if (b.g2) set(b.g2[0], !!b.g2.on); } } if (H) for (const m of of(A.body(H))) set(m, false);
       if (vs) for (const b of A.bodies) if (b.visible) b.m.geometry = buildBody(b.look, b.team ^ 1, !!b.low);
     }
     P.view = [r[0] * app.w, (1 - r[1] - r[3]) * app.h, r[2] * app.w, r[3] * app.h].map(Math.round); v.render(i ? 0 : dt); for (const [m, on] of undo) m.visible = on; if (vs && i) for (const b of A.bodies) if (b.visible) b.m.geometry = buildBody(b.look, b.team, !!b.low); o.vm.put(true);
