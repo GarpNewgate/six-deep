@@ -12,7 +12,7 @@ export const BLOW = {
   tree: { at: 1.5, len: 3.23, ahead: 4.6, r: 2.9, d: 170 }, sweep: { at: 1.5, len: 3.23, far: 7, arc: 1.25, d: 95 }, stomp: { at: 1.5, len: 3.23, ahead: 1, r: 4.4, d: 110 }, kneel: { len: 2.6 }, rise: { len: 1.7 },
 };
 const SCALE = { 64: 1, 32: .7, 16: .45 };
-export const size9 = (m, K) => Math.round(K.hp * (SCALE[m.o.size] || .5));
+export const size9 = (m, K) => Math.round((K.war || K.hp) * (SCALE[m.o.size] || .5));
 export class Invidia extends Beast {
   constructor(m, n, p) { super(m, 'inv' + n, p); this.n = n; this.maxHp = this.hp = size9(m, this.K); this.by = new Map(); this.heat = new Map(); this.burst = 0; this.st = n > 1 ? 'rise' : ''; this.A = m.map.arena; this.cool = 1; this.think = 0; }
   get eye() { return this.K.h * .93; }
@@ -40,5 +40,5 @@ export class Invidia extends Beast {
 }
 // who gets what when he goes down
 export function reward(m, b) {
-  const Q = new Map(), all = [...b.by.values()].reduce((a, v) => a + v, 0) || 1; for (const [s, v] of b.by) { const k = s.team * 1000 + s.sq; Q.set(k, (Q.get(k) || 0) + v); m.award(s, Math.round(clamp(v / all * b.K.pay * 6, 25, b.K.pay)), 'Invidia'); } let w = null; for (const [k, v] of Q) if (!w || v > w[1]) w = [k, v]; if (!w) return -1; const t = w[0] >= 1000 ? 1 : 0, n = b.K.tix; m.score[t] += n; return { t, n, sq: w[0] % 1000 };
+  const Q = new Map(), all = [...b.by.values()].reduce((a, v) => a + v, 0) || 1; for (const [s, v] of b.by) { const k = s.team * 1000 + s.sq; Q.set(k, (Q.get(k) || 0) + v); m.award(s, Math.round(clamp(v / all * b.K.pay * 6, 25, b.K.pay)), b.K.name); } let w = null; for (const [k, v] of Q) if (!w || v > w[1]) w = [k, v]; if (!w) return -1; const t = w[0] >= 1000 ? 1 : 0, n = b.K.tix; m.score[t] += n; return { t, n, sq: w[0] % 1000 };
 }

@@ -3,7 +3,7 @@ import { audio } from './audio.js'; import { WEAPONS } from './sim/data.js'; imp
 const ME = '#7cc0ff', FOE = '#ff6f52', GOLD = '#ffd98a', INK = '#f2efe6', DIM = 'rgba(242,239,230,.62)', OK = '#9fe08a', RED = '#d8432c', txt = '"Barlow Condensed",sans-serif', pts = n => Math.round(n).toLocaleString('en-US');
 const rnd = (l, h) => l + Math.random() * (h - l), pick = L => L[Math.random() * L.length | 0];
 // it borrows voices, and it does not know what they mean
-const CRY = [['child', 'I want to go home!'], ['clerk', "Please! Please, I can't get the door!"], ['cook', 'Can anybody hear me?'], ['guard', "Help! Somebody! I'm over here!"], ['low_man', "Hello? Is anyone there? I'm hurt!"], ['older_man', "Help me! Please, it's dark!"], ['pilot', "Help! I'm down here! Please!"], ['woman', "Help! Somebody! I'm over here!"]];
+export const CRY = [['child', 'I want to go home!'], ['clerk', "Please! Please, I can't get the door!"], ['cook', 'Can anybody hear me?'], ['guard', "Help! Somebody! I'm over here!"], ['low_man', "Hello? Is anyone there? I'm hurt!"], ['older_man', "Help me! Please, it's dark!"], ['pilot', "Help! I'm down here! Please!"], ['woman', "Help! Somebody! I'm over here!"]];
 export const DEADEVENTS = new Set(['round9', 'door', 'plank', 'gate', 'keys', 'golg', 'up9', 'perk9', 'bought9', 'locker', 'forge', 'nope', 'power', 'step9', 'talk9', 'ride']);
 const near = (S, o) => Math.hypot(o.x - S.cam.position.x, o.y - S.cam.position.y, o.z - S.cam.position.z);
 

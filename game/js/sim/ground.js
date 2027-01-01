@@ -1,5 +1,5 @@
 // Ground War: two armies, five flags, squads of four and four classes. What you carry is up to you, the class only decides your two gadgets and what you do for the others.
-import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js'; import { Horde } from './outbreak.js';
+import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js'; import { doorset } from './stalkers.js'; import { Horde } from './outbreak.js';
 export const KITS = {
   assault: { name: 'Assault', gads: ['rocket', 'vest'], desc: 'Breaks positions open.', perk: 'Carries twice the lethal equipment.' },
   medic: { name: 'Medic', gads: ['medbag', 'cloud'], desc: 'Keeps everyone else in the fight.', perk: 'Revives anyone in a second, at full health.' },
@@ -113,7 +113,7 @@ const army = {
 };
 export const conquest = {
   ...army, id: 'conquest', name: 'Conquest', short: 'CONQ', limit: 900, time: 1500, brief: 'Five flags. Every flag you hold and every kill pays. First army to the limit wins.',
-  init(m) { this.prep(m); m.tick = 5; if (!m.o.limit) m.limit = { 64: 900, 32: 600, 16: 400 }[m.o.size || 64] || 600; },
+  init(m) { doorset(m, false); this.prep(m); m.tick = 5; if (!m.o.limit) m.limit = { 64: 900, 32: 600, 16: 400 }[m.o.size || 64] || 600; },
   step(m, dt) {
     this.common(m, dt); for (const f of m.flags) {
       f.n[0] = f.n[1] = 0; for (const s of m.soldiers) if (s.alive && at(s, f)) f.n[s.team]++; const a = f.n[0] - f.n[1], t = a > 0 ? 0 : a < 0 ? 1 : -1; f.contested = f.n[0] > 0 && f.n[1] > 0; if (t < 0) { if (!f.contested) { f.prog = Math.max(0, f.prog - dt * .05); if (!f.prog) f.by = -1; } continue; }
@@ -130,6 +130,6 @@ export const conquest = {
 // the same war in a city that is no longer empty. The dead take no flags and pay no tickets, but whoever they get costs their army one
 export const DEAD = ['possum']; // the maps it can be played on
 export const outbreak = {
-  ...conquest, id: 'outbreak', name: 'Outbreak', short: 'OUTBREAK', brief: 'Conquest among the dead. They come for both armies, and something bigger waits in the square.',
-  init(m) { conquest.init.call(this, m); m.horde = m.o.guest ? { step() {}, hear() {} } : new Horde(m); }, step(m, dt) { conquest.step.call(this, m, dt); m.horde?.step(dt); },
+  ...conquest, id: 'outbreak', name: 'Outbreak', short: 'OUTBREAK', brief: 'Conquest among the dead. Something waits in the square. Listen for keys, and do not trust every voice.',
+  init(m) { conquest.init.call(this, m); doorset(m); m.horde = m.o.guest ? { step() {}, hear() {} } : new Horde(m); }, step(m, dt) { conquest.step.call(this, m, dt); m.horde?.step(dt); },
 };

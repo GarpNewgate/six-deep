@@ -1,5 +1,5 @@
 // What the Zombies mode puts into the building: doors, boards, machines, guns on the wall, the evidence locker, the things to pick up, the people, and the two who are not people any more.
-import { T, mat, depthMat } from './gfx.js'; import { Mesh } from './geo.js'; import { glyph } from './props.js'; import { Body, gunGeo, V } from './soldiers.js'; import { Form, foeFile } from './invidia.js'; import { now9 } from '../sim/deadstory.js'; import { FOLK, PERK, UPS, PLANKS } from '../sim/deaddata.js'; import { clamp, damp, wrap, smooth } from '../sim/util.js';
+import { T, U, mat, depthMat } from './gfx.js'; import { Mesh } from './geo.js'; import { glyph } from './props.js'; import { Body, gunGeo, V } from './soldiers.js'; import { Form, foeFile } from './invidia.js'; import { now9 } from '../sim/deadstory.js'; import { FOLK, PERK, UPS, PLANKS } from '../sim/deaddata.js'; import { clamp, damp, wrap, smooth } from '../sim/util.js';
 const OAK = '#8d6a45', IRON = '#4a5054', STEEL = '#76807f', DARK = '#2a2e30';
 const word = (m, text, y, z, h, c, glow) => [...text].forEach((ch, i) => { const a = h * .8, x = (i + .5) * a - text.length * a / 2; m.at(0, 0, z, () => glyph(m, ch, x, y, a * .76, h, c, glow, [-1])); });
 // ---- doors, w wide and h high, standing on their own middle
@@ -36,7 +36,7 @@ export class DeadView {
   }
   set(e, f) { f(e.m); f(e.s); }
   step(m, dt, cam) {
-    const Z = m.dead, M = m.map, c = cam.position; if (!Z) return; this.t += dt; const near = (o, r) => Math.hypot(o.x - c.x, o.z - c.z) < r && Math.abs(o.y - c.y) < 8;
+    const Z = m.dead, M = m.map, c = cam.position; if (!Z) return this.war(m, dt, c); this.t += dt; const near = (o, r) => Math.hypot(o.x - c.x, o.z - c.z) < r && Math.abs(o.y - c.y) < 8;
     // doors: boards fly off, everything else slides into the wall
     for (const d of Z.doors) { const shut = !d.open || d.shut > 0, k = d.shut > 0 && d.kind === 'planks' ? 'leaf' : d.kind, id = 'd' + d.id; let q = this.P[id]; if (!q) q = this.P[id] = { o: shut ? 0 : 1, k }; if (shut) q.k = k; const was = q.o; q.o = clamp(q.o + (shut ? -dt * 3 : dt * (k === 'steel' ? .9 : 1.8)), 0, 1); if (q.k === 'planks' && !shut && was < .02) this.burst(d); const on = q.o < 1 && !(q.k === 'planks' && !shut) && near(d, 45), a = d.axis === 'x' ? 0 : Math.PI / 2, s = smooth(q.o) * d.w * .97; const e = this.put(id, q.k + d.w + 'x' + d.h, g => DOOR[q.k](g, d.w, d.h), d.x + Math.cos(a) * s, d.y, d.z - Math.sin(a) * s, a, on); if (e && q.k === 'slide' && on) this.set(e, o => o.scale.x = 1); }
     // boards on the windows
@@ -70,7 +70,19 @@ export class DeadView {
       else if (d.bk === 'golg1' || d.bk === 'golg2') { const o = d.n > 1, n = o ? 3 : 2, v = d.speed; d.ph9 = (d.ph9 || 0) + v / (o ? 2.4 : 2) * dt * 1.3; this.last = { d, n }; if (d.st === 'kneel') draw('golgotcha', 2, d, 'Kneel', Math.min(.85, d.sT), false, 9); else if (d.st === 'leap' || o && d.st === 'hit') draw('golgotcha', n, d, 'Attack_Leap', d.st === 'leap' ? .5 + d.sT * 1.4 : d.sT, false, 14); else if (d.st === 'hit') draw('golgotcha', n, d, 'Attack_Grab', d.sT, false, 14); else if (d.st === 'rise') draw('golgotcha', n, d, 'Hit', d.sT, false, 9); else if (v > .15) draw('golgotcha', n, d, o ? v > 2.4 ? 'Crawl_Fast' : 'Crawl' : v > 2.2 ? 'Run' : 'Walk', d.ph9, true, 8); else draw('golgotcha', n, d, 'Idle', this.t, true, 6); } }
     if (this.corpse) { const q = this.corpse; q.t += dt; if (q.t < 14) draw('golgotcha', 3, q, 'Death', q.t, false, 9); const F = this.F.golgotcha3; F?.fade(clamp((q.t - 12) / 2, 0, 1)); if (q.t > 14) this.corpse = null; } for (const k in this.F) if (!use.has(k)) { this.F[k].show(false); this.F[k].first = true; }
   }
+  // ---- Possum City: the doors of the police station, and the two who are not people any more
+  war(m, dt, c) {
+    this.t += dt; if (!m.locks) return; const f = this.fx; for (const d of m.locks) {
+      const id = 'd' + d.id, X = d.axis === 'x', bars = d.kind === 'bars'; let q = this.P[id]; if (!q) q = this.P[id] = { o: d.st ? 0 : 1, st: d.st }; const near = Math.hypot(d.x - c.x, d.z - c.z) < 60 && Math.abs(d.y - c.y) < 9; if (d.st === 2 && q.st !== 2) { if (near && !bars) this.burst(d); q.o = bars ? 0 : 1; } q.st = d.st; if (d.st < 2) q.o = clamp(q.o + (d.st ? -dt * 2.4 : dt * 1.2), 0, 1);
+      // an open door lies back against the wall, an open gate slides along the bars. Broken ones lie on the floor
+      const k = smooth(q.o), h = d.w / 2, a = k * 3.05, hi = d.hinge, si = d.side; let u = 0, v = 0, yaw = X ? 0 : Math.PI / 2, y = d.y, tip = 0; if (d.st === 2) { tip = Math.PI / 2; v = si * .3; y += .07; yaw = X ? si > 0 ? 0 : Math.PI : si * Math.PI / 2; } else if (bars) { u = hi * d.w * k; v = si * .1 * k; } else { const c = -Math.cos(a) * hi, n = Math.sin(a) * si; u = (hi + c) * h; v = n * h + si * k * .2; yaw = X ? Math.atan2(-n, c) : Math.atan2(-c, n); }
+      const e = this.put(id, d.kind + d.w + 'x' + d.h, g => DOOR[d.kind](g, d.w, d.h), d.x + (X ? u : v), y, d.z + (X ? v : u), yaw, near); if (e?.on) this.set(e, o => o.rotation.set(tip, yaw, 0));
+    }
+    this.big(m, dt, c); let w = 0; if (c.y < 5.5) for (const d of m.dogs) if (d.war && d.bk !== 'keys') { const q = Math.hypot(d.x - c.x, d.z - c.z); if (q < 26) w = Math.max(w, 1 - q / 26); }
+    // the lamps down there do not like it
+    this.lk ??= U.uLampK.value; const t = this.t * 11, n = Math.sin(t) * Math.sin(t * 1.73 + 2) + Math.sin(t * .31); this.fl = damp(this.fl ?? 1, w > .02 && n > .55 - w * .5 ? .28 : 1, 26, dt); this.lm ??= U.uMinA.value.clone(); if (w || this.fl < .99) { U.uLampK.value = this.lk * this.fl; U.uMinA.value.copy(this.lm).multiplyScalar(.35 + .65 * this.fl); this.dim = true; } else if (this.dim) { U.uLampK.value = this.lk; U.uMinA.value.copy(this.lm); this.dim = false; }
+  }
   die(c) { this.corpse = { x: c.x, y: c.y, z: c.z, yaw: c.yaw, t: 0 }; }
-  clear() { for (const e of this.o.values()) if (e.on) { this.fx.scene.remove(e.m); this.fx.shadow.remove(e.s); } this.o.clear(); for (const k in this.F) this.F[k].show(false); for (const k in this.people) this.people[k].show(false); this.corpse = null; }
+  clear() { if (this.dim) { U.uLampK.value = this.lk; U.uMinA.value.copy(this.lm); this.dim = false; } for (const e of this.o.values()) if (e.on) { this.fx.scene.remove(e.m); this.fx.shadow.remove(e.s); } this.o.clear(); for (const k in this.F) this.F[k].show(false); for (const k in this.people) this.people[k].show(false); this.corpse = null; }
 }
 const CC = new Map(); function col(h, k) { const q = h + k; if (!CC.has(q)) { const n = parseInt(h.slice(1), 16); CC.set(q, [(n >> 16 & 255) / 255 * k, (n >> 8 & 255) / 255 * k, (n & 255) / 255 * k]); } return CC.get(q); }

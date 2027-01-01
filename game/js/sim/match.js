@@ -7,7 +7,7 @@ import { MODES } from './modes.js'; import { rival, arrived } from './rival.js';
 import { streaksOf, DIFFICULTY } from './data.js'; import { Adapt } from './adapt.js'; import { StreakOps, GEAR, drive } from './streaks.js';
 import { surfaceAt } from '../maps/build.js';
 import { Bot, Intel } from './bots.js';
-import { Dog } from './dog.js'; import { BigIntel, around } from './big.js';
+import { Dog } from './dog.js'; import { blast } from './stalkers.js'; import { BigIntel, around } from './big.js';
 
 const STREAKED = new Set(['dog', 'helo', 'strike', 'sentry', 'car', 'missile', 'napalm', 'fire', 'gunner', 'crate', 'nuke']); // kills by a streak do not count towards the next one
 const SHOT = new Set(['frag', 'sticky', 'flash', 'stun', 'smoke', 'nade40', 'stick40', 'rocket']); // what a trophy system shoots down
@@ -239,7 +239,7 @@ export class Match {
   stepSmoke(dt) { for (let i = this.smokes.length - 1; i >= 0; i--) { const s = this.smokes[i]; s.t += dt; s.r = s.t < 1.4 ? 3.9 * Math.sqrt(s.t / 1.4) : s.t > 9 ? 3.9 * Math.max(0, 1 - (s.t - 9) / 2) : 3.9; if (s.t > 11) this.smokes.splice(i, 1); } }
   smokeBlocks(ax, ay, az, bx, by, bz) { for (const s of this.smokes) { if (s.r < 1.5) continue; const dx = bx - ax, dy = by - ay, dz = bz - az, l2 = dx * dx + dy * dy + dz * dz, t = clamp(((s.x - ax) * dx + (s.y + 1.2 - ay) * dy + (s.z - az) * dz) / l2, 0, 1), x = ax + dx * t - s.x, y = ay + dy * t - s.y - 1.2, z = az + dz * t - s.z; if (x * x + y * y + z * z < s.r * s.r * .72) return true; } return false; }
   explode(kind, x, y, z, owner, R, dmg) {
-    R = R || { frag: 6.4, sticky: 5.6, mine: 4.6, strike: 7, redline: 4.5, nade40: 4.8, stick40: 5, rocket: 6, car: 5.4, c4: 6.2, missile: 8.5, napalm: 4.4, gunner: 2.5 }[kind] || 6; dmg = dmg || { frag: 165, sticky: 170, mine: 160, strike: 240, redline: 140, nade40: 150, stick40: 150, rocket: 190, car: 220, c4: 230, missile: 280, napalm: 190, gunner: 62 }[kind] || 150; this.ev('boom', kind, x, y, z); if (this.horde) this.horde.hear({ x, y, z }, 70);
+    R = R || { frag: 6.4, sticky: 5.6, mine: 4.6, strike: 7, redline: 4.5, nade40: 4.8, stick40: 5, rocket: 6, car: 5.4, c4: 6.2, missile: 8.5, napalm: 4.4, gunner: 2.5 }[kind] || 6; dmg = dmg || { frag: 165, sticky: 170, mine: 160, strike: 240, redline: 140, nade40: 150, stick40: 150, rocket: 190, car: 220, c4: 230, missile: 280, napalm: 190, gunner: 62 }[kind] || 150; this.ev('boom', kind, x, y, z); if (this.horde) this.horde.hear({ x, y, z }, 70); if (this.locks && !this.o.guest) blast(this, x, y, z, R);
     for (const s of this.soldiers) {
       if (!s.alive) continue; const cy = s.y + s.eye * .6, d = Math.hypot(s.x - x, cy - y, s.z - z); if (d > R) continue; if (owner && s.team === owner.team && s !== owner) continue; if (kind === 'redline' && s === owner) continue;
       const a = this.world.clear(x, y + .15, z, s.x, cy, s.z, BULLET), b = this.world.clear(x, y + .15, z, s.x, s.eyeY, s.z, BULLET); if (!a && !b) continue; let k = d < 1.6 ? 1 : 1 - (d - 1.6) / (R - 1.6) * .82; if (!a || !b) k *= .6; const l = Math.max(.3, d); this.damage(s, owner, dmg * k * (s === owner ? this.mode.coop && kind === 'mine' ? .25 : .8 : 1), kind, { dx: (s.x - x) / l, dz: (s.z - z) / l, x: s.x, y: cy, z: s.z });

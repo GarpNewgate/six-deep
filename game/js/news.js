@@ -1,6 +1,12 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.14.1';
+export const VERSION = '1.15.0';
 export const NOTES = [
+  { v: '1.15.0', title: 'Keys and Voices', date: 'January 2027', items: [
+    ['Mister Keys', 'Ground War, Outbreak on Possum City: somebody walks the police station now, and he belongs to nobody. He is slow, he always knows who is inside, and you hear his keys before you see him. Follow him into an office or a cell and he locks the doors with both of you in there. Sprint into a locked door to break it open. Put him down and he is back on his feet a minute later.'],
+    ['Golgotcha', 'The tunnels and the subway have somebody in them too. It stays out of sight and calls for help, and it likes people who are alone. If it has killed someone, the next voice you hear may be theirs. When the calling stops, it is coming. Shoot it enough and it opens up. Finish it there and your army gets 12 points, but it does not stay dead.'],
+    ['Everybody meets them', 'Both go for both armies. Bots get locked in and break out, keep their distance, fight back, and some of them fall for the voices. It all works online.'],
+    ['Small things', 'The dead beat on a locked door until it gives. An explosion opens one too. A doorway upstairs in the police station that was too narrow to walk through is fixed, and the city has its background sound by day now.']
+  ] },
   { v: '1.14.1', title: 'At Ease', date: 'December 2026', items: [
     ['Main menu', 'Your squad stands about like people now, each in their own way: gun across the chest, on the shoulder, on the hip or muzzle up. They breathe, shift their weight and look around, and nobody hides behind the menu anymore.']
   ] },
