@@ -1,6 +1,6 @@
 // What the heroes can do that nobody else can. Who they are and what they carry stands in data.js.
 // Bobcat: two revolvers, one for each of two people at once, and bullets that come off a wall at somebody. Hush: gone while she sprints, and onto any roof. Alligator: four things his arm can do.
-import { BULLET } from './world.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { rough, begin, up, guarded, solid, medal, open, helpless, free, act } from './cqc.js'; import { hitSoldier } from './soldier.js'; import { arc } from './leap.js';
+import { BULLET } from './world.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { rough, begin, up, guarded, solid, medal, open, helpless, free, act } from './cqc.js'; import { hitSoldier } from './soldier.js'; import { arc } from './leap.js'; import { still } from './xeno.js';
 export const ARM = [
   { k: 'fist', name: 'Rocket Fist', wait: 7, desc: 'Your hand flies off. It goes where you look until it hits something.' },
   { k: 'shock', name: 'Shock Palm', wait: 6, desc: 'Lightning for everybody right in front of you. They stand there and shake.' },
@@ -16,11 +16,12 @@ const off = (s, o) => { const x = o.x - s.x, y = o.y + o.eye * .72 - s.eyeY, z =
 
 // once per step for everybody who is a hero, on every machine
 export function tick(m, s, dt) {
-  if (!s.hero || !s.alive) { if (s.cloak) s.cloak = 0; return; } const now = m.time;
+  if (!s.hero || !s.alive) { if (s.cloak) s.cloak = 0; if (s.xOn) s.xOn = false; return; } const now = m.time;
   if (s.hero === 'hush') {
     if (s.vE === undefined) s.vE = VEIL; const run = s.sprinting && s.moving > 4 && !s.cq && !s.down && now - (s.lastShotT ?? -9) > .5; if (run && !s.vOn && s.vE > 1) { s.vOn = true; s.phT = now; m.ev('veil', s, 1); } if (s.vOn && (!run && now - (s.vK || 0) > .25 || s.vE <= 0)) { s.vOn = false; m.ev('veil', s, 0); } if (run) s.vK = now;
     s.vE = clamp(s.vE + (s.vOn ? -dt : dt * .7), 0, VEIL); s.cloak = damp(s.cloak || 0, s.vOn ? 1 : 0, 12, dt);
   } else if (s.cloak) s.cloak = 0;
+  if (s.hero === 'xeno') still(m, s, dt);
   if (s.hero === 'bobcat' && !(s.net || m.o.guest && s !== m.human)) { s.mkT = (s.mkT || 0) - dt; if (s.ads < .3 || s.reloadT > 0) s.marks = null; else if (s.mkT <= 0) { s.mkT = .05; marks(m, s); } if (s.human && (s.bkT = (s.bkT || 0) - dt) <= 0) { s.bkT = .1; s.bank = s.marks ? null : bank(m, s, s.aimYaw, s.aimPitch); } }
 }
 // the one under the crosshair, and the next one beside them

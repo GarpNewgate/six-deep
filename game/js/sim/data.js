@@ -76,7 +76,7 @@ export const WEAPONS = {
 };
 // Boogeyman only: a knife for the killer (and the last one standing), empty hands for everyone else.
 const M = { cls: 'Melee', cost: 0, dmg: [0, 0], range: [1, 2], rpm: 60, semi: true, mag: 0, spare: 0, reload: [1, 1], ads: .2, move: 1, adsMove: .9, kick: [0, 0, 0], settle: 8, hip: [2, 2], zoom: 62, pen: 0, ideal: 2, side: true, hidden: true, quiet: true, desc: '' };
-WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.katana = { ...M, name: 'Humming blade', blade: true, sword: true, move: 1, adsMove: .8, ads: .14, zoom: 60, desc: 'Cuts through whatever is in front of you. Hold it up to stop bullets.' }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true }; WEAPONS.shield = { ...M, name: 'Riot shield', blade: true, shield: true, move: .9, desc: 'Stops what comes at you from the front.' };
+WEAPONS.blade = { ...M, name: 'Kitchen knife', blade: true }; WEAPONS.katana = { ...M, name: 'Humming blade', blade: true, sword: true, move: 1, adsMove: .8, ads: .14, zoom: 60, desc: 'Cuts through whatever is in front of you. Hold it up to stop bullets.' }; WEAPONS.hands = { ...M, name: 'Empty hands', hands: true, ads: .11 }; WEAPONS.shield = { ...M, name: 'Riot shield', blade: true, shield: true, move: .9, desc: 'Stops what comes at you from the front.' };
 export const CLASSES = ['Assault', 'SMG', 'LMG', 'Marksman', 'Sniper', 'Shotgun'];
 export const BOTSIDE = () => Object.keys(WEAPONS).filter(k => WEAPONS[k].side && !WEAPONS[k].hidden && !WEAPONS[k].nobot);
 export const PRIMARIES = Object.keys(WEAPONS).filter(k => !WEAPONS[k].side && !WEAPONS[k].hidden);
@@ -264,6 +264,7 @@ export const HEROES = {
   bobcat: { name: 'Bobcat', line: 'Six more than enough. Twelve to be polite.', does: ['A revolver in each hand', 'Aims at two people at once', 'His bullets come off walls at whoever hides'] },
   hush: { name: 'Hush', line: 'You will not hear her. You will not see her either.', does: ['Fades away while she sprints', 'Leaps onto roofs', 'A silent rifle that does not kick'] },
   alligator: { name: 'Alligator', line: 'He lost an arm. The new one is better.', does: ['Rocket Fist: steer it with your eyes', 'Shock Palm and Breaker up close', 'Long Reach pulls people into his grip'] },
+  xeno: { name: 'Xeno', line: 'He does not carry a gun. He uses yours.', does: ['Stands still, and bullets go past him', 'Is behind you before you have turned around', 'Catches every blow, and takes guns out of hands'] },
 };
 const plain9 = { wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' };
 export const HERO = id => ({
@@ -271,6 +272,7 @@ export const HERO = id => ({
   bobcat: () => ({ primary: 'saa', att: ['akimbo'], secondary: null, att2: [], lethal: 'none', tactical: 'flash', perks: ['hands', 'nerve'], ...plain9, hero: 'bobcat' }),
   hush: () => ({ primary: 'vks', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'smoke', perks: ['quickdraw', 'soft', 'endurance'], ...plain9, hero: 'hush' }),
   alligator: () => ({ primary: 'sc2010', att: ['reddot', 'suppressor'], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'none', perks: ['flak', 'hands', 'endurance'], ...plain9, hero: 'alligator' }),
+  xeno: () => ({ primary: 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', perks: ['stalk', 'endurance', 'tacmask'], ...plain9, hero: 'xeno' }),
 })[id]();
 export const heroOf = lo => lo?.primary === 'katana' ? 'blade' : typeof lo?.hero === 'string' && Object.hasOwn(HEROES, lo.hero) ? lo.hero : null;
 export const BLADE = () => ({ primary: 'katana', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });

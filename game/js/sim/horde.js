@@ -1,6 +1,6 @@
 // The dead, and worse. They belong to nobody and go for everybody. They live in the same list as the war dogs, so everything that hits a dog hits them.
 // Nobody ever sees one arrive: they come from round the corner, near people, and are gone again once everyone has moved on.
-import { clamp, dist2, wrap } from './util.js'; import { SIGHT, STEP } from './world.js'; import { arc } from './leap.js';
+import { shrug } from './xeno.js'; import { clamp, dist2, wrap } from './util.js'; import { SIGHT, STEP } from './world.js'; import { arc } from './leap.js';
 // spots: what a round can hit, as [part, ahead, up, radius]. low: the same once the legs are gone. pay: score
 export const KIND = {
   dead: { name: 'Zombie', hp: 105, dmg: 30, every: 1.2, wind: .42, reach: 1.15, see: 24, pay: 20, h: 1.7, r: .28, spots: [['head', .1, 1.56, .17], ['chest', .04, 1.24, .28], ['chest', 0, .94, .24], ['legs', 0, .55, .2], ['legs', 0, .22, .19]], low: [['head', .72, .42, .18], ['chest', .42, .28, .27], ['chest', -.1, .2, .25]] },
@@ -63,7 +63,7 @@ export class Beast {
   }
   // nobody stands inside anybody else, or in a wall because of it
   apart(dt) { const L = this.m.dogs, K = this.K; let x = 0, z = 0; for (const o of L) { if (o === this || !o.bk || Math.abs(o.y - this.y) > 1.4) continue; const dx = this.x - o.x, dz = this.z - o.z, R = K.r + o.K.r + .1, q = dx * dx + dz * dz; if (q >= R * R) continue; const d = Math.sqrt(q) || .01, k = (R - d) / d * (o.K.r > K.r ? 1 : .5); x += dx * k; z += dz * k; } if (!x && !z) return; const k = Math.min(1, dt * 6); this.x += x * k; this.z += z * k; this.m.world.push(this, K.r * .8, K.h, STEP); }
-  claw(T, d, kind = this.bk) { const m = this.m, l = dist2(T.x, T.z, this.x, this.z) || 1; m.ev('bitten', this, T); m.damage(T, null, d, kind, { dx: (T.x - this.x) / l, dz: (T.z - this.z) / l, x: T.x, y: T.y + T.eye * .75, z: T.z }); T.hitFromX = this.x; T.hitFromZ = this.z; T.hitDirT = m.time; if (T.bot) T.bot.alert = T.bot.alert || { x: this.x, y: this.y, z: this.z, t: m.time, w: 1, d: 2, kind: 'step' }; }
+  claw(T, d, kind = this.bk) { const m = this.m; if (T.hero === 'xeno' && shrug(m, T, this)) return; const l = dist2(T.x, T.z, this.x, this.z) || 1; m.ev('bitten', this, T); m.damage(T, null, d, kind, { dx: (T.x - this.x) / l, dz: (T.z - this.z) / l, x: T.x, y: T.y + T.eye * .75, z: T.z }); T.hitFromX = this.x; T.hitFromZ = this.z; T.hitDirT = m.time; if (T.bot) T.bot.alert = T.bot.alert || { x: this.x, y: this.y, z: this.z, t: m.time, w: 1, d: 2, kind: 'step' }; }
   // both arms, at everybody in front
   sweep() { const m = this.m, s = -Math.sin(this.yaw), c = -Math.cos(this.yaw); m.ev('bslam', this, 1); for (const o of m.soldiers) { if (!o.alive || Math.abs(o.y - this.y) > 1.6) continue; const x = o.x - this.x, z = o.z - this.z, d = Math.hypot(x, z) || .1; if (d < this.K.reach + .5 && (x * s + z * c) / d > .15) this.claw(o, this.K.dmg); } }
   // head down, straight on, until something stops it. What stops it hurts

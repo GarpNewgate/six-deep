@@ -23,7 +23,7 @@ export class Soldier {
     this.lo = lo; this.basePerks = new Set(lo.perks); this.resetGuns();
   }
   resetGuns() {
-    const lo = this.lo; this.perks = new Set(this.basePerks); this.hero = this.kind ? null : heroOf(lo); this.ninja = this.hero === 'blade'; this.vE = undefined; this.marks = null; this.armT = null; if (!this.match?.mode?.coop) this.cqc = !!this.hero || this.kind === 'general' || this.match?.o?.fight === 'cqc' && this.match.o.mode !== 'boogey' && !this.match.big;
+    const lo = this.lo; this.perks = new Set(this.basePerks); this.hero = this.kind ? null : heroOf(lo); this.ninja = this.hero === 'blade'; this.vE = this.xS = undefined; this.xOn = false; this.xP = 0; this.marks = null; this.armT = null; if (!this.match?.mode?.coop) this.cqc = !!this.hero || this.kind === 'general' || this.match?.o?.fight === 'cqc' && this.match.o.mode !== 'boogey' && !this.match.big;
     this.guns = lo.arms ? lo.arms.map(a => this.mk(a.id, a.att)) : [this.mk(lo.primary, lo.att)]; if (lo.secondary && !lo.arms) this.guns.push(this.mk(lo.secondary, lo.att2 || []));
     this.cur = 0; this.nLethal = LETHALS[lo.lethal].count * (lo.wild?.includes('danger') ? 2 : 1); this.nTac = TACTICALS[lo.tactical].count * (lo.wild?.includes('tactician') ? 2 : 1);
     if (this.ninja) this.nLethal = 4; this.updateSpeed();
@@ -36,7 +36,7 @@ export class Soldier {
   get face() { return this.head ?? this.yaw; }
   get runs() { return this.cqc && !this.ninja; }
   // two of them come from a later war: they sprint like everybody else
-  get dashes() { return this.hero === 'hush' || this.hero === 'alligator'; }
+  get dashes() { return this.hero === 'xeno' || this.hero === 'hush' || this.hero === 'alligator'; }
   updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); this.maxHp = this.baseHp || (h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
@@ -54,7 +54,7 @@ export class Soldier {
     const i = this.in, p = this.prev, m = this.match, w = m.world, now = m.time;
     const press = k => i[k] && !p[k];
     const locked = m.frozen || !!m.mode.hold?.(m, this);
-    if (this.g.hands) i.melee = i.fire = i.ads = false; else if (this.g.blade && !this.g.sword) { if (i.fire) i.melee = true; i.fire = i.ads = false; }
+    if (this.g.hands && this.hero !== 'xeno') i.melee = i.fire = i.ads = false; else if (this.g.blade && !this.g.sword) { if (i.fire) i.melee = true; i.fire = i.ads = false; }
     if (m.mode.noguns && m.mode.holding(m, this)) { if (i.swap && !p.swap && !locked) m.toss(this); if (i.fire) i.melee = true; i.fire = i.ads = i.swap = i.alt = i.reload = i.lethal = i.tactical = false; this.reloadT = 0; this.raiseT = Math.max(this.raiseT, .3); }
     // --- timers
     this.fireT -= dt; this.raiseT -= dt; this.slideCool -= dt; this.flashT = Math.max(0, this.flashT - dt); this.stunT = Math.max(0, this.stunT - dt); this.sprintOutT -= dt;
@@ -88,7 +88,7 @@ export class Soldier {
     const free = loose(this), canSprint = i.sprint && (!this.runs || this.dashes) && !(this.ninja && this.tp) && (free && this.dashes ? ml > .55 : mz > .55 && Math.abs(mx) < .75) && !busy && this.stunT <= 0 && this.slideT <= 0 && this.grounded | this.sprinting;
     if (canSprint && (this.sprinting || this.sprintLeft > .4)) { if (!this.sprinting && this.stance) { i.want = 0; } if (this.stance === 0) this.sprinting = true; } else if (this.sprinting) { this.sprinting = false; this.sprintOutT = g.sprintOut; }
     if (this.sprinting) { if (!this.perks.has('endurance') && !this.hero && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
-    let sp = this.sprinting ? SPRINT * (this.hero === 'hush' ? this.vOn ? 1.5 : 1.25 : 1) : this.runs ? JOG : this.ninja && this.tp ? 6.7 : RUN; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
+    let sp = this.sprinting ? SPRINT * (this.hero === 'hush' ? this.vOn ? 1.5 : 1.25 : 1) : this.runs ? JOG : this.ninja && this.tp ? 6.7 : RUN; if (this.hero === 'xeno') sp = this.sprinting ? 8.9 : this.xOn ? 2.6 : 5.6; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
     if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2;
     sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0 && !free) sp *= .88; if (this.cq) sp *= this.cq.on & 14 ? 0 : this.perks.has('stalk') ? .72 : .46; if (this.planting) sp = 0;
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), push = Math.min(1, ml); let wx = (-sy * mz + cy * mx) * sp, wz = (-cy * mz - sy * mx) * sp;
@@ -105,7 +105,7 @@ export class Soldier {
       if (this.tryMantle(free ? push > .1 : mz > .1)) { this.save(); this.common(dt); return; }
       { const p9 = push > .3, dx = p9 ? -sy * mz + cy * mx : -Math.sin(this.face), dz = p9 ? -cy * mz - sy * mx : -Math.cos(this.face), l = Math.hypot(dx, dz) || 1; if (free && !(this.jumpLock > now) && this.ads < .3 && (p9 || !this.stance) && lean(this, dx / l, dz / l)) { this.jumpLock = now + .3; this.save(); this.common(dt); return; } }
       if (this.stance === 2) i.want = 1; else if (this.stance === 1 && this.slideT <= 0) i.want = 0;
-      else if (this.grounded && !(this.jumpLock > now) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!(this.hero === 'hush' && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
+      else if (this.grounded && !(this.jumpLock > now) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!((this.hero === 'hush' || this.hero === 'xeno') && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : this.hero === 'xeno' ? 8.3 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
     } else if (i.jump && !this.grounded && (free ? push : mz) > .3 && this.vy < 3 && this.tryMantle(true)) { this.save(); this.common(dt); return; }
     // --- move
     const ox = this.x, oz = this.z, oy = this.y;
