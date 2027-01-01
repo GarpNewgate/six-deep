@@ -266,6 +266,8 @@ export const HEROES = {
   alligator: { name: 'Alligator', line: 'He lost an arm. The new one is better.', does: ['Rocket Fist: steer it with your eyes', 'Shock Palm and Breaker up close', 'Long Reach pulls people into his grip'] },
   xeno: { name: 'Xeno', line: 'He does not carry a gun. He uses yours.', does: ['Stands still, and bullets go past him', 'Is behind you before you have turned around', 'Catches every blow, and takes guns out of hands'] },
 };
+// Xeno has a code of his own, so nobody hears of him before they have it. x: is he out?
+export const heroList = x => Object.keys(HEROES).filter(h => x || h !== 'xeno');
 const plain9 = { wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' };
 export const HERO = id => ({
   blade: () => BLADE(),
@@ -276,7 +278,7 @@ export const HERO = id => ({
 })[id]();
 export const heroOf = lo => lo?.primary === 'katana' ? 'blade' : typeof lo?.hero === 'string' && Object.hasOwn(HEROES, lo.hero) ? lo.hero : null;
 export const BLADE = () => ({ primary: 'katana', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
-export const arm = (m, ok) => !ok && m.hero ? arm({ ...m, hero: null }, ok) : ok && m.hero ? { ...m, loadout: HERO(m.hero) } : heroOf(m.loadout) ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
+export const arm = (m, ok, x) => m.hero && (!ok || m.hero === 'xeno' && !x) ? arm({ ...m, hero: null }, ok, x) : ok && m.hero ? { ...m, loadout: HERO(m.hero) } : heroOf(m.loadout) ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
 export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);

@@ -1,5 +1,5 @@
 // Outside Survival. As long as somebody plays a hero, one bot on the other side is a villain: which one is drawn at the start, and stays. With `cast` on, all four of them come, and three of your bots are the other heroes.
-import { KIND } from './survdata.js'; import { ARMS, blank, lookOf } from './survival.js'; import { BRAIN, VILLAINS } from './villains.js'; import { heroOf, HEROES, HERO } from './data.js'; import { clamp } from './util.js';
+import { KIND } from './survdata.js'; import { ARMS, blank, lookOf } from './survival.js'; import { BRAIN, VILLAINS } from './villains.js'; import { heroOf, heroList, HERO } from './data.js'; import { clamp } from './util.js';
 export const HP = { alucard: 260, general: 208, volt: 212, medium: 250 };
 const hero = s => heroOf(s.nextLo || s.lo), counts = (s, any) => (any || s.human || s.net) && !s.cast && !s.kind && hero(s), free = s => s.bot && !s.human && !s.net && !s.kind && !s.locked && !s.down && !s.cast && !(s.throwing || s.ride) && !hero(s);
 export const drawn = o => VILLAINS.includes(o.villain) ? o.villain : VILLAINS[((o.seed || 1) * 2654435761 >>> 8) % 4];
@@ -16,8 +16,8 @@ function play(m, s, h) { if (h) { s.cast ||= { lo: s.nextLo || s.lo }; s.cast.h 
 // your three against their four. s: whoever comes in right now, or nobody at the start of a round
 function company(m, s) {
   const us = m.human?.team ?? 0, A = m.soldiers.filter(o => o.team === us && !(m.big && o.sq !== (m.human?.sq ?? 0))), taken = A.filter(o => o.human || o.net).map(hero).filter(Boolean), ok = o => o.bot && !o.human && !o.net && !o.locked && !o.down && !o.kind && (o.cast || !hero(o));
-  for (const o of A) if (o.cast && !o.bot) o.cast = null; const mine = A.filter(o => o.cast); for (const o of s ? [s] : mine) if (o.cast && taken.includes(o.cast.h)) { const L = Object.keys(HEROES).filter(h => !taken.includes(h) && !mine.some(q => q.cast?.h === h)); play(m, o, L.length ? m.rng.pick(L) : null); }
-  if ((!s || ok(s) && s.team === us && A.includes(s)) && mine.length < 3) { const L = m.rng.shuffle(Object.keys(HEROES).filter(h => !taken.includes(h) && !mine.some(q => q.cast?.h === h))); for (const o of s ? [s] : A.filter(ok)) if (!o.cast && L.length && A.filter(q => q.cast).length < 3) play(m, o, L.pop()); }
+  for (const o of A) if (o.cast && !o.bot) o.cast = null; const mine = A.filter(o => o.cast); for (const o of s ? [s] : mine) if (o.cast && taken.includes(o.cast.h)) { const L = heroList(m.o.xeno).filter(h => !taken.includes(h) && !mine.some(q => q.cast?.h === h)); play(m, o, L.length ? m.rng.pick(L) : null); }
+  if ((!s || ok(s) && s.team === us && A.includes(s)) && mine.length < 3) { const L = m.rng.shuffle(heroList(m.o.xeno).filter(h => !taken.includes(h) && !mine.some(q => q.cast?.h === h))); for (const o of s ? [s] : A.filter(ok)) if (!o.cast && L.length && A.filter(q => q.cast).length < 3) play(m, o, L.pop()); }
   const here = m.soldiers.filter(o => o.kind), miss = VILLAINS.filter(k => !here.some(o => o.kind === k)); if (miss.length) for (const o of s ? [s] : m.soldiers.filter(o => o.team !== us && free(o)).reverse()) if (o.team !== us && free(o) && miss.length) turn(m, o, miss.pop());
 }
 // before s comes in (or before a round, without s): is one needed, and is it s who should be him?

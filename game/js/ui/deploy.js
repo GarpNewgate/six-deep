@@ -1,7 +1,7 @@
 // Ground War: the menu that starts one, and the screen between two lives. Pick a class, what to carry, and where to come in.
 import { mapCard } from './ui.js'; import { MODES } from '../sim/modes.js'; import { MAP_INFO, BIGMAPS } from '../maps/index.js'; import { WEAPONS, PERKS, DIFFICULTY } from '../sim/data.js'; import { KITS as ROLES, GADS, SIZES, SQUAD, DEAD } from '../sim/ground.js'; import { takeKit } from '../sim/unlocks.js'; import { iconURL } from '../icons.js'; import { esc } from './ui.js'; import { audio } from '../audio.js';
 const CLS = Object.keys(ROLES), cyc = (l, v, d) => l[(l.indexOf(v) + d + l.length) % l.length], opt = (k, n, v) => `<div class="f opt" data-k="${k}" data-adj><div class="n">${n}</div><div class="v"><i data-d="-1">◀</i><span>${v}</span><i data-d="1">▶</i></div></div>`, mmss = t => `${Math.max(0, t) / 60 | 0}:${String(Math.max(0, Math.floor(t)) % 60).padStart(2, '0')}`, big = Object.keys(BIGMAPS);
-const roles = A => CLS.filter(k => !ROLES[k].own || A.blades);
+const roles = A => CLS.filter(k => !ROLES[k].own || A.blades && (k !== 'xeno' || A.xeno));
 const roleCard = k => { const K = ROLES[k]; return `<div class="card role"><h2>${K.name}</h2><div>${K.desc} ${K.perk}</div>${K.gads.map(g => `<div class="gd"><b>${GADS[g].name}</b><span class="dim">${GADS[g].desc}</span></div>`).join('')}</div>`; };
 export const GROUND = {
   ground: {

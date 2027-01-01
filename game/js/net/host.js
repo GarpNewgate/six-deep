@@ -55,7 +55,7 @@ export class HostNet {
       case 'cq': if (ASKS.includes(a) && N(b) && N(c) && s.cqc) act(m, s, a, clamp(b, -1, 1), clamp(c, -1, 1)); break;
       case 'streak': { const i = s.ready.lastIndexOf(a); if (i >= 0) m.useStreak(s, i, b && N(b.x) && N(b.z) ? { x: b.x, z: b.z } : undefined); break; }
       case 'up': case 'kit': case 'dep': case 'gad': wish(m, s, k, a, b, c); break; case 'shop': case 'ready': case 'grab': asked(m, s, k, a); break;
-      case 'class': if (heroOf(a) && !m.o.blades) break; if (a && !m.mode.bonus && !m.mode.coop) { s.nextLo = loadout(a); if (m.frozen && s.alive) { s.setLoadout(s.nextLo); s.nextLo = null; } } break;
+      case 'class': if (heroOf(a) && (!m.o.blades || heroOf(a) === 'xeno' && !m.o.xeno)) break; if (a && !m.mode.bonus && !m.mode.coop) { s.nextLo = loadout(a); if (m.frozen && s.alive) { s.setLoadout(s.nextLo); s.nextLo = null; } } break;
       case 'order': if (a && N(a.x) && N(a.z)) m.order(s, { kind: a.kind === 'push' ? 'push' : 'follow', x: a.x, y: opt(a.y) || 0, z: a.z, until: m.time + 23 }); break;
     }
     for (let i = n0; i < m.events.length; i++) { const v = m.events[i]; if ((OWN.has(v.type) || v.type === 'gad' || v.type === 'hit' && v.c !== 'helo') && v.a === s) v.skip = u.peer; }

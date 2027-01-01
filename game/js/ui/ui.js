@@ -34,10 +34,12 @@ export class UI {
   popup(html, on, keep) { this.fkPop = this.focus; this.pop = { html, on, keep }; this.focus = null; this.draw(); }
   k(b) { const pad = this.input.last === 'pad'; return `<span class="key">${pad ? BTN[b] : { 0: 'Enter', 1: 'Esc', 2: 'R', 3: 'F', 4: 'Q', 5: 'E', 9: 'Esc' }[b]}</span>`; }
   hints() { const s = this.cur, h = s.hint?.(); if (!h || this.pop) return; const o = document.createElement('div'); o.className = 'hint'; o.innerHTML = h.map(([b, t]) => `<span>${this.k(b)}${t}</span>`).join(''); this.el.append(o); }
-  // an old friend, on the class screens. The last two presses must not leave the screen or pick anything, so they stop here
+  // old friends, on the class screens and before Survival. The last two presses must not leave the screen or pick anything, so they stop here
   code(I, n) {
-    const S = ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'], i = this.ci || 0, K = I.kp, t = i === 8 && (n.back || K.has('KeyB')) ? 'b' : i === 9 && (n.ok || K.has('KeyA')) ? 'a' : n.dir && I.navT === .34 ? n.dir : n.ok || n.back || n.x || n.y || n.l || n.r ? '-' : ''; if (!t) return false;
-    this.ci = t === S[i] ? i + 1 : t !== 'up' ? 0 : i === 2 ? 2 : 1; if (this.ci === 10) { this.ci = 0; this.cur.secret(); return true; } return t === 'b' || t === 'a' || i > 3 && this.ci === i + 1 && this.focus === 'pack'; // left and right would change the streaks
+    const K = I.kp, C = this.ci ||= [0, 0]; let eat = false; for (const [j, S, f] of [[0, ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'], 'secret'], [1, ['down', 'down', 'up', 'up', 'right', 'left', 'right', 'left', 'a', 'b'], 'secret2']]) {
+      if (!this.cur[f]) { C[j] = 0; continue; } const i = C[j], w = S[i], t = w === 'b' && (n.back || K.has('KeyB')) ? 'b' : w === 'a' && (n.ok || K.has('KeyA')) ? 'a' : n.dir && I.navT === .34 ? n.dir : n.ok || n.back || n.x || n.y || n.l || n.r ? '-' : ''; if (!t) continue;
+      C[j] = t === w ? i + 1 : t !== S[0] ? 0 : i === 2 ? 2 : 1; if (C[j] === 10) { this.ci = null; this.cur[f](); return true; } if (t === 'b' || t === 'a' || i > 3 && C[j] === i + 1 && this.focus === 'pack') eat = true; // left and right would change the streaks
+    } return eat;
   }
   frame(dt) {
     if (!this.cur) return; const I = this.input, n = I.nav(dt), s = this.cur; if (this.lastDev !== I.last) { this.lastDev = I.last; this.draw(); } if (s.capture) { s.capture(I); return; } if (s.secret && !this.pop && this.code(I, n)) return; if (document.activeElement?.tagName === 'INPUT') { if (I.btn(0) || I.btn(1)) document.activeElement.blur(); return; } if (n.dir) this.move(n.dir); if (n.ok) this.ok(); else if (n.back) { if (this.pop) { if (this.pop.noBack) return; const f = this.pop.on; this.pop = null; f?.('back'); this.draw(); audio.play('uiback', .6); } else if (s.onBack) s.onBack(); else this.back(); } else if (!this.pop) { for (const k of ['x', 'y', 'l', 'r']) if (n[k] && s[k]) { const r = s[k](this.focus); audio.play(r === false ? 'uino' : 'uiok', .5); if (this.cur === s) this.draw(); break; } if (n.menu && s.menu) s.menu(); }
