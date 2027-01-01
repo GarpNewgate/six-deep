@@ -1,5 +1,5 @@
 // Map builder. A map file describes boxes, walls and props once; this turns that into collision for the sim and draw lists for the renderer and light baker.
-import { World, SOLID, BULLET, SIGHT } from '../sim/world.js'; import { fit, FITS } from './fit.js';
+import { World, SOLID, BULLET, SIGHT } from '../sim/world.js'; import { fit, FITS, forget } from './fit.js';
 
 // How each surface texture behaves in the simulation.
 export const SURF = { plaster: 'plaster', brick: 'brick', concrete: 'concrete', asphalt: 'asphalt', sand: 'sand', wood: 'wood', planks: 'wood', metal: 'metal', corrug: 'sheet', tile: 'tile', snow: 'snow', rust: 'sheet', grass: 'grass', dirt: 'dirt', tar: 'concrete', carpet: 'cloth', glass: 'glass', plate: 'metal', panel: 'plaster', rock: 'rock', water: 'water', emit: 'metal', flats: 'plaster', office: 'concrete' };
@@ -106,7 +106,7 @@ export class Builder {
 
   finish() {
     this.bounds(9 + (this.o.base || 0)); const ex = []; // bullets follow the shape you see; the plain boxes keep doing the walking
-    for (const p of this.props) { if (!FITS(p)) continue; const f = fit(p), c = Math.cos(p.yaw), s = Math.sin(p.yaw); let mat = null; for (const q of this.cols) { if (q.vis !== false || !(q.flags & BULLET)) continue; const dx = q.x - p.x, dz = q.z - p.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (lx > f.lo[0] - .15 && lx < f.hi[0] + .15 && lz > f.lo[2] - .15 && lz < f.hi[2] + .15 && q.y0 > p.y + f.lo[1] - .2 && q.y1 < p.y + f.hi[1] + .35) { q.flags &= ~BULLET; mat ||= q.mat; } }
+    forget(); for (const p of this.props) { if (!FITS(p)) continue; const f = fit(p), c = Math.cos(p.yaw), s = Math.sin(p.yaw); let mat = null; for (const q of this.cols) { if (q.vis !== false || !(q.flags & BULLET)) continue; const dx = q.x - p.x, dz = q.z - p.z, lx = dx * c - dz * s, lz = dx * s + dz * c; if (lx > f.lo[0] - .15 && lx < f.hi[0] + .15 && lz > f.lo[2] - .15 && lz < f.hi[2] + .15 && q.y0 > p.y + f.lo[1] - .2 && q.y1 < p.y + f.hi[1] + .35) { q.flags &= ~BULLET; mat ||= q.mat; } }
       const own = p.own; for (const b of f.b) ex.push({ x: p.x + b[0] * c + b[2] * s, z: p.z - b[0] * s + b[2] * c, hx: b[3], hz: b[5], y0: p.y + b[1] - b[4], y1: p.y + b[1] + b[4], yaw: p.yaw, mat: mat || 'metal', flags: BULLET, own }); }
     this.cols.push(...ex); const w = new World(this.o.size); w.groundMat = SURF[this.o.ground] || 'dirt'; w.big = !!this.o.big; for (const c of this.cols) w.add(c); w.build();
     // what surface is underfoot, for footsteps

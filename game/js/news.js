@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.18.0';
+export const VERSION = '1.18.1';
 export const NOTES = [
+  { v: '1.18.1', title: 'Back to Possum City', date: 'January 2027', items: [
+    ['Possum City loads again', 'On a handheld or a phone the loading bar went to half and you were back at the main menu. The game was working out every walking route in the city on your device, although it comes with them, and ran out of memory. It needs a quarter of that now and loads much faster.'],
+    ['Floodline and Night Shift', 'The same slip, only smaller. Both load faster too.'],
+  ] },
   { v: '1.18.0', title: 'Gone, Then There', date: 'January 2027', items: [
     ['Every blow is a flash', 'The one from the second code no longer walks up to people. Strike, and he is gone in black smoke and stands next to them, each time on another side. Keep striking and point the stick at the next one: he goes through a whole group like that.'],
     ['Blows that land', 'When he hits, both stop dead for a blink, the camera is knocked in, the controller kicks, and whoever got it snaps back at once. He winds up lower and goes in deeper, and the third one sends somebody flying.'],

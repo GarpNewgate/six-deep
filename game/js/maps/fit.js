@@ -2,6 +2,8 @@
 import { Mesh } from '../render/geo.js'; import { PROPS } from '../render/props.js';
 const SHELL = new Set(['bus', 'container', 'boxcar', 'rack', 'swing', 'mannequin', 'sign', 'bed', 'booth']), SOLIDS = new Set(['car', 'loco', 'tank', 'silo', 'rock', 'machine', 'dumpster', 'sandbags', 'jersey', 'fountain', 'couch']), RES = { bus: .12, boxcar: .12, container: .12, silo: .22, rock: .17, loco: .16, sandbags: .13, tires: .13, tank: .15, swing: .1, rack: .12, sign: .12 };
 export const FITS = p => (SHELL.has(p.type) || SOLIDS.has(p.type)) && !(p.type === 'container' && !p.open) && !(p.type === 'silo' && !p.kind); const cache = new Map();
+// every map starts with nothing remembered, or it would come out a little different after another one and the routes that were worked out for it would not fit
+export const forget = () => cache.clear();
 export function fit(p) { // [x, y, z, half x, half y, half z] around the prop's own origin
   const key = JSON.stringify([p.type, p.kind, p.w, p.d, p.h, p.r, p.len, p.open, p.shut, p.n, p.goods, p.books, ['rock', 'shelf', 'rack', 'sandbags'].includes(p.type) ? p.seed : 0]); if (cache.has(key)) return cache.get(key);
   const m = new Mesh(), P = m.p, I = m.i; PROPS[p.type](m, p); let lo = [9e9, 9e9, 9e9], hi = [-9e9, -9e9, -9e9]; for (let i = 0; i < P.length; i++) { const k = i % 3; if (P[i] < lo[k]) lo[k] = P[i]; if (P[i] > hi[k]) hi[k] = P[i]; } const R = RES[p.type] || .11, n = lo.map((v, k) => Math.max(1, Math.ceil((hi[k] - v) / R + 1e-6))), c = n.map((v, k) => (hi[k] - lo[k]) / v || 1), N = n[0] * n[1] * n[2], on = new Uint8Array(N), id = (x, y, z) => (y * n[2] + z) * n[0] + x, S = new Float32Array(N * 6), cl = (v, k) => v < 0 ? 0 : v >= n[k] ? n[k] - 1 : v;
