@@ -5,7 +5,7 @@ a = sys.argv[:]; name = a[4]; sys.argv = a[:4] + ['-']; here = os.path.dirname(o
 # a cheap headset pushed far past what it can take: for shouting
 def hot(x):
     x = x / max(1e-6, np.sqrt(np.mean(x ** 2))) * .2; x = np.tanh(bp(260, 4300, x) * 7) * .5; n = len(x); return x * (.86 + .14 * np.sin(2 * np.pi * 23 * np.arange(n) / SR)) + bp(300, 5000, rng.normal(size=n)) * .01
-LOUD = ('trash', 'rage', 'rage_knife', 'rage_hands', 'rage_boom', 'defend', 'answer')
+LOUD = ('flame', 'rage_shotgun', 'rage_camp', 'rage_scope', 'trash', 'rage', 'rage_knife', 'rage_hands', 'rage_boom', 'defend', 'answer')
 NAMES = re.search(r"CALLSIGNS = '([^']*)'", open(here + '/../../game/js/sim/data.js').read()).group(1).split(',')
 b = blocks[name]; f = f'{OUT}/{name}'; blob = open(f + '.bin.mp3', 'rb').read(); idx = json.load(open(f + '.json'))
 if name not in ('announcer', 'boogey', 'grunt', 'grunt2'): b['l'].update({'n:' + n: [n + '!'] for n in NAMES + [q.strip() for q in open(here + '/names.txt') if q.strip()]})

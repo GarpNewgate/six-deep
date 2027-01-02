@@ -233,6 +233,7 @@ export const DIFFICULTY = {
   regular: { name: 'Regular', skill: .36, desc: 'An average public lobby.' },
   hardened: { name: 'Hardened', skill: .6, desc: 'Good players who know the maps.' },
   veteran: { name: 'Veteran', skill: .86, desc: 'Sharp, coordinated and fast. Still human.' },
+  pro: { name: 'Pro', skill: .97, top: true, desc: 'People who do this for a living, with the best of everything. Human, but only just.' },
 };
 
 // Looks

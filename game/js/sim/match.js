@@ -1,5 +1,5 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
-import { drop9 } from './supply.js'; import { Tram } from './tram.js';
+import { witTick } from './wits.js'; import { seat9, seats, duel } from './seats.js'; import { track, habit } from './habits.js'; import { drop9 } from './supply.js'; import { Tram } from './tram.js';
 import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
@@ -28,8 +28,8 @@ export class Match {
     this.sp = [...this.map.spawns[0], ...this.map.spawns[1], ...this.map.neutral].map(s => ({ ...s, tac: this.nav.tacAt(s.x, s.y, s.z), used: -99, bad: -99 }));
     { const I = this.big ? BigIntel : Intel; this.intel = [new I(this, 0), new I(this, 1)]; } this.adapt = [new Adapt(this, 0), new Adapt(this, 1)];
     const roll = [0, 1].map(t => { const l = this.rng.shuffle([.1, .27, .44, .6, .76, .92]), e = (o.edge?.[t] || 0) + this.rng.gauss() * .035; return l.map(v => v + this.rng.range(-.07, .07) + e); }); // mixed: both sides draw from the same spread
-    for (const s of this.soldiers) if (!s.human && !o.guest && !this.mode.benched?.({ seats: 4 }, s)) { const k = o.skill?.[s.team] ?? 'mixed'; s.bot = new Bot(this, s, clamp(k === 'mixed' ? roll[s.team].pop() ?? (this.big ? this.rng.range(.08, .94) : .5) : k + this.rng.gauss() * .06, .02, 1)); }
-    this.mode.init(this); muster(this); this.resetRound(true);
+    for (const s of this.soldiers) if (!s.human && !o.guest && !this.mode.benched?.({ seats: 4 }, s)) { const k = o.skill?.[s.team] ?? 'mixed'; s.bot = new Bot(this, s, clamp(o.pub && o.pub !== 'flat' && s.def.sk !== undefined ? s.def.sk : k === 'mixed' ? roll[s.team].pop() ?? (this.big ? this.rng.range(.08, .94) : .5) : k + this.rng.gauss() * .06, .02, 1)); }
+    this.mode.init(this); muster(this); if (o.pub) seat9(this); this.resetRound(true);
   }
   ev(type, a, b, c, d) { this.events.push({ type, a, b, c, d, t: this.time }); }
   say(team, key) { this.ev('say', team, key); }
@@ -45,7 +45,7 @@ export class Match {
     { const a = this.mode.rounds && this.mode.id !== 'boogey' && this.attack ? 1 : 0; this.home = [a, 1 - a]; this.push = [0, 0]; this.flipT = -99; this.looseT = [-99, -99]; }
     this.preT = this.time + this.preLen; this.items.length = 0; this.smokes.length = 0; this.dogs.length = 0; this.strikes.length = 0; this.helos.length = 0; this.things.length = 0; for (const s of this.soldiers) s.ride = s.ctl = null; const used = [0, 0];
     const flip = this.mode.rounds ? this.attack : 0; if (this.mode.setup) this.mode.setup(this); // in round modes the attackers always come from the west
-    clear(this, first); rival(this); for (const s of this.soldiers) { if (s.extra || this.mode.benched?.(this, s)) continue; const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = this.mode.comeIn ? this.mode.comeIn(this, s, true) : l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind) arrived(this, s); } carry(this);
+    clear(this, first); rival(this); for (const s of this.soldiers) { if (s.extra || this.mode.benched?.(this, s)) continue; if (s.gone) { s.alive = false; continue; } const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = this.mode.comeIn ? this.mode.comeIn(this, s, true) : l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind) arrived(this, s); } carry(this);
     for (const i of this.intel) i.reset(); if (!first) this.ev('newround');
   }
 
@@ -53,15 +53,15 @@ export class Match {
     if (this.over) { this.time += dt; return; }
     this.time += dt; this.heavy = this.went = 0; this.tram?.step(dt); if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
-    if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding()) this.respawn(s); }
-    recruits(this, dt); if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
+    if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (!s.gone && this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding()) this.respawn(s); }
+    for (const s of this.soldiers) if (s.alive) track(s, this.time); if (this.pub) seats(this, dt); witTick(this, dt); recruits(this, dt); if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
     if (!this.frozen && !this.mode.rounds && !this.mode.coop) { const a = this.score[0], b = this.score[1], ld = a > b ? 0 : b > a ? 1 : -1; if (ld !== this.lead && ld >= 0 && Math.max(a, b) > this.limit * .1) { if (this.lead >= -1) { this.say(ld, 'lead'); this.say(1 - ld, 'behind'); } this.lead = ld; } }
     if (this.score[0] >= this.limit || this.score[1] >= this.limit || (!this.mode.rounds && this.time >= this.endT)) this.finish();
   }
   // a big battle: people far from every player are worked out half as often, in turns
   crowd(dt) {
     const H = this.soldiers.filter(s => s.human || s.net), n = ++this.tickN; for (const s of this.soldiers) {
-      if (!s.alive) { if (s.respawnAt > 0 && this.time >= s.respawnAt && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding() && this.mode.canRespawn(this, s)) this.respawn(s); continue; } if (s.net) { s.net.step(dt); continue; }
+      if (!s.alive) { if (s.respawnAt > 0 && this.time >= s.respawnAt && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding() && !s.gone && this.mode.canRespawn(this, s)) this.respawn(s); continue; } if (s.net) { s.net.step(dt); continue; }
       if ((n + s.id) % 32 === 0) s.far = !!s.bot && !H.some(h => dist2(h.x, h.z, s.x, s.z) < 48); let t = dt; if (s.far) { s.owed = (s.owed || 0) + dt; if ((n + s.id) & 1) continue; t = Math.min(.05, s.owed); s.owed = 0; } if (s.bot) s.bot.step(t); s.step(t);
     }
   }
@@ -163,7 +163,7 @@ export class Match {
     if (v.cq) letGo(this, v); if (v === this.boss && !this.mode.coop) { this.ev('boss', v, 'dead'); this.say(1 - v.team, 'villain_dead'); this.boss = null; }
     v.alive = false; v.hp = 0; v.st.deaths++; v.deathT = this.time; v.respawnAt = v.extra ? 0 : this.time + this.mode.delay + (v.human ? 0 : this.rng.range(.2, 1.4)); v.killer = a; v.killKind = kind; v.killWith = o.g ? o.g.name : kind; v.planting = false; v.st.best = Math.max(v.st.best, v.life); const now = this.time;
     if (v.throwing && v.throwing.kind === 'frag' && v.throwing.cook > .1) this.items.push(this.mkItem(v, 'frag', v.x, v.y + 1, v.z, 0, 1, 0, 3.5 - v.throwing.cook)); v.throwing = null;
-    settled(this, v); this.ev('kill', v, a, kind, { head: o.part === 'head', wall: o.wall, dist: o.dist, gun: o.g?.id, dx: o.dx || 0, dz: o.dz || 0, part: o.part });
+    settled(this, v); const how = a && a !== v && a.team !== v.team ? habit(this, a, kind, o) : null; if (this.pub) duel(this, v, a); this.ev('kill', v, a, kind, { how, head: o.part === 'head', wall: o.wall, dist: o.dist, gun: o.g?.id, dx: o.dx || 0, dz: o.dz || 0, part: o.part });
     if (a && a !== v) {
       a.st.kills++; a.life++; if (o.part === 'head') a.st.heads++; let label = 'Kill', n = 100; this.award(a, n, label); const medal = (t, p) => { this.award(a, p, t); this.ev('medal', a, t); };
       if (this.first && !this.mode.coop) { this.first = false; medal('First blood', 100); } if (o.part === 'head') medal('Headshot', 25); if (o.wall) medal('Through the wall', 50); if (o.dist > 38 && kind === 'gun') medal('Longshot', 50); if (a.lastKiller === v) { medal('Payback', 25); a.lastKiller = null; } if (a.alive && a.hp < 25) medal('Close call', 25); if (v.life >= 5) medal('Shut down', 50);

@@ -40,6 +40,42 @@ defend: Hey now! We don't talk to teammates like that! | Leave them alone! They 
 answer: Fine! Sorry! Didn't know they had a manager! | Nobody asked you, trailer guy!
 even: And that is what we call a character arc! | Remember me? I had a comeback planned!
 thanksdef: Thanks for sticking up for me, friend. That meant a lot.
+lob_hi: Good evening, everybody. Nice to see a full lobby. | Hello again, and good luck to both sides.
+lob_mean: I will say this politely. Most of you should be on mute.
+lob_vote: I would like the other map, if nobody minds. | Could we please play something with an objective?
+lob_won: Well played, everyone. That was a pleasure.
+lob_lost: They were better. I would like to try that again.
+know_friend: Oh, I remember you. Wonderful, you are with us.
+know_prey: That is the one who kept beating me last time. Oh dear.
+know_hunter: I remember you. You were very kind to my score.
+know_grudge: Honestly, I was hoping for somebody else this time.
+know_camp: That one sat in the same corner all match. Please check the corners.
+know_snipe: Careful, that one brought a sniper rifle last time.
+know_rush: That one never stopped running last time. Watch the flanks.
+know_shotgun: That is the shotgun player. Let us keep our distance.
+know_scope: Mind that one. The shot comes the moment the scope is up.
+know_carry: That one carried our whole team last time.
+know_weak: That one had a rough match last time. Let us help out.
+hype: You are doing the work of three people. Thank you. | That is a remarkable score. Please continue.
+flame: With respect, you are in last place, and it #7 shows! | I am not angry, I am #7 disappointed!
+pity: The matchmaking was not kind to you today. | Do not worry. Nobody looks good in this lobby.
+calm: Easy, everyone. It is still a game.
+humbled: I take back what I said about you. Well done.
+cheat: I do not say this lightly, but that person is cheating.
+report: Reported. I encourage all of you to do the same.
+banned: They were just removed from the match. Wonderful.
+quit_mate: Our teammate has left us. How rude.
+quit_foe: One of them went home. I take that as a compliment.
+newguy: Welcome to the match. I apologize for the score.
+woah: Oh my. | I think I will be quiet for a while.
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: Everyone carries that gun now. What a coincidence.
+gun_f: That gun? That is very brave.
+hero_s: Of course they picked that one. Naturally.
+hero_f: I admire your choice. I do not share it.
+rage_shotgun: A shotgun! How #7 tasteful!
+rage_camp: You have not moved since breakfast, you #4!
+rage_scope: You did not even look through that #7 scope!
 
 @nvg am_onyx 1.02 | tactical milsim tryhard, owns the plates for real
 start: Comms check. Sectors are assigned. Do not be a hero. | Listen up. Noise discipline from here on out. | Hydrate. Check your corners. Trust nobody. | This is not a game. Well. It is. But act like it's not.
@@ -82,6 +118,42 @@ defend: Stand down. That's one of mine you're talking to. | Check your tone. The
 answer: Did I hit a nerve, sergeant? | Cute. You brought your own security.
 even: Debt settled. Moving on. | I studied you. It paid off.
 thanksdef: Appreciate the cover. On the radio, I mean.
+lob_hi: Radio check. Good copy on all of you. | Evening. Gear is packed, I am ready.
+lob_mean: I have seen better discipline at a petting zoo.
+lob_vote: I vote for the one with long sightlines. | Negative on that map. Pick the other one.
+lob_won: Solid work, both teams. Clean match.
+lob_lost: We go over what went wrong, and we go again.
+know_friend: I know you. I would go through a door with you any day.
+know_prey: That is the one who dropped me all match. Not tonight.
+know_hunter: I have your number, friend. I had it all last match.
+know_grudge: Not this one again. No discipline at all.
+know_camp: Be advised, that one holds a corner and never leaves it.
+know_snipe: Sniper in the lobby. Stay off the long lanes.
+know_rush: That one runs straight at you. Hold your angles.
+know_shotgun: Shotgun in the lobby. Do not take it indoors.
+know_scope: That one shoots the second the scope comes up. Use cover.
+know_carry: That one is the real deal. Saw it last match.
+know_weak: That one struggled last time. Somebody cover them.
+hype: Outstanding. Whatever you are doing, keep doing it. | You are a one man task force.
+flame: You are a #7 liability to this unit! | Bottom of the board! Drop and give me #7 twenty!
+pity: Rough deployment. That matchup was never fair. | The system put you in over your head. Not your fault.
+calm: Settle down. Save it for the other team.
+humbled: I misjudged you. That was professional.
+cheat: That one knew where I was through two walls. Not legit.
+report: Filing a report. Everybody else, do the same.
+banned: Target removed by the moderators. Outstanding.
+quit_mate: We just lost a man, and nobody shot him.
+quit_foe: One of theirs deserted. Press the attack.
+newguy: Fresh boots on the ground. Stay close to me.
+woah: Negative. Nope. No comment. | I did two tours, and I never heard that.
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: Standard issue for people with no imagination.
+gun_f: You brought a museum piece to a gunfight. Respect.
+hero_s: There it is. The easy button.
+hero_f: Interesting choice. I will write your family a letter.
+rage_shotgun: A shotgun! You call that #7 marksmanship?
+rage_camp: That is not a position, that is a #7 campsite!
+rage_scope: No aim, no breath, just a #7 click!
 
 @boonie am_adam .96 | somebody's dad, playing after the kids are in bed
 start: Alright, I got one hour before the wife wakes up. | Hey fellas. Go easy on me, I got work tomorrow. | Which button's crouch again? Kidding. Mostly. | Okay team, have fun out there. That's the main thing.
@@ -124,6 +196,42 @@ defend: Hey! You be nice. That's somebody's kid. | That's enough out of you. We'
 answer: Aw, did I upset your dad? | Okay, okay, pops. Easy.
 even: Told you I'd get him eventually. | There. Now we're square, son.
 thanksdef: Hey, thanks for speaking up for me. You're a good egg.
+lob_hi: Hey gang. Kids are asleep, I have about an hour. | Evening, all. Everybody had dinner?
+lob_mean: I hear a lot of talk from people with no bedtime.
+lob_vote: Not that one, I get lost in there. | I vote for whatever is shorter. I work tomorrow.
+lob_won: Good game, everybody. I told my wife five more minutes.
+lob_lost: Well, we got whooped. Happens to the best of us.
+know_friend: Hey, I know you! Good kid. Glad you are on my side.
+know_prey: Oh boy, that is the one who ran circles around me.
+know_hunter: Well, look who it is. I had your number all night.
+know_grudge: Oh no, this one again. I need another coffee.
+know_camp: That one pitches a tent and stays there. Bring marshmallows.
+know_snipe: Heads down. That one likes a long rifle.
+know_rush: That one had too much sugar. Never stops running.
+know_shotgun: That is the shotgun kid. Do not open any doors.
+know_scope: That one is quick with a scope. Quicker than my knees.
+know_carry: That one did all the chores for us last time.
+know_weak: Go easy on that one. Last match was rough.
+hype: Look at you go! I am putting this on the fridge. | Kid, you are carrying my old bones today.
+flame: Son, my DOG plays this better, and he is #7 blind! | I am not mad. Who am I kidding, I am #7 furious!
+pity: That was not you, buddy. That lobby was a wood chipper. | Everybody has one of those nights. Mine started in 2009.
+calm: Hey, hey. Indoor voices.
+humbled: I owe you an apology, kid. That was something.
+cheat: Now I am old, but I am not blind. That is cheating.
+report: I found the report button! It was under the big menu.
+banned: Ha! They kicked that one right out. Good.
+quit_mate: Did our guy just get called to dinner?
+quit_foe: One of them took the ball and went home.
+newguy: Hey, new kid. Grab a chair, it is a mess in here.
+woah: I am very glad my kids are asleep. | Somebody needs a nap and a long talk.
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: Everybody has that gun. In my day we had variety.
+gun_f: My father had one of those. He never hit anything either.
+hero_s: Sure, pick the easy one. I would too.
+hero_f: Oh, buddy. Of all the people to pick.
+rage_shotgun: A shotgun! In MY #7 hallway!
+rage_camp: Do you pay RENT in that #7 corner?
+rage_scope: That was not aiming, that was a #7 sneeze!
 
 @cap am_puck 1.12 | loudest bro in the lobby
 start: Let's go, boys! Easy lobby, easy lobby! | Yo, I'm locked in. I had two energy drinks. | If we lose this I'm blaming whoever's bottom. | Stack up, boys, we're farming.
@@ -166,6 +274,42 @@ defend: Yo, back off! Only I get to talk to them like that! | Chill, bro! That's
 answer: Oh, you brought your bodyguard! That's so cute! | Aw, look, they're holding hands!
 even: That's payback, bro! That's PAYBACK! | Who's laughing now! Me! It's me!
 thanksdef: Yo, good looking out, bro. For real.
+lob_hi: YO! What is UP, lobby! | Let us GO! Who is ready?
+lob_mean: This whole lobby smells like second place!
+lob_vote: Bro, NOT that map! Anything but that map! | Vote the small one! Small map, big fights!
+lob_won: GG! What a game! I am SHAKING!
+lob_lost: Run it back! Run it BACK! I was warming up!
+know_friend: YO, my guy is back! We are so winning this!
+know_prey: Oh no. NO. That one farmed me last time!
+know_hunter: Hey! My favorite free kill is here!
+know_grudge: Not this dude again! I want a refund!
+know_camp: That one LIVES in the corner! Bring grenades!
+know_snipe: Sniper alert! Do not stand still, bro!
+know_rush: That one is fast! Like, problem fast!
+know_shotgun: Shotgun dude is back! Stay out of the kitchen!
+know_scope: That one hits quick scopes! It is disgusting!
+know_carry: That one is CRACKED! I want that one on my team!
+know_weak: Help that one out, bro! Last match was pain!
+hype: BRO! You are COOKING! Nobody touch anything! | Look at that SCORE! Who IS this?
+flame: Bro, you are LAST! Is your controller even #7 plugged in? | UNINSTALL! Free up the #7 space!
+pity: Dude, the matchmaking really did a number on you. | They fed you to the WOLVES, bro. Shake it off.
+calm: Chill, chill! We are all friends here!
+humbled: Okay. OKAY. I was wrong about you, bro!
+cheat: HACKER! That dude is HACKING! No WAY!
+report: Report that guy! Everybody! Smash that button!
+banned: HE GOT BANNED! LIVE! BEST DAY OF MY LIFE!
+quit_mate: Did our guy just LEAVE? Bro!
+quit_foe: They rage quit! THEY RAGE QUIT!
+newguy: New guy! Welcome to the party!
+woah: Whoa. WHOA. | Bro. What did I just HEAR?
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: That gun AGAIN? Be original, bro!
+gun_f: Who brings THAT gun? I love it. We are going to lose.
+hero_s: Oh, THAT one? Just press win, why not!
+hero_f: Bro picked THAT one on purpose!
+rage_shotgun: SHOTGUN! Real #7 brave, bro!
+rage_camp: GET OUT OF THE #7 CORNER!
+rage_scope: QUICK SCOPE! Oh, go #4 yourself!
 
 @beanie af_bella 1.04 | very calm, possibly asleep
 start: Hey. We doing this? Cool. | Morning. Or whatever it is. | I just woke up, so. No promises. | Good vibes only. And, like, headshots.
@@ -208,6 +352,42 @@ defend: Hey. Be nice. Or I'll wake up. | That's my friend. Say sorry. | You're b
 answer: Aw. You have a guard dog. That's sweet. | Okay. I'll be mean to you instead.
 even: Told you I'd remember. I wrote it down. | Karma. It's a circle. Like a pizza.
 thanksdef: You stood up for me. I'm gonna cry. Later.
+lob_hi: Oh. People. Hi. | Hey. I was almost asleep.
+lob_mean: You are all very loud for people this bad.
+lob_vote: That map has a nice couch. I vote for that. | The other one. I do not want to walk that far.
+lob_won: That was nice. Good game.
+lob_lost: We lost? I was having a good time.
+know_friend: Oh, it is you. Good. You are restful.
+know_prey: That one shot me a lot last time. Rude.
+know_hunter: Hey. I remember your back.
+know_grudge: Oh. You again. I need a blanket.
+know_camp: That one found a corner and stayed. I get it, honestly.
+know_snipe: That one lies down with a rifle. Watch the windows.
+know_rush: That one runs so much. It makes me tired.
+know_shotgun: That one has the loud gun. Do not stand close.
+know_scope: That one shoots before the scope is even there.
+know_carry: That one did everything last time. I napped.
+know_weak: Be nice to that one. Last time was sad.
+hype: You are really good at this. It is soothing. | Keep going. I will just stand here and watch.
+flame: You are last. I am asleep, and I am #7 above you. | I would yell, but you are not #7 worth waking up for.
+pity: The matchmaking did not like you today. It happens. | That lobby was mean. You were fine.
+calm: Shh. Everybody breathe.
+humbled: Oh. You are actually good. Sorry about before.
+cheat: That one sees through walls. I am pretty sure.
+report: I reported them. It took two buttons.
+banned: Oh, they are gone. How peaceful.
+quit_mate: Somebody left. I did not know we could do that.
+quit_foe: One of them went to bed. Smart.
+newguy: Hi, new person. We are losing, I think.
+woah: Oh. Wow. | I am awake now.
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: Everybody has that one. It sounds so samey.
+gun_f: Aww. You brought the bad one.
+hero_s: That one again. Wake me when it is over.
+hero_f: You picked that one? That is kind of sweet.
+rage_shotgun: A shotgun. Great. My #7 ears.
+rage_camp: You have been lying there longer than me, you #4.
+rage_scope: You clicked once. #4 you, and good night.
 
 @hood am_liam 1.14 | plays for a team that does not exist, blames everyone else
 start: Play your roles. I will know if you don't. | Default. We're running default. Do you know what default means? | Nobody peek until I say. Nobody. | I dropped forty last game with worse teammates.
@@ -250,6 +430,42 @@ defend: Leave them alone. They actually listen to my calls. | Look at your own s
 answer: Oh, the coach is here, everybody! | Did they pay you to say that?
 even: Adjusted. Adapted. Finished. | That's one back. I keep a list.
 thanksdef: Thanks. You didn't have to say that. Good comms, though.
+lob_hi: Sup. I am only here to warm up. | Hey. Scrims got cancelled, so you get me.
+lob_mean: I have a team for this. None of you would make it.
+lob_vote: Vote for the competitive one. The other is a joke. | If that map wins, I am blaming whoever voted for it.
+lob_won: Good game. I played at half speed, by the way.
+lob_lost: My team was the problem. Check the board.
+know_friend: Finally, somebody with a brain on my side.
+know_prey: That one got lucky against me. Like fifteen times.
+know_hunter: Hey, it is my highlight reel. You were in most of it.
+know_grudge: I am not carrying this one again. I am serious.
+know_camp: That one camps. Zero movement. Prefire every corner.
+know_snipe: That one only snipes. Smoke the lanes.
+know_rush: That one runs the same route every time. Just wait there.
+know_shotgun: Shotgun player. No skill, but do not go close.
+know_scope: That one can hit quick scopes. I taught half the scene that.
+know_carry: That one is almost as good as me. Almost.
+know_weak: That one is a free kill. Sorry, it is true.
+hype: Okay, you are good. Do you have a team? | That score is legit. I could do that too, obviously.
+flame: You are last! I have clips of you being #7 useless! | This is why I do not play with #7 randoms!
+pity: The matchmaking hates you. It hates me too, I know that feeling. | You got a bad lobby. Even I would look average.
+calm: Everybody stop talking and play the game.
+humbled: Fine. You are better than I said. Do not clip that.
+cheat: Nobody tracks like that. I know pros. That is a cheater.
+report: Reported. I know somebody who knows somebody.
+banned: Banned, live. I called it first, remember that.
+quit_mate: Our guy left. Honestly, an upgrade.
+quit_foe: I made that one quit. That was me.
+newguy: New guy, just listen to my calls.
+woah: That is a career, over. | I am clipping that. No. No, I am not.
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: That gun is so broken. I used it before everyone.
+gun_f: That gun is trash. Are you throwing?
+hero_s: Wow, the strongest one. So much skill.
+hero_f: That one is bottom tier. We are playing five against six.
+rage_shotgun: A #7 shotgun! Learn to #7 aim!
+rage_camp: MOVE! It is a button! Use the #7 stick!
+rage_scope: That is a #7 lucky flick and you KNOW it!
 
 @headset am_fenrir 1.15 | shot caller, heart rate one ninety
 start: Alright, listen to me and only me! | We go fast, we go loud, we go home! | I want violence! I want it immediately! | Headsets on! Brains optional!
@@ -292,6 +508,42 @@ defend: Hey! HEY! You talk to my team, you talk to ME! | Shut your #7 mouth and 
 answer: Oh, now you're all brave, huh? | Aw, group hug! Now go sit down!
 even: THAT'S FOR THE LAST THREE TIMES! | Got you! Finally! I GOT you!
 thanksdef: You had my back! That's a teammate! THAT'S a teammate!
+lob_hi: Okay, listen up, hello, hi, who is calling shots? | Comms check! Talk to me, everybody!
+lob_mean: If I hear one more person breathe into the mic, I swear!
+lob_vote: Vote together! Together! The second one, go! | No, no, no, not that map, we have no plan for it!
+lob_won: Good game! That call in the middle won it! You are welcome!
+lob_lost: We fix the comms, we win the next one, easy!
+know_friend: I remember you! You listened! I love this one!
+know_prey: That one broke us last time! Two people on that one, always!
+know_hunter: I know all your routes! All of them! Good luck!
+know_grudge: This one never listens! Never! Not once!
+know_camp: That one holds one corner! Grenade first, then go!
+know_snipe: Sniper! Call every lane before you cross it!
+know_rush: That one pushes instantly! Be ready at the start!
+know_shotgun: Shotgun! Fight that one from far away, never up close!
+know_scope: Quick scoper! Never peek the same spot twice!
+know_carry: That one won it for us last time! Follow that one!
+know_weak: Stay with that one! Trade for them! We help!
+hype: YES! Everybody play around this one! | You are everywhere! How are you everywhere?
+flame: You are LAST! I call it, you ignore it, we #7 LOSE! | Check the minimap! It is the #7 circle in the corner!
+pity: That was the matchmaking, not you! Reset! | They stacked that lobby against you! Next one is ours!
+calm: Stop! Clear comms! Clear the comms!
+humbled: Okay, I was wrong, you were right, go, go!
+cheat: He knew! He knew we were there! That is a cheat!
+report: Everybody report! One, two, three, report!
+banned: BANNED! He is out! Play on, play on!
+quit_mate: We are one down! Somebody left! Cover the gap!
+quit_foe: They are one short! Push! Push now!
+newguy: New one! You are on my left! Go!
+woah: Nobody say anything. Nobody. | Clear comms. Please. Forever.
+rant: #12 #7 #14 #9 #5 #13 #8! | #9 #15 #6 #11 #4 #14 #10 #7!
+gun_s: They all run that gun! Same gun! All of them!
+gun_f: What gun is that? Why? No, really, why?
+hero_s: They took the best one! Focus that one!
+hero_f: Okay, we have to play around that pick! Hard!
+rage_shotgun: SHOTGUN! Who lets that #7 thing into a game!
+rage_camp: HE IS IN THE SAME #7 CORNER! AGAIN!
+rage_scope: SNIPER! Half a second! Half a #7 second!
 
 @announcer bm_daniel 1.0 | clean, not on squad radio
 lead: We've taken the lead. | We're ahead.

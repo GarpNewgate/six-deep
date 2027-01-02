@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.6';
+export const VERSION = '1.20.7';
 export const NOTES = [
+  { v: '1.20.7', title: 'The lobby', date: 'January 2027', items: [
+    ['A lobby before the match', 'Find Match takes you to a lobby first. Everybody in it votes on the next map and mode, always as a pair, and talks while the clock runs. The people who stay are still there for the next one. Switch it off under Find Match if you want to go straight in.'],
+    ['Play with strangers', 'Find Match, Your team: take your own squad, or go in alone and get five people who do not know you. They notice how you do. Some are kind about it, some are not, and a few change their mind.'],
+    ['Two hundred regulars', 'The people you meet have names, ratings and habits of their own, and they remember you. Beat somebody often enough and they will bring it up. New ones start playing all the time, others stop.'],
+    ['People leave', 'Somebody who has had enough quits in the middle of a match. Somebody else takes the empty seat sooner or later. And once in a long while, somebody is a little too good: the lobby notices.'],
+    ['Pro', 'A new level above Veteran. High enough on the ladder you meet these people anyway, and they carry only the best there is.'],
+    ['Brains around the bomb', 'A bomb on the ground is watched from two sides, and the other side clears those spots or smokes it before anybody runs for it. Squads gather before they retake a site, show up at the wrong one on purpose, and do not all fall for it.']] },
   { v: '1.20.6', title: 'A longer night', date: 'January 2027', items: [
     ['Nothing skipped by accident', 'The results after a match wait a moment before a button closes them, and a match that breaks tells you so instead of dropping you on the main menu.'],
     ['Zombies: the Dinner Bell', 'It hangs in the yard, right of the front door. Ring it and every round comes at you with the pace of round 20, and the pay comes just as fast. Ring again to stop it. At round 20 they no longer need it.'],

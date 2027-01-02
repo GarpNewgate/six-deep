@@ -37,7 +37,7 @@ const rounds = {
   half(m) { return !m.over && Math.max(...m.score) < m.limit && (this.swap ? m.round === 3 : (m.round + 1) % 2 === 1); },
   onKill(m, v, a) {
     if (this.rescue) m.tags.push({ by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: m.time, prog: 0, body: this.rescue === 'revive' });
-    const b = m.bomb; if (b && b.by === v) { b.state = 'dropped'; b.by = null; b.x = v.x; b.y = m.world.floor(v.x, v.y + .3, v.z); b.z = v.z; m.say(v.team, 'bombdown'); }
+    const b = m.bomb; if (b && b.by === v) { b.state = 'dropped'; b.by = null; b.dropT = m.time; b.lostTo = a; b.team = v.team; b.x = v.x; b.y = m.world.floor(v.x, v.y + .3, v.z); b.z = v.z; m.say(v.team, 'bombdown'); }
     this.lone(m, v);
   },
   lone(m, v) { if (m.rs !== 'live') return; const n = this.alive(m), t = v.team; if (n[t] === 1) { const s = m.soldiers.find(q => q.alive && !q.down && q.team === t); m.say(t, 'lastalive'); m.ev('lastalive', s, n[1 - t]); } },
