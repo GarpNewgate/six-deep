@@ -1,0 +1,143 @@
+// Dynamic Warfare: two fortresses, eight outposts, one front that moves. Every outpost is guarded and does something for whoever holds it. The other side's fortress
+// is never locked. It only gets easier the more you have taken from them, and it falls to a bomb. There is money in all of it, and there are stores to spend it in.
+import { conquest } from './ground.js'; import { Grunt } from './grunt.js'; import { Soldier } from './soldier.js'; import { Thing } from './streaks.js'; import { survival, wants, priceOf } from './survival.js'; import { KIND, GOODS, lookOf } from './survdata.js'; import { labs, again, gain, crewLo } from './rnd.js'; import { ARMS } from './arms.js';
+import { fixLoadout, WEAPONS } from './data.js'; import { brain } from './cqc.js'; import { up } from './downs.js'; import { clamp, dist2, lerp, wrap } from './util.js';
+export const WAR = { plant: 6, defuse: 7, fuse: 60, purse: 500, pay: { kill: 100, guard: 50, officer: 200, take: 400, save: 50, hold: 25 }, pool: 34, men: 4, core: 6, more: 1, core1: 10, back: 34, near: 46, shell: 75, r: 11 };
+export const POSTS = { motor: { name: 'Motor pool', gist: 'you come back sooner', desc: 'Your side comes back sooner, and its guards are replaced faster.' }, arms: { name: 'Armoury', gist: 'plates for everybody', desc: 'Everybody on your side starts with plates on, and the guards are better.' }, radio: { name: 'Radio post', gist: 'enemies on the map', desc: 'Enemies close to your outposts show up on the map.' }, guns: { name: 'Gun battery', gist: 'shells where you attack', desc: 'Shells whatever your side is attacking.' } };
+const TINT = [['slate', 'ash', 'slate'], ['rust', 'clay', 'dune']], holds = (m, t, k) => m.flags.reduce((n, f) => n + (f.owner === t && f.kind === k ? 1 : 0), 0), owned = (m, t) => m.flags.reduce((n, f) => n + (f.owner === t ? 1 : 0), 0);
+const blank = () => fixLoadout({ primary: 'sc2010', att: [], secondary: 'm9', att2: [], lethal: 'none', tactical: 'none', perks: [], wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
+
+// ---------- the guards ----------
+// One of the people who hold a place. He walks his rounds, he sees what is in front of him, he hears what is close. Once one of them knows, all of them do
+export class Guard extends Grunt {
+  constructor(m, s, K, skill, post) { super(m, s, K, skill); this.post = post; }
+  reset() { super.reset(); this.sus = 0; this.see9 = this.r.next() * .25; this.walkT = this.m.time + this.r.range(0, 4); this.odd = null; }
+  get awake() { return this.post.hot > this.m.time; }
+  hear(src, d, R, kind) { if (this.awake || !src || src.team === this.s.team) return; const loud = kind === 'shot' || kind === 'boom'; this.sus = Math.min(.96, this.sus + (loud ? .55 : .22)); this.odd = { x: src.x, z: src.z, t: this.m.time + 5 }; if (loud && d < 34) alarm(this.m, this.post, src); }
+  onKillSeen(v) { const s = this.s; if (v.team !== s.team || this.awake || dist2(v.x, v.z, s.x, s.z) > 24) return; if (this.m.world.clear(s.x, s.eyeY, s.z, v.x, v.y + .6, v.z)) alarm(this.m, this.post, v.killer); }
+  onHurt(a, d) { const s = this.s; if (a && a.team !== s.team) { this.prey = a; this.c = null; alarm(this.m, this.post, a); } const f = s.foe; s.foe = true; super.onHurt(a, d); s.foe = f; /* he staggers like the ones in Survival */ }
+  look(dt) { super.look(dt); const p = this.prey, P = this.post; if (this.c?.vis) P.hot = Math.max(P.hot, this.m.time + 14); else if (p && dist2(p.x, p.z, P.x, P.z) > 72) { this.prey = this.c = null; this.con.clear(); } }
+  help(c, d, dt) { const s = this.s, P = this.post; if (dist2(s.x, s.z, P.x, P.z) > P.r + 34 && !(c?.vis && d < 30)) { this.job = null; this.home(dt, true); return; } this.man_(c, d, dt); }
+  home(dt, fast) { const s = this.s, n = this.nav; if (!this.path && this.m.time > (this.walkT || 0)) { this.walkT = this.m.time + (fast ? .8 : this.r.range(3, 9)); const t = this.r.pick(this.post.in.length ? this.post.in : [this.post.tac]); this.go(n.t[t], .1); } if (!this.path) return false; s.in.want = 0; this.gazeAlong(dt); if (this.follow(dt, fast ? 1 : .42, !!fast)) this.path = null; return true; }
+  step(dt) {
+    if (this.awake || this.nade) { if (!this.was9) { this.was9 = true; this.path = null; this.job = null; this.bark('contact', .7); } super.step(dt); return; } if (this.was9) { this.was9 = false; this.prey = this.c = null; this.con.clear(); this.path = null; this.job = null; this.sus = 0; }
+    const s = this.s, m = this.m, now = m.time, i = s.in; i.fire = i.ads = i.jump = i.reload = i.swap = i.alt = i.melee = i.use = i.slide = i.hold = i.rest = i.sprint = i.lethal = i.tactical = false; i.mx = i.mz = 0; i.want = 0; this.tgt = null; if (m.close && brain(this, dt) || s.cq || m.frozen) return;
+    if (s.gun.mag < s.g.mag && s.reloadT <= 0) i.reload = true; if (!this.post.near) { this.path = null; return; } /* nobody anywhere close: he stands where he stands */
+    this.see9 -= dt; if (this.see9 <= 0) { const q = .22; this.see9 = q; this.sus = Math.max(0, this.sus - q * .12); for (const e of m.side[1 - s.team]) { if (!e.alive || e.cloak > .5) continue; const d = dist2(e.x, e.z, s.x, s.z); if (d > 50) continue; const a = Math.abs(wrap(Math.atan2(s.x - e.x, s.z - e.z) - s.yaw)); if (a > 1.1 && d > 3.5) continue; if (!m.world.clear(s.x, s.eyeY, s.z, e.x, e.eyeY - .05, e.z) || m.smokes.length && m.smokeBlocks(s.x, s.eyeY, s.z, e.x, e.eyeY, e.z)) continue;
+      this.sus += q * clamp(1.7 - d / 32, .12, 1.7) * (e.stance === 2 ? .35 : e.stance === 1 ? .6 : 1) * (e.sprinting ? 1.5 : 1) * (a > .7 ? .6 : 1) * lerp(.8, 1.6, this.skill); this.odd = { x: e.x, z: e.z, t: now + 3 }; if (this.sus >= 1 || d < 4) { this.prey = e; this.c = null; alarm(m, this.post, e); return; } } }
+    if (this.odd && now < this.odd.t && this.sus > .3) { this.path = null; if (now > (this.oddT || 0)) { this.oddT = now + 7; m.ev('yell', s, 'move'); } this.aimAt(Math.atan2(s.x - this.odd.x, s.z - this.odd.z), 0, dt, .45); return; }
+    if (this.home(dt, false)) { this.aimAt(this.gaze.yaw, 0, dt, .35); this.unstick(dt); return; } this.lookT = (this.lookT || 0) - dt; if (this.lookT <= 0) { this.lookT = this.r.range(1.5, 4); this.gaze.yaw = Math.atan2(this.post.x - s.x, this.post.z - s.z) + this.r.range(-1.5, 1.5); } this.aimAt(this.gaze.yaw, 0, dt, .25);
+  }
+}
+export function alarm(m, P, who) { const now = m.time, was = P.hot > now; P.hot = Math.max(P.hot, now + 18); if (!was) { m.ev('alarm', P); if (who?.team !== undefined) for (const s of P.men) if (s.alive && s.bot && !s.bot.prey) s.bot.prey = who; } }
+
+// the people a side has for this, all of them counted from the start, so that every screen counts the same ones
+function pool(m) { m.pool = [[], []]; for (const t of [0, 1]) for (let i = 0; i < WAR.pool; i++) { const d = m.side[t][0].def, s = new Soldier(m, m.soldiers.length, t, { ...d, id: 'g' + t + i, own: null, name: 'Guard', loadout: blank() }, false); s.extra = true; s.seat = false; s.alive = false; s.respawnAt = 0; s.pingT = -99; s.px = s.pz = 0; s.peer = null; s.sq = -1 - t; s.sqo = null; m.soldiers.push(s); m.side[t].push(s); m.pool[t].push(s); } }
+const spare = (m, t) => m.pool[t].find(s => !s.alive && !(s.deathT > m.time - 6));
+function raise(m, t, k, p, yaw, post, boss) {
+  const s = spare(m, t); if (!s) return null; const K = { ...KIND[k], charge: 0 }, off = k === 'elite', hp = { delta: 180, guard: 220, elite: 190, veteran: 130, hardened: 115 }[k] || 100, L = lookOf(k); s.rk9 = k; s.kit = 'assault'; s.name = off ? 'Officer' : boss ? K.name : 'Guard'; s.officer = off; s.guard = post || null; s.boss = boss || null; s.lead9 = null; s.sqo = boss?.sqo || null; s.sq = boss ? boss.sq : -1 - t; s.baseHp = hp;
+  s.def = { ...s.def, name: s.name, temper: K.temper, look: { ...L, camo: TINT[t][s.id % 3], head: off ? 'cap' : L.head }, head: null }; const g = off ? 'fad' : post ? ['k7', 'ak12', 'r5', 'bizon', 'fp6', 'vepr'][(s.id * 5 + t) % 6] : K.gun, lo = crewLo(WEAPONS[g] ? g : 'ak12'); if (K.shield) lo.arms = [ARMS('shield'), ARMS(K.gun)]; s.setLoadout(lo); s.fresh9 = true;
+  s.bot = post ? new Guard(m, s, K, clamp(K.aim + .1, .25, .7), post) : new Grunt(m, s, K, clamp(K.aim + .1, .4, .75)); s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, yaw, m.time); s.bot.onSpawn(); s.gads = null; m.ev('spawn', s); return s;
+}
+// a place on the edge of a post that nobody of theirs looks at
+function edge(m, P, t) { const n = m.nav, L = P.ring.length ? P.ring : P.in, foes = m.side[1 - t].filter(e => e.alive && dist2(e.x, e.z, P.x, P.z) < 70); let b = -1, bv = 1e9; for (let i = 0; i < 14; i++) { const q = m.rng.pick(L); if (q === undefined) break; let v = m.rng.next(); for (const e of foes) { const d = dist2(e.x, e.z, n.tx[q], n.tz[q]); if (d < 14) v += 5; if (e.tac !== undefined && n.sees(e.tac, q)) v += 2; } if (v < bv) { bv = v; b = q; } } return b < 0 ? null : { x: n.tx[b], y: n.ty_[b], z: n.tz[b], v: bv }; }
+function man(m, P, start) {
+  const now = m.time, t = P.owner; P.men = P.men.filter(s => s.alive && s.guard === P); if (t < 0) return; const full = P.hq ? Math.min(WAR.core1, WAR.core + owned(m, t) * WAR.more - 2) : WAR.men; if (P.men.length >= full) { P.next = now + (P.hq ? 20 : WAR.back) / (holds(m, t, 'motor') ? 1.7 : 1) * (holds(m, t, 'motor') > 1 ? .8 : 1); return; } if (now < P.next && !start) return;
+  // nobody walks into a fight that is already lost: new ones come once it is quiet, or right behind whoever took the place
+  if (!start && m.side[1 - t].some(e => e.alive && dist2(e.x, e.z, P.x, P.z) < (P.hq ? 30 : 38))) { P.next = now + 3; return; } const k = !P.men.some(s => s.officer) ? 'elite' : holds(m, t, 'arms') ? 'veteran' : P.hq ? 'hardened' : 'regular', i = start ? m.rng.pick(P.in.length ? P.in : [P.tac]) : -1, n = m.nav, p = start ? { x: n.tx[i], y: n.ty_[i], z: n.tz[i], v: 0 } : edge(m, P, t); if (!p || p.v > 4) { P.next = now + 2; return; }
+  const s = raise(m, t, k, p, m.rng.next() * 6.28, P); if (!s) { P.next = now + 5; return; } P.men.push(s); P.next = now + (P.fresh > 0 ? 2.5 : (P.hq ? 14 : WAR.back) / (holds(m, t, 'motor') ? 1.7 : 1)); if (P.fresh > 0) P.fresh--; if (start) man(m, P, true);
+}
+
+export const warfare = {
+  ...conquest, id: 'warfare', name: 'Dynamic Warfare', short: 'WAR', limit: 6000, time: 1800, war: true, brief: 'Eight outposts between two fortresses. Each one you take helps your side. Plant the bomb in theirs to win.',
+  init(m) {
+    m.wave = 99; m.phase = 'rest'; m.phaseT = 1e9; /* every store is open, all the time */ this.prep(m); pool(m); m.limit = m.o.limit || { 64: 6000, 32: 4000, 16: 2500 }[m.o.size || 32] || 4000; m.tick = 5; m.drops = []; const n = m.nav;
+    m.flags.forEach((f, i) => { const d = m.map.flags[i]; Object.assign(f, { kind: d.kind, owner: d.home, by: -1, hot: 0, near: true, men: [], next: 0, fresh: 0, was: d.home, r: WAR.r }); });
+    m.hqs = m.map.hq.map((h, t) => { const q = { ...h, hq: true, id: 'HQ', kind: 'hq', team: t, owner: t, r: 15, state: 'idle', prog: 0, who: null, t: 0, by: -1, n: [0, 0], i: 8 + t, tac: n.tacAt(h.x, h.y, h.z), hot: 0, near: true, men: [], next: 0, fresh: 0, in: [], ring: [], site: [] }; for (let i = 0; i < n.m; i++) { if (!n.adj[i].length || !m.joins(i)) continue; const d = dist2(n.tx[i], n.tz[i], q.x, q.z); if (d < 13) { q.in.push(i); if (d < 7 && n.ty_[i] < 1) q.site.push(i); } else if (d < 42) q.ring.push(i); } return q; });
+    m.posts = [...m.flags, ...m.hqs]; m.aims = m.posts; m.stores = (m.map.stores || []).map(q => ({ ...q, tac: n.tacAt(q.x, q.y, q.z) })); m.shells = []; m.gunT = [m.time + 60, m.time + 60]; m.payT = 30; m.eyeT = [0, 0];
+    for (const s of m.soldiers) { s.cash = s.extra ? 0 : WAR.purse; s.belt = {}; s.ready = []; s.self = 0; s.rdP = 1; s.tasks = []; s.gw = 0; s.got9 = []; }
+  },
+  setup(m) { for (const P of m.posts) { P.men = []; man(m, P, true); } for (const q of m.hqs) { const s = q.men[0], X = Math.sign(q.x); if (s) for (const z of [-1, 1]) this.nest(m, s, q.x - X * 24, q.z + z * 9.5, X > 0 ? Math.PI / 2 : -Math.PI / 2, q); } },
+  nest(m, s, x, z, yaw, q) { const y = m.world.floor(x, 1, z, .3); if (y > .4) return; const o = new Thing(m, s, 'sentry', x, y, z, yaw, { keep: true }); m.things.push(o); (q.nests ||= []).push(o); },
+  spawned(m, s) {
+    conquest.spawned.call(this, m, s); const L = s.lo; if (!L.arms) s.lo = { ...L, arms: s.guns.slice(0, 2).map(G => ARMS(G.g.id, (G.att || []).slice())) }; for (const p of s.got9 || []) { s.basePerks.add(p); s.perks.add(p); } if (s.got9?.length) s.updateSpeed(); s.armor = Math.max(s.armor || 0, holds(m, s.team, 'arms') ? 30 + 15 * (holds(m, s.team, 'arms') > 1 ? 1 : 0) : 0);
+  },
+  // with the enemy inside the walls nobody comes back at the other end of the map
+  comeIn(m, s, start) { const q = m.hqs[s.team]; if (!start && !s.human && !s.net && (q.state === 'armed' || q.by === 1 - s.team) && !s.sqo.men.some(p => p.human) && m.rng.next() < .8) { const p = this.spotFor(m, s, { k: 'base' }); p.yaw = Math.atan2(p.x - q.x, p.z - q.z); return p; } return conquest.comeIn.call(this, m, s, start); },
+  onKill(m, v, a, kind, o) {
+    if (v.extra) { v.respawnAt = 0; this.fell(m, v, a); return; } if (v.suit) survival.dress(m, v, false); conquest.onKill.call(this, m, v, a, kind, o); const k = holds(m, v.team, 'motor'); if (k) v.respawnAt = m.time + (v.respawnAt - m.time) * (k > 1 ? .5 : .65); if (v.self > 0) v.selfT = m.time + 3;
+  },
+  fell(m, v, a) { if (!v.extra) m.addScore(1 - v.team, 1); if (!a || a === v || a.team === v.team) return; const w = a.boss && a.extra ? a.boss : a, W = WAR.pay; this.pay(m, w, v.extra ? v.officer ? W.officer : W.guard : W.kill * (v.hero || v.kind ? 3 : 1)); },
+  pay(m, s, n) { if (!s || s.extra || labs(s)) return; s.cash = Math.min(99999, s.cash + n); if (s.human) m.ev('cash', s, n); },
+  // what comes out of their guns. Guards hit like the soldiers of Survival do, and the gunsmith's work counts for everybody else
+  pain(a, kind) { return a.extra ? KIND[a.rk9]?.hit ?? .6 : kind === 'gun' && a.gw ? 1 + .1 * a.gw : 1; },
+
+  // ---------- stores ----------
+  open: () => true, belt: true, arm: survival.arm, dress: survival.dress,
+  near(m, s) { s.at = null; for (const q of m.stores) if (dist2(q.x, q.z, s.x, s.z) < 2.1 && Math.abs(q.y - s.y) < 1.5) s.at = q.k; },
+  wrong(m, s, id) { const G = GOODS[id]; if (id === 'armor' && s.armor >= 100 || id === 'self' && s.self > 0) return 'Full'; if (G?.work && (s.gw || 0) >= G.work) return 'You have it'; if (G?.work > (s.gw || 0) + 1) return 'First the one before it'; return survival.wrong(m, s, id); },
+  buy(m, s, id) {
+    if (this.wrong(m, s, id)) return false; const G = GOODS[id]; if (!survival.buy(m, s, id)) return false; if (id === 'armor') s.armor = 100; if (G?.work) s.gw = G.work; if (G?.perk) { s.got9.push(G.perk); for (const p of s.lo.perks || []) { s.basePerks.add(p); } for (const p of s.got9) s.basePerks.add(p); s.perks = new Set(s.basePerks); s.updateSpeed(); } return true;
+  },
+  can(m, s, k, at) { const no = w => { m.why = w; return false; }; if (k === 'delta' || k === 'guard') { if (!(s.belt[k] > 0)) return false; if (m.pool[s.team].some(q => q.alive && q.boss === s)) return no('Your squad is still here'); return m.pool[s.team].filter(q => !q.alive).length >= 3 || no('Nobody left to send'); } return survival.can(m, s, k, at); },
+  use(m, s, i, at) {
+    const k = s.ready[i]; if (k !== 'delta' && k !== 'guard') return survival.use.call(this, m, s, i, at); const ok = this.can(m, s, k, at); if (ok !== true) return ok; if (--s.belt[k] <= 0) { delete s.belt[k]; s.ready.splice(s.ready.indexOf(k), 1); }
+    const n = m.nav, c = n.tacAt(s.x, s.y, s.z), L = [c, ...n.adj[c]].filter(t => dist2(n.tx[t], n.tz[t], s.x, s.z) > .8); for (let j = 0; j < 3; j++) { const t = L[j % Math.max(1, L.length)] ?? c; raise(m, s.team, k, { x: n.tx[t] + j * .1, y: n.ty_[t], z: n.tz[t] }, s.yaw, null, s); } m.ev('called', s, k); return true;
+  },
+
+  // ---------- every step ----------
+  step(m, dt) {
+    const now = m.time; if (!m.up9) { m.up9 = true; this.setup(m); } conquest.step.call(this, m, dt);
+    for (const f of m.flags) if (f.owner !== f.was) { const t = f.owner; f.was = t; f.fresh = WAR.men; f.next = now + 2; if (t >= 0) { for (const s of m.side[t]) if (s.alive && dist2(s.x, s.z, f.x, f.z) < f.r + 2) { this.pay(m, s, WAR.pay.take); if (labs(s)) { s.rdP = Math.min(3, (s.rdP || 0) + 1); gain(m, s, 1); } } for (const s of f.men) if (s.team !== t) s.bot && (s.bot.post = f); f.men = []; } }
+    for (const q of m.hqs) this.fort(m, q, dt); for (const P of m.posts) { if (now > (P.nT || 0)) { P.nT = now + .8 + (P.i % 5) * .05; P.near = P.hot > now || m.side[1 - P.owner]?.some(e => e.alive && !e.guard && dist2(e.x, e.z, P.x, P.z) < 85) || m.soldiers.some(s => s.human && dist2(s.x, s.z, P.x, P.z) < 130); man(m, P); } }
+    for (const s of m.soldiers) { if (s.extra) { if (s.alive) for (const G of s.guns) if (G.spare < G.g.mag) G.spare = G.g.mag; continue; } if (s.alive) this.near(m, s); else if (s.self > 0 && s.selfT && now > s.selfT) { s.selfT = 0; const g = m.tags.find(t => t.owner === s); if (!g) continue; s.self = 0; m.tags.splice(m.tags.indexOf(g), 1); const x = s.gads; m.revive(s, g); s.gads = x; s.hp = s.maxHp * .6; m.ev('self', s); } }
+    for (const t of [0, 1]) { if (holds(m, t, 'radio') && now > m.eyeT[t]) { m.eyeT[t] = now + 4; const both = holds(m, t, 'radio') > 1; if (both) m.eyeN = (m.eyeN || 0) + 1; for (const e of m.side[1 - t]) if (e.alive && !e.guard && !e.perks.has('cold') && (both && m.eyeN % 8 === 0 || m.flags.some(f => f.owner === t && dist2(e.x, e.z, f.x, f.z) < 62))) { m.ping(e); m.intel[t].report(e, e.x, e.y, e.z); } } this.battery(m, t); }
+    for (let i = m.shells.length - 1; i >= 0; i--) { const q = m.shells[i]; if (now < q.t) continue; m.shells.splice(i, 1); m.explode('strike', q.x, m.world.floor(q.x, 30, q.z) + .2, q.z, q.by); }
+    m.payT -= dt; if (m.payT <= 0) { m.payT += 30; for (const s of m.soldiers) if (!s.extra) this.pay(m, s, WAR.pay.hold * owned(m, s.team)); if ((m.payN = (m.payN || 0) + 1) % 5 === 0) for (const s of m.soldiers) if (labs(s)) { again(s); gain(m, s, 1); } }
+  },
+  // the guns fire at whatever their army is after, a few shells at a time, and everybody hears them come
+  battery(m, t) { const k = holds(m, t, 'guns'), now = m.time; if (!k) { m.gunT[t] = Math.max(m.gunT[t], now + 25); return; } if (now < m.gunT[t]) return; const f = m.drives?.[t].f; if (!f || f.owner === t || !m.side[t].some(s => s.alive && dist2(s.x, s.z, f.x, f.z) < 130)) { m.gunT[t] = now + 6; return; } m.gunT[t] = now + WAR.shell / (k > 1 ? 1.6 : 1); const by = m.pool[t].find(s => s.alive && s.guard?.kind === 'guns') || m.side[t].find(s => s.alive); if (!by) return;
+    const own = m.side[t].filter(s => s.alive && dist2(s.x, s.z, f.x, f.z) < 34), n = 6 + k * 2; m.ev('shells', f, t); for (let i = 0; i < n; i++) for (let j = 0; j < 8; j++) { const a = m.rng.next() * 6.283, d = Math.sqrt(m.rng.next()) * 24, x = f.x + Math.sin(a) * d, z = f.z + Math.cos(a) * d; if (own.some(s => dist2(s.x, s.z, x, z) < 9)) continue; m.shells.push({ x, z, t: now + 2.6 + i * .55 + m.rng.next() * .3, by }); break; } },
+  // the heart of a fortress
+  fort(m, q, dt) {
+    const now = m.time, T = q.team, A = 1 - T; q.n[0] = q.n[1] = 0; for (const s of m.soldiers) if (s.alive && dist2(s.x, s.z, q.x, q.z) < 24) q.n[s.team]++; const was = q.by, work = (t, d) => m.side[t].find(s => s.alive && !s.extra && s.in.use && !s.reviving && !s.cq && dist2(s.x, s.z, q.x, q.z) < d && Math.abs(s.y - q.y) < 1.4);
+    if (q.state === 'idle') { q.by = q.n[A] ? A : -1; if (q.by === A && was !== A && now > (q.sayT || 0)) { q.sayT = now + 30; m.say(T, 'hqattack'); } const s = work(A, 2.4); if (!s) { q.prog = Math.max(0, q.prog - dt * .3); q.who = null; return; } s.planting = true; if (q.who !== s) { q.who = s; q.prog = 0; } q.prog += dt / WAR.plant; alarm(m, q, s); if (q.prog < 1) return; Object.assign(q, { state: 'armed', t: WAR.fuse, prog: 0, who: null, by: A, bx: s.x, bz: s.z, by9: s }); s.st.plants++; m.award(s, 500, 'Bomb planted'); this.pay(m, s, 500); m.say(A, 'planted'); m.say(T, 'theyplanted'); for (const p of m.side[T]) if (!p.extra && !p.alive && !p.human && p.respawnAt > now + 5) p.respawnAt = now + m.rng.range(2, 5); m.ev('fort', q, 'plant', s); for (const k of m.squads) k.t = Math.min(k.t, now + m.rng.range(.2, 2)); return; }
+    if (q.state !== 'armed') return; q.by = A; q.t -= dt; const s = work(T, 2.6); if (s) { s.planting = true; if (q.who !== s) { q.who = s; q.prog = 0; } q.prog += dt / WAR.defuse; if (q.prog >= 1) { Object.assign(q, { state: 'idle', prog: 0, who: null, by: -1 }); s.st.plants++; m.award(s, 500, 'Bomb defused'); this.pay(m, s, 500); m.say(T, 'defused'); m.say(A, 'theydefused'); m.ev('fort', q, 'defuse', s); return; } } else { q.prog = 0; q.who = null; }
+    if (q.t <= 0) { q.state = 'blown'; q.by = A; m.ev('fort', q, 'blow', q.by9); for (const s of m.soldiers) if (s.alive && dist2(s.x, s.z, q.x, q.z) < 13) m.damage(s, q.by9.team !== s.team ? q.by9 : null, 400, 'strike', { dx: s.x - q.x, dz: s.z - q.z, x: s.x, y: s.y + 1, z: s.z }); m.won9 = A; m.over = true; m.winner = A; m.why9 = 'hq'; m.ev('over', A); }
+  },
+
+  // ---------- where the front goes ----------
+  drive(m, T) {
+    const now = m.time, D = m.drives[T], E = m.hqs[1 - T]; if (E.state === 'armed') { D.f = E; D.until = now + 5; return; } if (now < D.until && D.f && D.f.owner !== T) return; const own = [m.hqs[T], ...m.flags.filter(f => f.owner === T)], e = owned(m, 1 - T), late = (now - m.preT) / (m.endT - m.preT), dist = f => Math.min(...own.map(o => dist2(o.x, o.z, f.x, f.z) * (o.hq ? .85 : 1)));
+    const L = m.flags.filter(f => f.owner !== T).map(f => [f, dist(f) * m.rng.range(.75, 1.3) * (f === D.f ? 1.35 : 1)]); if (e <= 2 || late > .5) L.push([E, dist(E) * m.rng.range(.7, 1.25) * [.45, .7, 1.1, 1.3, 1.6, 2, 2.4, 3, 3][e] * (late > .55 ? .7 : 1) * (E === D.f ? 1.1 : 1)]); L.sort((a, b) => a[1] - b[1]); D.f = L[0]?.[0] || null; D.until = now + (D.f?.hq ? m.rng.range(80, 120) : m.rng.range(55, 85));
+  },
+  want(m, q, f, x, z) {
+    const T = q.team, d = dist2(x, z, f.x, f.z), D = m.drives?.[T].f; if (!f.hq) { const v = conquest.want.call(this, m, q, f, x, z); return f.owner === T && !f.n[1 - T] && f.hot < m.time ? v * .45 : v; } const on = m.squads.reduce((n, p) => n + (p !== q && p.team === T && p.to === f ? 1 : 0), 0), N = m.squads.length / 2, k = q.to === f ? 1.3 : 1, r = m.rng.range(.85, 1.15); let v, cap;
+    if (f.team === T) { if (f.state === 'armed') { v = 9 / (1 + d / 260); cap = N * .7; } else if (f.n[1 - T]) { v = (f.n[1 - T] > 1 ? 4 : 2.2) / (1 + d / 120); cap = Math.max(1, N * (f.n[1 - T] > 3 ? .6 : .4)); } else return .05; } else if (f.state === 'armed') { v = 4 / (1 + d / 150); cap = N * .6; } else if (D === f) { v = 3.2 / (1 + d / 120); cap = N * .6; } else if (q.flank && owned(m, 1 - T) < 4) { v = .5 / (1 + d / 200); cap = 1; } else return .04; return v * k * r / (on >= cap ? 1 + (on - cap + 1) * .8 : 1);
+  },
+  goal(m, b) {
+    const s = b.s, q = s.sqo, now = m.time; if (!q) return false; if (this.errand(m, b)) return true; const H = q.men.find(p => p.human && p.alive && p !== s), f = H ? m.hqs.find(h => dist2(H.x, H.z, h.x, h.z) < 24 && (h.team !== s.team || h.by === 1 - s.team)) : q.to?.hq ? q.to : null; if (!f) return conquest.goal.call(this, m, b); return this.siege(m, b, f, H) || conquest.goal.call(this, m, b);
+  },
+  siege(m, b, f, H) {
+    const s = b.s, n = m.nav, r = b.r, now = m.time, T = s.team, d = dist2(s.x, s.z, f.x, f.z), mine = f.team === T, busy = k => m.side[T].reduce((c, p) => c + (p !== s && p.alive && p.bot?.goal?.obj?.kind === k && p.bot.goal.obj.ref === f ? 1 : 0), 0), person = m.side[T].some(p => (p.human || p.net) && p.alive && p.in.use && dist2(p.x, p.z, f.x, f.z) < 3);
+    const work = mine ? f.state === 'armed' && d < 120 && busy('defuse') < 3 && !person ? 'defuse' : null : f.state === 'idle' && d < 70 && busy('plant') < 2 && !person ? 'plant' : null, go = (t, x) => b.go(n.t[t], x); if (work) { const t = f.site.length ? f.site.reduce((a, c) => dist2(n.tx[c], n.tz[c], f.x, f.z) < dist2(n.tx[a], n.tz[a], f.x, f.z) ? c : a) : f.tac, at = n.nodeAt(f.x, f.y, f.z); if (b.go(at >= 0 ? at : n.t[t], .5)) { const st = f.state; b.goal = { kind: 'obj', obj: { kind: work, id: 'HQ', x: f.x, y: f.y, z: f.z, r: 1.6, w: 3, slots: 2, ref: f }, v: 8, big: 1, until: now + 20 + d / 4, gone: () => f.state !== st }; return true; } }
+    const L = d > 60 ? f.ring : f.in, t = (L.length ? L : [f.tac]).reduce((a, _, i) => i > 9 ? a : ((j, v) => v < a[1] ? [j, v] : a)(...(j => [j, n.expo[j] * 3 + Math.min(2, m.intel[T].danger[j]) * .5 + r.next() * 2])(r.pick(L.length ? L : [f.tac]))), [-1, 1e9])[0]; if (t < 0 || !go(t, .6)) return false; b.goal = { kind: 'guard', obj: { kind: 'def', x: f.x, y: f.y, z: f.z, r: 16, ref: f }, v: 3, big: 1, post: true, until: now + (d > 60 ? d / 4 + 4 : r.range(6, 13)), gone: () => mine && f.by < 0 }; return true;
+  },
+  // ---------- bots and their money ----------
+  wants(m, s) {
+    if (labs(s)) { const L = wants(m, s).filter(w => !this.bad(m, s, w)); for (const n of [1, 2, 3]) if ((s.gw || 0) === n - 1) { const w = { id: 'work' + n, v: 6.5, p: 0, k: 'guns' }; if (!this.bad(m, s, w)) L.push(w); } return L.sort((a, b) => b.v - a.v); } const T = s.bot?.T || {}, B = k => s.belt[k] || 0, L = [], own = id => { let h = s.id * 131; for (const c of id) h = h * 31 + c.charCodeAt(0) | 0; return ((h >>> 5) % 97) / 97 * 2.6; }, add = (id, v) => { const w = { id, v: v + own(id), p: priceOf(id), k: GOODS[id]?.store || 'guns' }; if (!this.bad(m, s, w)) L.push(w); };
+    add('work' + ((s.gw || 0) + 1), 6.4); if (!s.self) add('self', 7); if (s.armor < 50) add('armor', 6.2); if (!B('delta') && !B('guard')) add('delta', 4.6 + (T.obj || 0)); if (!B('strike')) add('strike', 4.2 + (T.nade || 0)); if (!B('sentry')) add('sentry', 3.4 + (T.camp || 0) * 2); if (!B('missile')) add('missile', 3.8); for (const p of ['quickdraw', 'hands', 'endurance']) if (!s.perks.has(GOODS[p].perk)) add(p, 3.6); return L.sort((a, b) => b.v - a.v);
+  },
+  bad(m, s, w) { const G = GOODS[w.id]; if (!G && !w.id.startsWith('rd:') && w.id !== 'ammo') return true; const at = s.at, c = s.cash; s.at = w.k; s.cash = 1e9; const e = this.wrong(m, s, w.id); s.at = at; s.cash = c; return !!e; },
+  errand(m, b) {
+    const s = b.s, now = m.time, q = s.sqo; if (now < (b.shopT ||= now + b.r.range(2, 40)) || s.extra || m.hqs[s.team].state === 'armed' || q.men.some(p => p.human && p.alive)) return false; const g = b.goal?.shop && b.goal.w; let w = g, S = b.goal?.S; if (!w) { const L = this.wants(m, s), c = L.filter(x => x.p <= s.cash); w = c[0]; if (!w || L[0] && L[0].v - w.v > 2 && L[0].p < s.cash * 1.5) { b.shopT = now + b.r.range(20, 45); return false; } S = null; let bd = 48; for (const o of m.stores) if (o.k === w.k) { const d = dist2(o.x, o.z, s.x, s.z); if (d < bd) { bd = d; S = o; } } if (!S) { b.shopT = now + b.r.range(6, 14); return false; } }
+    if (s.at === w.k) { if (this.buy(m, s, w.id)) { b.shopT = now + b.r.range(.8, 1.8); b.nope = 0; } else if ((b.nope = (b.nope || 0) + 1) > 2) { b.nope = 0; b.shopT = now + 40; return false; } b.goal = { kind: 'hold', shop: true, big: 1, until: now + .9, st: 0 }; b.path = null; return true; }
+    if (!S || !b.go(m.nav.nodeAt(S.x - Math.sin(S.yaw) * 1.1, S.y, S.z - Math.cos(S.yaw) * 1.1), .2)) { b.shopT = now + 30; return false; } b.goal = { kind: 'chase', shop: true, w, S, big: 1, until: now + 16, gone: () => s.at === w.k }; return true;
+  },
+  // what they bought is for using. Called all the time, also in a fight
+  belts(m, b) {
+    conquest.belts.call(this, m, b); const s = b.s, now = m.time; if (!s.ready?.length || now < (b.beltT || 0) || !s.alive || s.ride || b.nade || s.planting) return; b.beltT = now + .5; const has = k => s.ready.indexOf(k), c = b.tgt && b.con.get(b.tgt), f = s.sqo?.to, hot = f && dist2(s.x, s.z, f.x, f.z) < 55 && (f.owner !== s.team || f.by === 1 - s.team), use = (k, at) => { if (this.use(m, s, has(k), at) === true) b.beltT = now + 6; }; if (c?.vis || now - s.hurtT < 2) return;
+    if (hot && has('delta') >= 0 && this.can(m, s, 'delta') === true) return use('delta'); if (hot && has('guard') >= 0 && this.can(m, s, 'guard') === true) return use('guard'); if (hot && has('strike') >= 0 && f.n[1 - s.team] > 2 && !m.side[s.team].some(p => p.alive && dist2(p.x, p.z, f.x, f.z) < 16)) return use('strike', { x: f.x, z: f.z }); if (has('sentry') >= 0 && !b.path && f && dist2(s.x, s.z, f.x, f.z) < 20 && b.nest?.()) return use('sentry');
+    if (has('missile') >= 0 && !b.path && !hot && b.r.chance(.05)) use('missile');
+  },
+};

@@ -147,6 +147,8 @@ seed('hstep'); sfx('hstep', mix((0, sweep(.35, 95, 40, .08) * 1.3), (.01, bp(nz(
 seed('rocketroar'); d = 3.2; t = T(d); w = lp(nz(d), 130) * 3.2 + bp(nz(d), 90, 700) * .9 + bp(nz(d), 700, 3800) * .22; c = np.maximum(0, lp(nz(d), 34) * 26 - .5); w = np.tanh((w * (1 + .5 * np.clip(c, 0, 2)) + bp(nz(d), 300, 5200) * np.clip(c, 0, 3) * .5) * 1.1)
 n = int(.12 * SR); w[:n] = w[:n] * np.linspace(0, 1, n) + w[-n:] * np.linspace(1, 0, n); S['rocketroar'] = (norm(w[:-n], .9), 72)
 seed('padsiren'); d = 2.7; t = T(d); f = 300 + 190 * np.minimum(1, t / .7) - 120 * np.maximum(0, (t - 1.7)) ; p = 2 * np.pi * np.cumsum(f) / SR; x = np.tanh((np.sin(p) + .5 * np.sin(2 * p + .4) + .35 * np.sin(3 * p) + .2 * np.sin(5 * p)) * 1.5) * np.minimum(1, t / .15) * np.minimum(1, (d - t) / .5); sfx('padsiren', room(bp(x, 240, 3600), 1.1, .35, 250, 2600, .5), .8, 64)
+# the alarm of an outpost: a hand-cranked horn and an electric one, neither of them in tune
+seed('alarm'); d = 3.4; t = T(d); f = 360 * (1 + .55 * np.minimum(1, t / .9)) * (1 - .3 * np.maximum(0, t - 2.3) / 1.1); p = 2 * np.pi * np.cumsum(f) / SR; x = np.tanh((np.sin(p) + .6 * np.sin(2 * p) + .4 * np.sin(3 * p + .3)) * 1.4) * .8 + np.tanh(np.sign(np.sin(2 * np.pi * 622 * t)) * .8) * ((t % .44) < .27) * .35; sfx('alarm', room(bp(x * np.minimum(1, t / .1) * np.minimum(1, (d - t) / .7), 260, 3000), .9, .3, 250, 2400, .45), .8, 64)
 # the tram: iron on iron, two strokes of the bell, air let out of the brakes
 seed('tramroll'); d = 2.4; t = T(d); w = bp(nz(d), 50, 420) * (.8 + .25 * np.sin(2 * np.pi * 5 / 2.4 * t * 2)) + bp(nz(d), 900, 2600) * .10 + np.sin(2 * np.pi * 62.5 * t) * .10 + np.sin(2 * np.pi * 125 * t) * .05
 for k in range(4):

@@ -1,6 +1,6 @@
 // Game modes. Each one scores, ends, and tells bots what matters right now through objectives(team).
 import { drop, restore, downs } from './downs.js';
-import { dist2 } from './util.js'; import { survival } from './survival.js'; import { conquest, outbreak } from './ground.js'; import { zombies } from './zombies.js';
+import { dist2 } from './util.js'; import { survival } from './survival.js'; import { conquest, outbreak } from './ground.js'; import { zombies } from './zombies.js'; import { warfare } from './warfare.js';
 
 const base = {
   init() { }, step() { }, onKill() { }, objectives() { return []; }, canRespawn() { return true; }, speed() { return 1; }, pickupAll() { },
@@ -69,7 +69,7 @@ const bombs = {
 };
 export const VIPKIT = () => ({ primary: 'm1911', att: ['reddot', 'suppressor', 'laser', 'fastmag'], secondary: null, att2: [], lethal: 'frag', tactical: 'smoke', wild: ['danger', 'tactician'], perks: [], pack: 'support', gcamo: 'black', gcamo2: 'black' });
 export const MODES = {
-  survival: { ...base, ...survival }, conquest, outbreak, zombies: { ...base, ...zombies },
+  survival: { ...base, ...survival }, conquest, outbreak, warfare, zombies: { ...base, ...zombies },
   tdm: { ...base, id: 'tdm', name: 'Team Deathmatch', short: 'TDM', limit: 100, time: 600, delay: 2.6, brief: 'First squad to the kill limit wins.', onKill(m, v, a) { if (a && a.team !== v.team) m.addScore(a.team, 1); else if (!a) { /* own goal costs nothing */ } } },
 
   dom: {

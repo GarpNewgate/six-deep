@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.8';
+export const VERSION = '1.20.9';
 export const NOTES = [
+  { v: '1.20.9', title: 'Dynamic Warfare', date: 'January 2027', items: [
+    ['A new kind of Ground War', 'First version. Ground War, Mode: Dynamic Warfare. Two fortresses, eight outposts, and a front that moves. Plant the bomb in the other fortress to win on the spot. Nothing is locked: you can walk in there in the first minute, if you get past the guards.'],
+    ['Outposts that matter', 'A motor pool brings your side back sooner. An armoury gives everybody plates. A radio post shows enemies near your outposts. A gun battery shells whatever your side is attacking. Every one you take also leaves their fortress with fewer guards.'],
+    ['Guards', 'Every place is held by soldiers who walk their rounds and look around. They have to see or hear you first. Once one of them does, the siren goes and all of them know.'],
+    ['Money and stores', 'Kills, guards and captures pay. Six yellow marks on the map are places to spend it: guns and attachments, plates, a self revive, sentries, air strikes, a fire team of your own, and a gunsmith who makes everything you carry hit harder. The bots shop too.'],
+    ['Copper Basin', 'The largest map in the game: canyons, villages, ruins and a radio mast, 760 metres from end to end.'],
+    ['Ground War', 'Soldiers you won over stay gone once they fall, in every kind of Ground War.']] },
   { v: '1.20.8', title: 'Two big ones', date: 'January 2027', items: [
     ['Cold Signal', 'A listening post on a winter mountain, the largest map for six against six so far. A giant dish over the relay house in the middle, an open field with a cable car to the north, quarters and a power house to the south.'],
     ['Zero Hour', 'A launch site with a rocket on its pad. Three and a half minutes in, it goes. The siren gives you twenty seconds to get out from under it, and once it is gone you can see straight across the middle.'],

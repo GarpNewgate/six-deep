@@ -104,6 +104,8 @@ export class Builder {
   tree(x, z, o = {}) { this.box(x, z, .4, .4, 0, 4, { vis: false, mat: 'wood' }); this.prop('tree', x, z, { h: 5, ...o }); }
   bush(x, z, s = 1, o = {}) { this.prop('bush', x, z, { s, ...o }); this.box(x, z, s * 1.1, s * 1.1, o.y || 0, s * .8, { vis: false, mat: 'foliage', flags: SIGHT }); }
   rock(x, z, w, d, h, yaw = 0, o = {}) { this.box(x, z, w * .84, d * .5, 0, h * .9, { yaw, vis: false, mat: 'rock' }); this.box(x, z, w * .5, d * .84, 0, h * .9, { yaw, vis: false, mat: 'rock' }); this.box(x, z, w * .68, d * .68, 0, h * .9, { yaw, vis: false, mat: 'rock' }); this.prop('rock', x, z, { yaw, w, d, h, ...o }); }
+  // a piece of mountain with steep sides. Nobody gets up there, so it only needs to be solid
+  mesa(x, z, w, d, h, yaw = 0, o = {}) { for (const [a, c] of [[1, .74], [.74, 1], [.9, .9]]) this.box(x, z, w * a, d * c, 0, h, { yaw, vis: false, mat: 'rock' }); this.prop('mesa', x, z, { yaw, w, d, h, ...o }); }
   pump(x, z, y = 0) { this.box(x, z, .62, .82, y, 1.66, { vis: false, mat: 'corrug' }); this.prop('pump', x, z, { y }); }
   pole(x, z, h, o = {}) { this.box(x, z, .24, .24, 0, h, { vis: false, mat: 'metal' }); this.prop('pole', x, z, { h, ...o }); }
   machine(x, z, yaw, w, d, h, o = {}) { this.box(x, z, w, d, o.y || 0, h, { yaw, vis: false, mat: 'metal' }); (this.furn ||= []).push({ type: 'machine', w, d: d, h: h, b: this.cols[this.cols.length - 1], p: this.prop('machine', x, z, { yaw, w, d, h, ...o }) }); }

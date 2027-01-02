@@ -61,6 +61,9 @@ export const GUNPAY = { Sidearm: 250, SMG: 2000, Assault: 3000, Marksman: 3000, 
 export const AMMO = 750, ATTPAY = { reddot: 750, holo: 1000, scope3: 1250, thermal: 1500, grip: 1250, suppressor: 1000, laser: 1000, fastmag: 1250, brake: 1000, stub: 1000, extmag: 1250, longbarrel: 1000, lightstock: 1000, rapid: 1500 }, ATTREST = 1250;
 // n: how many you get, max: how many you can hold, lvl: the level it takes (your ordinary multiplayer level)
 export const GOODS = {
+  work1: { store: 'guns', name: 'Gunsmith I', desc: 'Every gun you carry hits 10 percent harder, until the battle is over.', pay: 2500, work: 1 },
+  work2: { store: 'guns', name: 'Gunsmith II', desc: '20 percent harder. Takes the first one.', pay: 5000, work: 2 },
+  work3: { store: 'guns', name: 'Gunsmith III', desc: '30 percent harder. Takes the second one.', pay: 9000, work: 3 },
   frag: { store: 'gear', name: 'Frag grenades', desc: 'Fills you up to four.', pay: 750, max: 4 },
   flash: { store: 'gear', name: 'Flashbangs', desc: 'Fills you up to four.', pay: 1000, max: 4 },
   claymore: { store: 'gear', name: 'Claymores', desc: 'Five of them. Go off when somebody walks past the front.', pay: 1000, n: 5, max: 10, lvl: 2, belt: 1 },

@@ -59,7 +59,7 @@ const army = {
     } p ||= this.spotFor(m, s, { k: 'base' }); const f = go || m.flags[2]; p.yaw = Math.atan2(p.x - f.x, p.z - f.z); return p;
   },
   onKill(m, v, a) {
-    const now = m.time; v.respawnAt = now + (v.human ? this.delay : m.rng.range(7, 12)); if (v.net) v.dep = null; const g = { by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: now, prog: 0, body: true }; m.tags.push(g); this.fell?.(m, v, a);
+    const now = m.time; if (v.extra) { v.respawnAt = 0; this.fell?.(m, v, a); return; } /* somebody's recruit: gone for good */ v.respawnAt = now + (v.human ? this.delay : m.rng.range(7, 12)); if (v.net) v.dep = null; const g = { by: a, x: v.x, y: m.world.floor(v.x, v.y + .3, v.z), z: v.z, team: v.team, owner: v, t: now, prog: 0, body: true }; m.tags.push(g); this.fell?.(m, v, a);
     if (a && a.team !== v.team) for (const f of m.flags) if (at(v, f, f.r + 4) || at(a, f, f.r)) { m.award(a, 50, (f.owner === a.team ? 'Defended ' : 'Attacked ') + f.id); break; }
   },
   // ---- gadgets ----
@@ -96,7 +96,7 @@ const army = {
   drive(m, T) { const now = m.time, D = m.drives[T]; if (now < D.until && D.f?.owner !== T) return; const own = m.flags.filter(f => f.owner === T), B = m.map.spawns[T][0], L = m.flags.filter(f => f.owner !== T).map(f => [f, Math.min(...own.map(o => dist2(o.x, o.z, f.x, f.z)), dist2(B.x, B.z, f.x, f.z) * .8) * m.rng.range(.8, 1.35) * (f === D.f ? 1.3 : 1)]).sort((a, b) => a[1] - b[1]); D.f = L[0]?.[0] || null; D.until = now + m.rng.range(40, 60); },
   plan(m, q) {
     const now = m.time, T = q.team, up = q.men.filter(s => s.alive), h = q.men.find(s => s.human); let x = 0, z = 0; for (const s of up) { x += s.x; z += s.z; } if (up.length) { x /= up.length; z /= up.length; } else { const p = m.map.spawns[T][0]; x = p.x; z = 0; } q.t = now + m.rng.range(3.5, 6);
-    let b = null, bv = -1; for (const f of m.flags) { const v = this.want(m, q, f, x, z); if (v > bv) { bv = v; b = f; } } if (b !== q.to) { q.to = b; for (const s of q.men) if (s.bot && s.bot.goal?.big) s.bot.goal.until = Math.min(s.bot.goal.until, now + m.rng.range(.2, 2)); }
+    let b = null, bv = -1; for (const f of m.aims || m.flags) { const v = this.want(m, q, f, x, z); if (v > bv) { bv = v; b = f; } } if (b !== q.to) { q.to = b; for (const s of q.men) if (s.bot && s.bot.goal?.big) s.bot.goal.until = Math.min(s.bot.goal.until, now + m.rng.range(.2, 2)); }
   },
   // how to spend the time between fights
   goal(m, b) {

@@ -28,7 +28,7 @@ export const step = (g, l) => (LADDER[g] || []).filter(q => q[0] <= l).length - 
 export const made = (g, l) => { const i = step(g, l); return i < 0 ? null : ARMS(g, LADDER[g][i][1].slice()); };
 export const open = l => Object.keys(LADDER).filter(g => LADDER[g][0][0] <= l);
 // gear and support come from home too: so many crates a wave, and some things only later
-export const KITLVL = { flash: 1, claymore: 1, armor: 1, c4: 2, self: 2, rpg: 3, sentry: 3, nadegun: 5, missile: 2, strike: 3, delta: 4, guard: 6, quickdraw: 1, steady: 2, stalk: 3, endurance: 1, hands: 1, heart: 4 }, PICKS = l => l >= 6 ? 3 : l >= 3 ? 2 : 1;
+export const KITLVL = { flash: 1, claymore: 1, armor: 1, c4: 2, self: 2, rpg: 3, sentry: 3, nadegun: 5, missile: 2, strike: 3, delta: 4, guard: 6, quickdraw: 1, steady: 2, stalk: 3, endurance: 1, hands: 1, heart: 4, work1: 2, work2: 4, work3: 6 }, PICKS = l => l >= 6 ? 3 : l >= 3 ? 2 : 1;
 // '' if the workshop has it ready. Guns are asked for as 'rd:<gun>:<step>'
 export function short(s, id) { const [k, v, n] = id.split(':'), l = level(s); if (k === 'rd') { const q = LADDER[v]?.[+n]; return !q ? 'Not for sale' : q[0] > l ? `R&D level ${q[0]}` : ''; } if (k === 'gun' || k === 'att' || id === 'shield' || id === 'suit' || id === 'frag') return 'Not for sale'; if (id === 'ammo') return ''; return (KITLVL[id] || 99) > l ? `R&D level ${KITLVL[id] || '?'}` : ''; }
 export const perkish = id => ['quickdraw', 'steady', 'stalk', 'endurance', 'hands', 'heart'].includes(id), free9 = id => id === 'ammo' || id.startsWith('rd:') || perkish(id);

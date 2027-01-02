@@ -556,16 +556,25 @@ gotB: We've taken B.
 gotC: We've taken C.
 gotD: We've taken D.
 gotE: We've taken E.
+gotF: We've taken F.
+gotG: We've taken G.
+gotH: We've taken H.
 lostA: We've lost A.
 lostB: We've lost B.
 lostC: We've lost C.
 lostD: We've lost D.
 lostE: We've lost E.
+lostF: We've lost F.
+lostG: We've lost G.
+lostH: We've lost H.
 losingA: They're taking A.
 losingB: They're taking B.
 losingC: They're taking C.
 losingD: They're taking D.
 losingE: They're taking E.
+losingF: They're taking F.
+losingG: They're taking G.
+losingH: They're taking H.
 roundwin: Round won. | We take the round.
 roundloss: Round lost. | They take the round.
 planted: Bomb planted.
@@ -640,6 +649,10 @@ hqlost: We lost the headquarters.
 tdm: Team Deathmatch.
 dom: Domination.
 conquest: Conquest.
+warfare: Dynamic Warfare.
+hqattack: They're inside our fortress.
+defused: Bomb defused.
+theydefused: They've defused the bomb.
 kc: Kill Confirmed.
 redline: Redline.
 attack: We're attacking.

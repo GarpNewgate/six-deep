@@ -119,7 +119,7 @@ export class Nav {
   }
 
   buildTac() {
-    const N = this.n, tac = this.tac = new Int32Array(N).fill(-1), T = this.t = [], gap = this.w.big ? this.w.maxX > 140 ? 3.5 : 2.8 : 1.8, FAR = this.w.big ? 75 : 1e9, G = new Map(), key = (a, b) => a * 4096 + b;
+    const N = this.n, tac = this.tac = new Int32Array(N).fill(-1), T = this.t = [], gap = this.w.big ? this.w.maxX > 340 ? 4.6 : this.w.maxX > 140 ? 3.5 : 2.8 : 1.8, FAR = this.w.big ? 75 : 1e9, G = new Map(), key = (a, b) => a * 4096 + b;
     const order = [...Array(N).keys()].sort((a, b) => (this.clr[b] > 0) - (this.clr[a] > 0));
     for (const n of order) { const a = Math.floor(this.x[n] / gap), b = Math.floor(this.z[n] / gap); let ok = true; for (let i = -1; i < 2 && ok; i++) for (let j = -1; j < 2 && ok; j++) for (const m of G.get(key(a + i, b + j)) || []) if (Math.abs(this.y[m] - this.y[n]) < 1.2 && Math.hypot(this.x[m] - this.x[n], this.z[m] - this.z[n]) < gap) { ok = false; break; } if (!ok) continue; const k = key(a, b); if (!G.has(k)) G.set(k, []); G.get(k).push(n); tac[n] = T.length; T.push(n); }
     let q = T.slice(); while (q.length) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) { const m = this.to[e]; if (tac[m] < 0 && this.ty[e] === WALK) { tac[m] = tac[n]; nq.push(m); } } q = nq; }
