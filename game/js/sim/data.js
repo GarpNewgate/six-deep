@@ -64,6 +64,19 @@ export const WEAPONS = {
   tac12: G('UTS-15', 'Shotgun', 2, [20, 5], [6, 16], 200, [1.8, .6, -.1], 'Semi auto with a tight pattern.', { mag: 8, spare: 40, adsCone: 2, hip: [3, 3.4], reload: [3, 3.5] }),
 
   m9: G('M9A1', 'Sidearm', 0, [34, 20], [10, 21], 480, [.7, .25, 0], 'Quick to draw, quick to shoot.', { mag: 15, spare: 45 }),
+  // guns of the early seventies. Only the two with a workshop of their own get these, see rnd.js
+  // what hangs under three of them. It is the same gun in the hands, only with another trigger
+  m16gl: G('Grenade launcher', 'Launcher', 2, null, null, 60, null, 'Under the barrel. Goes off on contact.', { mag: 1, spare: 2, launch: 'nade40', ads: .22, move: .98, reload: [2.2, 2.2], alt: 'm16', hidden: true, nobot: true, old: 1, under: 'm16' }),
+  rk47gl: G('Grenade launcher', 'Launcher', 2, null, null, 60, null, 'Under the barrel. Goes off on contact.', { mag: 1, spare: 2, launch: 'nade40', ads: .22, move: .98, reload: [2.2, 2.2], alt: 'rk47', hidden: true, nobot: true, old: 1, under: 'rk47' }),
+  m653gl: G('Grenade launcher', 'Launcher', 2, null, null, 60, null, 'Under the barrel. Goes off on contact.', { mag: 1, spare: 2, launch: 'nade40', ads: .22, move: .98, reload: [2.2, 2.2], alt: 'm653', hidden: true, nobot: true, old: 1, under: 'm653' }),
+  m653: G('M653', 'Assault', 1, [33, 23], [22, 42], 780, [.5, .22, .06], 'The short black rifle. Quick in a doorway, a little wilder far out.', { old: 1, hidden: true, nobot: true, ads: .2, move: .98, hip: [2.4, 4], ideal: 18 }),
+  rk47: G('RK-47', 'Assault', 1, [42, 32], [28, 50], 600, [.78, .34, .1], 'Steel and beech wood. Kicks like a mule and stops whatever it hits.', { old: 1, hidden: true, nobot: true, hip: [2.9, 4.8], ads: .26, pen: .9, ideal: 22 }),
+  fal: G('FAL', 'Assault', 2, [48, 40], [40, 66], 560, [.98, .36, .09], 'A full sized cartridge. Best one press at a time.', { old: 1, hidden: true, nobot: true, mag: 20, spare: 100, ads: .28, move: .94, hip: [3.2, 5.2], pen: 1, ideal: 30 }),
+  mp5: G('MP5', 'SMG', 1, [30, 20], [14, 27], 800, [.34, .18, .03], 'So calm in the hands that it hardly seems to fire.', { old: 1, hidden: true, nobot: true, mag: 30, spare: 180, hip: [1.7, 2.7], ideal: 13 }),
+  m37: G('M37', 'Shotgun', 1, [27, 5], [6, 16], 76, [2.5, .6, 0], 'Pump action, light, loads and throws out from below.', { old: 1, hidden: true, nobot: true, pump: true, mag: 5, spare: 35, ads: .24, move: .98 }),
+  m60: G('M60', 'LMG', 2, [44, 36], [42, 68], 550, [.52, .32, .05], 'The pig. Heavy, slow, and nothing keeps standing in front of it.', { old: 1, hidden: true, nobot: true, pen: 1, ideal: 27 }),
+  m21: G('M21', 'Marksman', 2, [62, 54], [50, 80], 300, [1.25, .3, .08], 'A walnut stocked rifle with glass on it. Twice is enough.', { old: 1, hidden: true, nobot: true, mag: 20, spare: 80, ads: .29 }),
+  svd: G('SVD', 'Marksman', 3, [72, 60], [52, 82], 220, [1.6, .4, .1], 'Long, thin and patient. Two to the body, one to the head.', { old: 1, hidden: true, nobot: true, mag: 10, spare: 60, headMul: 1.5, ads: .31, settle: 6.5, ideal: 38, zoom: 34, pen: .9 }),
   mk22: G('Mk 22', 'Sidearm', 0, [1, 1], [45, 70], 74, [.7, .16, .02], 'Shoots darts, not bullets. In the head it works at once.', { mag: 8, spare: 40, hidden: true, quiet: true, dart: true, nobot: true, snd: 'p226', pen: 0, hip: [.9, 1.8], reload: [1.5, 1.9] }),
   m1911: G('M1911', 'Sidearm', 0, [46, 28], [12, 26], 420, [1, .25, .04], 'The VIP\'s own pistol.', { mag: 8, spare: 48, hidden: true, snd: 'p226' }),
   p226: G('P226', 'Sidearm', 1, [40, 24], [11, 23], 400, [.95, .28, .04], 'Hits harder than it looks.', { mag: 12, spare: 48 }),
@@ -107,6 +120,7 @@ export const ATTACHMENTS = {
   magnum: { name: 'Magnum shells', slot: 'mag', cost: 1, desc: 'A tenth more damage and a lot more kick.', only: ['Shotgun'] },
   linked: { name: 'Linked triggers', slot: 'stock', cost: 2, desc: 'One pull fires both barrels at once. Then you are empty.', only: ['dbarrel'] },
   loops: { name: 'Loose rounds', slot: 'mag', cost: 1, desc: 'Rounds in loops where your hand already is. Reload a quarter faster.', only: ['lever', 'saa', 'musket'] },
+  ugl: { name: 'Grenade launcher', slot: 'tube', cost: 2, desc: 'Under the barrel, three grenades. Same button as any second way of firing.', only: ['m16', 'rk47', 'm653'], hidden: true },
   tdrum: { name: 'Drum magazine', slot: 'mag', cost: 1, desc: 'Fifty rounds. Heavier to raise and slower to change.', only: ['thompson'] },
   tgrip: { name: 'Front pistol grip', slot: 'under', cost: 1, desc: 'The gangster grip. Cuts sideways pull by a third, and steadier from the hip.', only: ['thompson'] },
   cutts: { name: 'Cutts and finned barrel', slot: 'muzzle', cost: 1, desc: 'The 1928 barrel. Cuts climb by a quarter.', only: ['thompson'] },
@@ -258,7 +272,7 @@ export const MARKPP = { viper: 1, ram: 3, scythe: 5, rose: 7, dragon: 9 }; // em
 export const COLORS = ['#d94a3a', '#e08a2c', '#e3c53a', '#7fae45', '#3f9d8a', '#3d86c6', '#5a5fc7', '#9a56b8', '#c9537f', '#d9d9d4', '#8c9299', '#2c3036'];
 
 export const clsOf = id => WEAPONS[id].cls;
-export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPONS[weapon]; if (!a || !w || a.only && !a.only.includes(w.cls) && !a.only.includes(weapon) || a.notfor?.includes(weapon) || w.noatt?.includes(att)) return false; if (w.alt) return true; if (w.noads && a.slot === 'optic') return false; if (w.quiet && att === 'suppressor') return false; if (w.laser && att === 'laser') return false; if (w.burst && att === 'rapid') return false; if (weapon === 'mag44' && (a.slot === 'muzzle' || a.slot === 'barrel')) return false; return !(a.no || []).includes(w.cls); }
+export function fits(att, weapon) { const a = ATTACHMENTS[att]; const w = WEAPONS[weapon]; if (!a || !w || a.hidden || a.only && !a.only.includes(w.cls) && !a.only.includes(weapon) || a.notfor?.includes(weapon) || w.noatt?.includes(att)) return false; if (w.alt) return true; if (w.noads && a.slot === 'optic') return false; if (w.quiet && att === 'suppressor') return false; if (w.laser && att === 'laser') return false; if (w.burst && att === 'rapid') return false; if (weapon === 'mag44' && (a.slot === 'muzzle' || a.slot === 'barrel')) return false; return !(a.no || []).includes(w.cls); }
 export const maxAttach = lo => lo.wild.includes('gunfighter') ? 5 : 3, maxAttach2 = lo => lo.wild.includes('sidefighter') ? 3 : 1;
 
 // Make a loadout legal, whatever was saved or generated.
@@ -305,7 +319,7 @@ export function fixLoadout(lo) {
 // Final numbers for a gun with attachments and perks applied.
 export function resolveGun(id, att, perks) {
   const w = WEAPONS[id], g = { ...w, id, att: att.slice(), dmg: w.dmg.slice(), range: w.range.slice(), reload: w.reload.slice(), kick: w.kick.slice(), hip: w.hip.slice(), sprintOut: { SMG: .2, Shotgun: .22, Sidearm: .16, Assault: .26, Melee: .05, Marksman: .3, LMG: .42, Sniper: .4, Launcher: .4 }[w.cls], swap: { Sidearm: .38, SMG: .55, LMG: 1.0, Sniper: .8, Launcher: .85 }[w.cls] ?? .68 };
-  const has = a => att.includes(a), p = a => perks.has(a);
+  const has = a => !w.under && att.includes(a), p = a => perks.has(a); if (has('ugl')) g.alt = id + 'gl';
   g.sight = has('reddot') ? 'reddot' : has('holo') ? 'holo' : has('scope3') ? 'scope3' : has('thermal') ? 'thermal' : (w.optic || 'iron'); if (id === 'longhorn2' && (g.sight === 'reddot' || g.sight === 'holo')) g.sight = 'scope8';
   if (has('holo')) g.zoom -= 2; if (has('scope3') && !w.optic) { g.zoom = 32; g.ads *= 1.12; } if (has('thermal')) { g.zoom = Math.min(g.zoom, 30); g.ads *= 1.12; } if (w.cls === 'Marksman' && (has('reddot') || has('holo'))) { g.zoom = 48; g.ads *= .9; }
   g.quiet = !!w.quiet || has('suppressor');

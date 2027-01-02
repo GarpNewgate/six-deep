@@ -5,7 +5,7 @@ export { T };
 const G3 = T.GLSL3, V3 = T.Vector3;
 export const U = { // shared uniforms
   tA: { value: null }, tN: { value: null }, tSky: { value: null }, tLamp: { value: null }, uSkyK: { value: 1 }, uMinA: { value: new V3(.1, .1, .1) }, uLampK: { value: 1 }, uSunCol: { value: new V3(1, 1, 1) }, uSunDir: { value: new V3(0, 1, 0) },
-  tSS: { value: null }, tSD: { value: null }, mSS: { value: new T.Matrix4() }, mSD: { value: new T.Matrix4() }, uSh: { value: 1 }, uFog: { value: new V3(.5, .5, .5) }, uFogN: { value: new T.Vector2(20, 150) }, uTime: { value: 0 },
+  tSS: { value: null }, tSD: { value: null }, mSS: { value: new T.Matrix4() }, mSD: { value: new T.Matrix4() }, uSh: { value: 1 }, uNear: { value: 0 }, uFog: { value: new V3(.5, .5, .5) }, uFogN: { value: new T.Vector2(20, 150) }, uTime: { value: 0 },
   uPL: { value: [...Array(6)].map(() => new T.Vector4()) }, uPC: { value: [...Array(6)].map(() => new V3()) }, uPN: { value: 0 }, uSpotP: { value: new V3() }, uSpotD: { value: new V3(0, 0, 1) }, uSpotC: { value: new V3() }, uTop: { value: new V3() }, uMid: { value: new V3() }, uLow: { value: new V3() }, uCam: { value: new V3() }, uVP: { value: new T.Matrix4() }, uCamW: { value: new T.Matrix4() }, uExp: { value: 1 },
 };
 const COMMON = `
@@ -66,6 +66,9 @@ void main(){ vec3 p=position, n=normal;
 const FRAG = COMMON + `
 in vec3 vP, vN, vC, vSk, vLa; in vec2 vU, vLm; flat in float vLy; in float vG; out vec4 o;
 uniform vec3 uFlash; uniform float uRim, uFade;
+#ifdef BONES
+uniform float uNear; /* the picture is taken from inside a head: whatever of a body is that close to the lens is left out */
+#endif
 #if defined(BONES)&&!defined(VIEW)
 in float vCt; uniform float uCutT;
 #endif
@@ -108,11 +111,18 @@ void finish(vec3 V, vec3 N, out vec3 c, out vec3 e, out float m){
 #endif
 const float SP[21]=float[21](.03,.04,.05,.05,.03,.10,.07,.30,.22,.42,.10,.10,.02,.03,.08,.02,.34,.16,.05,.1,.0);
 const float CK[21]=float[21](.55,.7,.34,.42,.6,.8,.8,.7,.9,.8,.7,.75,.75,.6,.45,.16,.8,.8,.5,1.,1.);
-void main(){ if(uFade>.01&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uFade) discard;
+void main(){
+#ifdef BONES
+ if(uNear>0.&&distance(vP,uCam)<uNear) discard;
+#endif
+ if(uFade>.01&&fract(52.9829*fract(dot(floor(gl_FragCoord.xy),vec2(.06711,.00584))))<uFade) discard;
 #if defined(BONES)&&!defined(VIEW)
  if(uCutT>0.){ if(vCt<0.) discard; if(!gl_FrontFacing||vCt<.004){ o=vec4(vec3(.006)+vec3(9.,2.6,.5)*exp(-uCutT*2.2)*step(vCt,.004),1.); return; } }
 #endif
  int L=int(vLy+.5); vec3 n=normalize(vN); if(!gl_FrontFacing) n=-n; vec3 a=mix(textureLod(tA,vec3(vU,float(L)),9.).rgb,texture(tA,vec3(vU,float(L))).rgb,CK[L]); vec3 t=texture(tN,vec3(vU,float(L))).xyz*2.-1.; t.xy*=CK[L]*.85;
+#ifdef BONES
+ if(uNear>0.){ float nk=smoothstep(.2,1.3,distance(vP,uCam)); a=mix(textureLod(tA,vec3(vU,float(L)),9.).rgb,a,.12+.88*nk); t.xy*=.2+.8*nk; } /* nobody sees the weave of his own sleeve as big as coins */
+#endif
  vec3 dp1=dFdx(vP), dp2=dFdy(vP); vec2 d1=dFdx(vU), d2=dFdy(vU); vec3 q1=cross(dp2,n), q2=cross(n,dp1), tt=q1*d1.x+q2*d2.x, bb=q1*d1.y+q2*d2.y; float iv=inversesqrt(max(max(dot(tt,tt),dot(bb,bb)),1e-12)); vec3 N=normalize(tt*iv*t.x+bb*iv*t.y+n*t.z);
  vec3 al=a*vC;
 #if defined(CAMO)

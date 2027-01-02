@@ -1,6 +1,6 @@
 // The ones who only come for the White Blade: soldiers who leap from roof to roof, and Alucard.
 // Alucard cannot be shot or cut to death. At nothing he drops, heals and gets up again, unless somebody takes hold of him while he is down.
-import { Grunt } from './grunt.js'; import { begin, open, guarded, up, medal, facing as turned } from './cqc.js'; import { hop } from './leap.js'; import { clamp, dist2, wrap } from './util.js'; import { BULLET } from './world.js'; import { EYE } from './soldier.js';
+import { Grunt } from './grunt.js'; import { begin, open, guarded, up, medal, turnOver, SNAKES, facing as turned } from './cqc.js'; import { hop } from './leap.js'; import { clamp, dist2, wrap } from './util.js'; import { BULLET } from './world.js'; import { EYE } from './soldier.js';
 export const MEND = 7, CUT = 58, PIN = 2.4; const SPEED = 12.5;
 export class Fiend extends Grunt {
   reset() { super.reset(); this.nx = 0; this.high = false; this.side = 1; this.after = null; }
@@ -17,17 +17,19 @@ export class Fiend extends Grunt {
     this.aimAt(Math.atan2(-dx, -dz), 0, dt, 1.3); const flat = Math.abs(p.y - s.y) < .7; if (this.after && see && flat && d < 4) { this.after = null; this.nx = now; return this.cutAt(p); }
     if (now > this.nx && s.grounded) {
       const R = r.next(), rage = 1 - clamp((s.falls || 0) * .12, 0, .4); this.nx = now + r.range(.7, 1.3) * rage; if (this.high) { this.high = false; if (see && R < .6) return this.throwAt(p, 1); if (hop(this, p, 1.2, 3, false)) { this.after = p; return; } }
-      if (see && flat && d < 9 && R < .62) return this.cutAt(p); if (see && d > 3 && R < .84) return this.throwAt(p, r.chance(.4) ? 2 : 1); if (hop(this, p, 7, 17, true)) { this.high = s.cq.y1 > p.y + 1; this.nx = now + s.cq.d + .7; return; } if (see && flat && d < 9) return this.cutAt(p);
+      if (see && flat && d < 9 && R < (now < (this.shyT || 0) ? .25 : .62)) return this.cutAt(p); if (see && d > 3 && R < .84) return this.throwAt(p, r.chance(.4) ? 2 : 1); if (hop(this, p, 7, 17, true)) { this.high = s.cq.y1 > p.y + 1; this.nx = now + s.cq.d + .7; return; } if (see && flat && d < 9) return this.cutAt(p);
     }
     // in between: round and round, just out of reach
     if (see && d < 13) { if (r.chance(dt * .5)) this.side *= -1; const k = d < 5 ? -.7 : d > 8 ? .7 : 0, x = -dz / d * this.side + dx / d * k, z = dx / d * this.side + dz / d * k; if (this.nav.straight(s.x, s.y, s.z, s.x + x, s.y, s.z + z)) this.moveDir(x, z, 1); else this.side *= -1; this.path = null; return; }
     if (!this.path && now > (this.reT || 0)) { this.reT = now + .6; const n = this.nav, a = n.nodeAt(p.x, p.y, p.z); if (a < 0 || !this.go(a, 0)) { const t = this.nearSpot(p.x, p.y, p.z, 6); if (t >= 0) this.go(n.t[t], 0); } } if (this.path && this.follow(dt, 1, true)) this.path = null; this.unstick(dt);
   }
+  // a bot with the same training does it too, not every time
+  caught(o) { const now = this.m.time; if (!o.bot || !SNAKES.has(o.hero) || o.cq && o.cq.k !== 'hit' || now < (o.ctrT || 0) || turned(o, this.s.x, this.s.z) < -.2) return false; o.ctrT = now + 2.5; return this.r.chance(.22 + .4 * (o.bot.k?.sense ?? .5)); }
   cutAt(p) { const s = this.s, x = p.x - s.x, z = p.z - s.z, l = Math.hypot(x, z) || 1; s.yaw = Math.atan2(-x, -z); begin(this.m, s, 'lunge', p, { d: .34 + clamp(l + .8, 1.5, 9) / SPEED, x: x / l, z: z / l, n: 1 + (this.id + (this.nn = (this.nn || 0) + 1)) % 2 }); }
   throwAt(p, n) { const s = this.s; s.yaw = Math.atan2(s.x - p.x, s.z - p.z); begin(this.m, s, 'cast', p, { d: .62, n }); }
   lunge(q) {
     const s = this.s, m = this.m, t = m.time - q.st; if (q.done || t < .2) return; for (const o of m.soldiers) if (o.team !== s.team && up(o) && dist2(o.x, o.z, s.x, s.z) < 1.35 && Math.abs(o.y - s.y) < 1.2) {
-      q.done = true; const x = o.x - s.x, z = o.z - s.z, l = Math.hypot(x, z) || 1; if (guarded(s, o)) { m.ev('clang', { x: o.x - x / l * .3, y: o.y + 1.1, z: o.z - z / l * .3, v: o }, s); begin(m, s, 'stun', o, { d: 1.25, x: -x / l, z: -z / l }); medal(m, o, 'Parried', 50); open(m, o); return; }
+      q.done = true; const x = o.x - s.x, z = o.z - s.z, l = Math.hypot(x, z) || 1; if (o.cq?.ct && o.cq.o === s || this.caught(o)) { turnOver(m, o, s); return; } if (guarded(s, o)) { m.ev('clang', { x: o.x - x / l * .3, y: o.y + 1.1, z: o.z - z / l * .3, v: o }, s); begin(m, s, 'stun', o, { d: 1.25, x: -x / l, z: -z / l }); medal(m, o, 'Parried', 50); open(m, o); return; }
       m.damage(o, s, CUT, 'fang', { dx: x / l, dz: z / l, x: o.x, y: o.y + 1.1, z: o.z }); return; }
   }
   // three at the chest, or one into the shadow of whoever stands still

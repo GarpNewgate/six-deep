@@ -47,7 +47,7 @@ export function gait9(s, dt, press, locked) {
   } else if (!s.arc && push) drive(s, dx * Math.max(V, 2.5), dz * Math.max(V, 2.5), 1.2, dt);
   if (press('jump') && !locked && !s.planting && s.grounded && !(s.jumpLock > now) && !s.stance) {
     const [fx, fz] = push ? [dx, dz] : dirOf(s.head), v = Math.hypot(s.vx, s.vz); s.jumpLock = now + .4; s.xK = 0; s.xDg = null;
-    if (!(push && hop(m, s, fx, fz, Math.max(v, 4))) && !spring(m, s, fx, fz)) { if (push && s.tryMantle(true)) { s.save(); s.common(dt); return; } const f = v > 6 ? v : push ? 6.4 : 0; s.vx = fx * f; s.vz = fz * f; s.vy = v > 6 ? 7.4 : push ? 6.6 : 8.4; s.arc = v > 6 ? 19 : push ? 18 : 0; m.ev('jump', s); } s.grounded = false; if (push) s.head = Math.atan2(-s.vx, -s.vz); s.xJ = now;
+    if (m.dead) { if (push && s.tryMantle(true)) { s.save(); s.common(dt); return; } s.vy = 5.35; s.arc = 0; m.ev('jump', s); } else if (!(push && hop(m, s, fx, fz, Math.max(v, 4))) && !spring(m, s, fx, fz)) { if (push && s.tryMantle(true)) { s.save(); s.common(dt); return; } const f = v > 6 ? v : push ? 6.4 : 0; s.vx = fx * f; s.vz = fz * f; s.vy = v > 6 ? 7.4 : push ? 6.6 : 8.4; s.arc = v > 6 ? 19 : push ? 18 : 0; m.ev('jump', s); } s.grounded = false; if (push) s.head = Math.atan2(-s.vx, -s.vz); s.xJ = now;
   } else if (i.jump && !s.grounded && push > .3 && s.vy < 2 && !s.arc && s.tryMantle(true)) { s.save(); s.common(dt); return; }
   const was = Math.hypot(s.vx, s.vz), g0 = s.grounded; s.travel(dt, press, locked); if (!s.alive) return; if (!g0 && s.grounded) { s.xL = m.time; if (was > 7 && !run) s.xK = m.time + .24; }
 }

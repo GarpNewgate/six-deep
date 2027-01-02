@@ -17,7 +17,7 @@ export function warFx(S, e) {
 // what stands on the screen
 export function warLog(S, e) {
   const { a, b, c } = e, H = S.hud, h = S.h, d = near(S, a); if (e.type === 'door') { if (c === 'lock' && d < 13) H.note('The door is locked', '#ff8a6a'); return; }
-  if (e.type === 'keys') { if (b === 'here' && d < 30 && S.m.time - (S.keyT ?? -99) > 60) { S.keyT = S.m.time; H.note('You can hear keys', '#ff8a6a'); } if (b === 'down' && (c === h || d < 26)) H.note('Mister Keys is down', GOLD); return; }
+  if (e.type === 'keys') { if (b === 'here' && d < 30 && S.m.time - (S.keyT ?? -99) > 60) { S.keyT = S.m.time; H.note('You hear keys jingling', '#ff8a6a'); } if (b === 'down' && (c === h || d < 26)) H.note('Mister Keys is down', GOLD); return; }
   if (b === 'cry' && d < 19) { const w = words(e); H.cry9 = { text: w.text, who: w.who, t: 0 }; } if (b === 'dead') { const mine = c === S.my; if (c >= 0) H.big('GOLGOTCHA IS DEAD', `${mine ? h?.sq === e.d?.sq ? 'Your squad' : 'Your army' : 'The enemy'} gets ${e.d?.n || 0} points`, mine ? OK : GOLD, 3); }
 }
 export function warHud(H, S, m, h, dt) {

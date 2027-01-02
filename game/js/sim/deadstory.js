@@ -15,12 +15,12 @@ export function finish(m, id, s) {
 }
 export function offers(m, s, add) {
   const Z = m.dead, P = m.map.spots; for (const q of now9(m)) { if (q.wait) continue; const p = place(m, q); if (!p || q.keys && (p.st !== 'kneel' || p.friend)) continue; add(p, q.at === 'moss' ? 3 : 1.9, () => q.ride ? board(m, s, q) : { id: 'step:' + q.id, t: q.do, hold: q.hold, far: -.4, go: () => finish(m, q.id, s) }); }
-  if (Z.done.line) for (const k of ['leverA', 'leverB']) if (!Z.boss && k === 'lever' + Z.side && !Z.ride && !ready(Z, STEP.out)) add(P[k], 1.6, () => board(m, s, { id: 'again', do: Z.side === 'A' ? 'Ride to the laboratory' : 'Ride back to the station', hold: 1 }));
+  if (Z.done.line) for (const k of ['leverA', 'leverB']) if (!Z.boss && k === 'lever' + Z.side && !Z.ride && !ready(Z, STEP.out)) add(P[k], 1.6, () => board(m, s, { id: 'again', do: Z.side === 'A' ? 'Ride to the lab' : 'Ride back to the station', hold: 1 }));
 }
 // ---------- the carriage ----------
 const CAR = { hx: 1.75, hz: 5.9 }; export const car = (m, side) => { const d = m.map.doors.find(d => d.id === 'car' + side); return { x: d.x - 1.76, y: d.y, z: d.z }; };
 export const aboard = (m, s, side = m.dead.side) => { const c = car(m, side); return Math.abs(s.x - c.x) < CAR.hx && Math.abs(s.z - c.z) < CAR.hz && Math.abs(s.y - c.y) < 1.6; };
-function board(m, s, q) { const Z = m.dead, L = m.soldiers.filter(s => s.alive), n = L.filter(o => aboard(m, o)).length; if (!s.bot) Z.call = m.time + 12; return n < L.length ? { id: 'wait', t: `Everybody has to be in here. ${n} of ${L.length}`, no: 'x', far: -.4 } : { id: 'step:' + q.id, t: q.do, hold: q.hold, far: -.4, go: () => leave(m, s, q) }; }
+function board(m, s, q) { const Z = m.dead, L = m.soldiers.filter(s => s.alive), n = L.filter(o => aboard(m, o)).length; if (!s.bot) Z.call = m.time + 12; return n < L.length ? { id: 'wait', t: `Waiting for everybody to get on. ${n} of ${L.length}`, no: 'x', far: -.4 } : { id: 'step:' + q.id, t: q.do, hold: q.hold, far: -.4, go: () => leave(m, s, q) }; }
 function leave(m, s, q) { const Z = m.dead; if (Z.ride) return; Z.ride = { t: 0, from: Z.side, q: q.id }; if (q.id !== 'again') finish(m, q.id, s); shut(m, 'car' + Z.side); m.ev('ride', Z.side, null, 'go'); }
 function shut(m, id) { const d = m.dead.doors.find(d => d.id === id); d.open = false; m.mode.doors(m); m.ev('door', d, null, 'shut'); }
 function ride(m, dt) {

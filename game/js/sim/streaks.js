@@ -1,5 +1,5 @@
 // What streaks put on the map: sentries, launchers, crates, little cars, missiles and fire, and what steers them.
-import { clamp, dist2, wrap, lerp } from './util.js'; import { SIGHT, BULLET, STEP } from './world.js'; import { STREAKS } from './data.js';
+import { open9, lacks } from './supply.js'; import { clamp, dist2, wrap, lerp } from './util.js'; import { SIGHT, BULLET, STEP } from './world.js'; import { STREAKS } from './data.js';
 export const GEAR = { sentry: { hp: 360, life: 75, h: 1.4, r: .52, c: .72 }, sam: { hp: 300, life: 90, h: 1.1, r: .55 }, crate: { hp: 0, life: 60, h: .8, r: .6 }, car: { hp: 45, life: 25, h: .25, r: .32 }, missile: { hp: 0, life: 9, h: 0, r: .3 }, fire: { hp: 0, life: 9, h: 0, r: 2.5 }, gas: { hp: 0, life: 9, h: 0, r: 3 }, nadegun: { hp: 420, life: 75, h: 1.4, r: .52, c: .72 } };
 export const AIMED = new Set(['strike', 'napalm']), RIDES = new Set(['car', 'missile', 'gunner']), GUNT = 33; // what you steer yourself, and how long a chopper gunner stays
 const POOL = { satcom: 20, jammer: 12, vests: 14, dog: 12, sentry: 14, strike: 12, car: 10, missile: 10, napalm: 8, sweep: 6, sam: 6, helo: 5, dogs: 3, gunner: 2, emp: 1 }, AT = (yaw, p) => [-Math.sin(yaw) * Math.cos(p), Math.sin(p), -Math.cos(yaw) * Math.cos(p)];
@@ -27,7 +27,7 @@ export class Thing {
     if (!T || this.look > 0 || T.t < (T.kind ? .7 : 3)) return; this.look = 2.4; m.ev('gearshot', this, { x: T.x, y: T.y, z: T.z }); if (T.kind) { if (m.rng.chance(.6)) { T.gone = true; m.ev('gearout', T, this.owner); if (T.owner.ride === T) m.unride(T.owner); } } else m.hurtHelo(T, this.owner, 420);
   }
   crate(dt) {
-    const m = this.m; if (!this.land) { this.y -= 8 * dt; const f = m.world.floor(this.x, this.y, this.z, .4, 8 * dt + .3); if (this.y <= f + .02) { this.y = f; this.land = this.t; m.ev('crate', this); for (const s of m.soldiers) if (s.alive && s.team !== this.team && dist2(s.x, s.z, this.x, this.z) < 1 && Math.abs(s.y - this.y) < 1.8) m.damage(s, this.owner, 400, 'crate', {}); } return; }
+    const m = this.m; if (!this.land) { this.y -= 8 * dt; const f = m.world.floor(this.x, this.y, this.z, .4, 8 * dt + .3); if (this.y <= f + .02) { this.y = f; this.land = this.t; m.ev('crate', this); for (const s of m.soldiers) if (s.alive && s.team !== this.team && dist2(s.x, s.z, this.x, this.z) < 1 && Math.abs(s.y - this.y) < 1.8) m.damage(s, this.owner, 400, 'crate', {}); } return; } if (this.what === 'supply') return open9(m, this, dt);
     const near = s => s.alive && !s.ride && dist2(s.x, s.z, this.x, this.z) < 1.8 && Math.abs(s.y - this.y) < 1.5; let w = m.soldiers[this.who]; if (!w || !near(w)) { w = m.soldiers.filter(near).sort((a, b) => (b === this.owner) - (a === this.owner) || (b.team === this.team) - (a.team === this.team))[0]; this.prog = 0; this.who = w ? w.id : -1; } if (!w) return;
     this.prog += dt / (w === this.owner ? 1 : w.team === this.team ? 2 : 2.5); if (this.prog < 1) return; if (this.what === 'ammo') { for (const G of w.guns) { G.mag = G.g.mag; G.spare = G.g.spare; } m.ev('pickup', w, 'full'); } else { w.ready.push(this.what); m.ev('streak', w, this.what); } if (w.team !== this.team) m.award(w, 100, 'Crate stolen'); else if (w !== this.owner) m.award(this.owner, 50, 'Crate shared'); m.ev('gearout', this); return false;
   }
@@ -52,8 +52,9 @@ export const StreakOps = {
   // a clear bit of floor in front of somebody
   spotFor(s, k) { const w = this.world, fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw); for (const d of k === 'crate' ? [4, 2.8, 1.6] : [1.4, 1, .6]) { const x = s.x + fx * d, z = s.z + fz * d, y = w.floor(x, s.y + .3, z, .2, .5); if (Math.abs(y - s.y) > .7 || !w.free(x, y, z, k === 'car' ? .28 : k === 'sentry' ? .5 : .42, k === 'car' ? .3 : k === 'sentry' ? 1.4 : 1.1) || !w.clear(s.x, s.y + 1, s.z, x, y + .6, z, BULLET)) continue; if (k === 'crate' && w.ceiling(x, y + 1, z, .5) < 60) continue; return { x, y, z }; } return null; },
   toss(s) { this.mode.toss?.(this, s); },
+  addThing(s, kind, x, y, z, more) { const o = new Thing(this, s, kind, x, y, z, s.yaw, more); this.things.push(o); return o; },
   // what matters to a squad: the mode's own list, and crates lying around
-  objectives(t) { const L = this.mode.objectives(this, t); for (const c of this.things) if (c.kind === 'crate' && c.land) L.push({ kind: 'grab', x: c.x, y: c.y, z: c.z, r: .6, w: c.team === t ? .5 : .6, slots: 1, ref: c, crate: true }); return L; },
+  objectives(t) { const L = this.mode.objectives(this, t); for (const c of this.things) if (c.what === 'supply') { if (c.team === t && c.land && c.got && this.soldiers.some(s => s.team === t && s.alive && !s.down && !s.kind && !c.got.has(s.id) && dist2(s.x, s.z, c.x, c.z) < 26 && lacks(this, s))) L.push({ kind: 'grab', x: c.x, y: c.y, z: c.z, r: .6, w: .5, slots: 2, ref: c, crate: true }); } else if (c.kind === 'crate' && c.land) L.push({ kind: 'grab', x: c.x, y: c.y, z: c.z, r: .6, w: c.team === t ? .5 : .6, slots: 1, ref: c, crate: true }); return L; },
   emped(t) { return this.time < this.radar[t].emp; },
   useStreak(s, idx = s.ready.length - 1, at) {
     if (this.mode.belt) return this.canStreak(s, s.ready[idx], at) === true ? this.mode.use(this, s, idx, at) : this.canStreak(s, s.ready[idx], at);

@@ -1,5 +1,5 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
-import { Tram } from './tram.js';
+import { drop9 } from './supply.js'; import { Tram } from './tram.js';
 import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
@@ -136,7 +136,7 @@ export class Match {
   // one of the horde. s: who did it, if anybody
   hitBeast(o, s, d, quiet, part = 'chest', at) {
     if (o.hp <= 0) return; o.hurt(d, part, s); const dead = o.hp <= 0; this.mode.onBeast?.(this, o, s, dead, part, quiet); if ((!quiet || dead) && s) this.ev('hit', s, o, part === 'head' ? 'head' : 'dog', { dead, ...(at ? { x: at[0], y: at[1], z: at[2] } : {}) }); if (!dead) return;
-    const l = s ? Math.max(.1, dist2(o.x, o.z, s.x, s.z)) : 1; this.ev('beastdown', { k: o.bk, x: o.x, y: o.y, z: o.z, yaw: o.yaw, seed: o.seed, low: o.low ? 1 : 0, dx: s ? (o.x - s.x) / l : 0, dz: s ? (o.z - s.z) / l : 0, head: part === 'head' ? 1 : 0, lift: part === 'lift' ? 1 : 0, n: o.nid }); if (o.K.boss) this.horde.felled(o); else if (s) { this.award(s, o.K.pay + (part === 'head' ? 10 : 0), o.K.name); s.st.beasts = (s.st.beasts || 0) + 1; }
+    const l = s ? Math.max(.1, dist2(o.x, o.z, s.x, s.z)) : 1; this.ev('beastdown', { k: o.bk, x: o.x, y: o.y, z: o.z, yaw: o.yaw, seed: o.seed, low: o.low ? 1 : 0, dx: s ? (o.x - s.x) / l : 0, dz: s ? (o.z - s.z) / l : 0, head: part === 'head' ? 1 : 0, lift: part === 'lift' ? 1 : 0, n: o.nid, ...(o.fl ? { fl: o.fl } : {}) }); if (o.K.boss) this.horde.felled(o); else if (s) { this.award(s, o.K.pay + (part === 'head' ? 10 : 0), o.K.name); s.st.beasts = (s.st.beasts || 0) + 1; }
   }
   // somebody who is down can be finished off, so nobody picks them up
   hitBody(g, s, d) { if (!this.tags.includes(g)) return; g.hp = (g.hp ?? 100) - d; this.ev('hit', s, g, 'body'); if (g.hp <= 0) { this.tags.splice(this.tags.indexOf(g), 1); this.award(s, 50, 'Finished'); this.ev('tag', s, g, 1); } }
@@ -176,6 +176,7 @@ export class Match {
   }
   meleeTarget(s) { let b = null, bd = 2.7; const fx = -Math.sin(s.yaw), fz = -Math.cos(s.yaw); for (const o of this.soldiers) if (o.alive && !(o.down && !o.down.hp) && o.team !== s.team && Math.abs(o.y - s.y) < 1.5) { const dx = o.x - s.x, dz = o.z - s.z, d = Math.hypot(dx, dz); if (d < bd && (dx * fx + dz * fz) / d > .8 && (this.world.clear(s.x, s.eyeY, s.z, o.x, o.y + o.eye * .7, o.z, BULLET) || d < 1.5 && this.world.clear(s.x, s.y + .4, s.z, o.x, o.y + .3, o.z, BULLET))) { bd = d; b = o; } } return b; }
   melee(s) {
+    if (this.mode.punch?.(this, s)) return;
     const t = this.meleeTarget(s); if (t) { this.damage(t, s, 135, 'knife', { dx: t.x - s.x, dz: t.z - s.z, x: t.x, y: t.y + 1.1, z: t.z }); this.ev('stab', s, t); return; }
     for (const d of this.dogs) if (d.team !== s.team && dist2(d.x, d.z, s.x, s.z) < (d.bk ? 1.9 + d.K.r : 2)) { if (!d.bk) this.hitDog(d, s, 999, true); else if (Math.abs(d.y - s.y) < 1.5 && Math.abs(wrap(Math.atan2(s.x - d.x, s.z - d.z) - s.yaw)) < .8) { this.hitDog(d, s, 150); this.ev('stab', s, null); break; } } for (const o of this.things.slice()) if (o.hp > 0 && o.team !== s.team && dist2(o.x, o.z, s.x, s.z) < 1.9 && Math.abs(o.y - s.y) < 1.5) this.hitGear(o, s, 190, true);
     const cp = Math.cos(s.pitch), h = this.world.ray(s.x, s.eyeY, s.z, -Math.sin(s.yaw) * cp, Math.sin(s.pitch), -Math.cos(s.yaw) * cp, 1.5, BULLET); if (h) this.ev('scrape', s);
@@ -228,6 +229,7 @@ export class Match {
       else if (k === 'knife') { if (o.stuck && o.age > .4) for (const s of this.soldiers) if (s === o.owner && s.alive && dist2(s.x, s.z, o.x, o.z) < 1.2 && Math.abs(s.y - o.y) < 1.6) { s.nLethal++; o.dead = true; this.ev('pickup', s, 'knife'); } if (o.t < 0) o.dead = true; }
       else if (k === 'sensor') { if (o.stuck && this.time > (o.nextP || 0)) { o.nextP = this.time + 1.4; for (const s of this.soldiers) if (s.alive && s.team !== o.team && dist2(s.x, s.z, o.x, o.z) < 11) this.ping(s); this.ev('sensor', o); } if (o.t < 0) o.dead = true; }
       else if (k === 'trophy') { if (o.t < 0) o.dead = true; else if (o.stuck && o.age > 1) this.trophy(o); }
+      else if (k === 'marker') { if (o.t < 0) o.dead = true; else if (!o.cal && o.age > 1 && (o.stuck || o.age > 3)) { o.cal = true; drop9(this, o); } }
       else if (o.t <= 0) { o.dead = true; if (k === 'frag' || k === 'sticky' || k === 'stick40' || k === 'nade40' || k === 'rocket' || k === 'c4') this.explode(k, o.x, o.y + .1, o.z, o.owner); else if (k === 'smoke') { this.smokes.push({ x: o.x, y: o.y, z: o.z, t: 0, r: 0 }); this.ev('smoke', o); } else this.blind(k, o); }
       if (o.dead) this.items.splice(i, 1);
     }
@@ -241,7 +243,7 @@ export class Match {
   explode(kind, x, y, z, owner, R, dmg) {
     R = R || { frag: 6.4, sticky: 5.6, mine: 4.6, strike: 7, redline: 4.5, nade40: 4.8, stick40: 5, rocket: 6, car: 5.4, c4: 6.2, missile: 8.5, napalm: 4.4, gunner: 2.5 }[kind] || 6; dmg = dmg || { frag: 165, sticky: 170, mine: 160, strike: 240, redline: 140, nade40: 150, stick40: 150, rocket: 190, car: 220, c4: 230, missile: 280, napalm: 190, gunner: 62 }[kind] || 150; this.ev('boom', kind, x, y, z); if (this.horde) this.horde.hear({ x, y, z }, 70); if (this.locks && !this.o.guest) blast(this, x, y, z, R);
     for (const s of this.soldiers) {
-      if (!s.alive) continue; const cy = s.y + s.eye * .6, d = Math.hypot(s.x - x, cy - y, s.z - z); if (d > R) continue; if (owner && s.team === owner.team && s !== owner) continue; if (kind === 'redline' && s === owner) continue;
+      if (!s.alive) continue; const cy = s.y + s.eye * .6, d = Math.hypot(s.x - x, cy - y, s.z - z); if (d > R) continue; if (owner && s.team === owner.team && s !== owner) continue; if ((kind === 'redline' || kind === 'pop') && s === owner) continue;
       const a = this.world.clear(x, y + .15, z, s.x, cy, s.z, BULLET), b = this.world.clear(x, y + .15, z, s.x, s.eyeY, s.z, BULLET); if (!a && !b) continue; let k = d < 1.6 ? 1 : 1 - (d - 1.6) / (R - 1.6) * .82; if (!a || !b) k *= .6; const l = Math.max(.3, d); this.damage(s, owner, dmg * k * (s === owner ? this.mode.coop && kind === 'mine' ? .25 : .8 : 1), kind, { dx: (s.x - x) / l, dz: (s.z - z) / l, x: s.x, y: cy, z: s.z });
     }
     if (this.mode.finish && owner) for (const g of this.tags.slice()) if (g.body && !g.live && g.team !== owner.team && this.time - g.t > .8 && Math.hypot(g.x - x, g.y - y, g.z - z) < R * .7) this.hitBody(g, owner, dmg);

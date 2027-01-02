@@ -5,7 +5,7 @@ import { resolveGun, HEAVY, SUIT, FIRM, LETHALS, TACTICALS, SPECIALIST_ORDER, he
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
-const ahead = s => { const x = -Math.sin(s.face), z = -Math.cos(s.face); return !!s.match.world.ray(s.x, s.y + .7, s.z, x, 0, z, 1.1, STEP); };
+const ahead = s => { const x = -Math.sin(s.face), z = -Math.cos(s.face), w = s.match.world; if (w.ray(s.x, s.y + .7, s.z, x, 0, z, 1.1, STEP)) return true; for (const d of [.4, .6, .8]) { const t = w.floor(s.x + x * d, s.y, s.z + z * d, .05, .9) - s.y; if (t > .44 && t < .9) return true; } return false; }; /* knee high counts too: too high for a step, too low to be caught by the look ahead */
 export const RUN = 5.0, SPRINT = 7.15, JOG = 5.0;
 const GRAV = 16, JUMP = 5.35;
 
@@ -107,7 +107,7 @@ export class Soldier {
       if (this.tryMantle(free ? push > .1 : mz > .1)) { this.save(); this.common(dt); return; }
       { const p9 = push > .3, dx = p9 ? -sy * mz + cy * mx : -Math.sin(this.face), dz = p9 ? -cy * mz - sy * mx : -Math.cos(this.face), l = Math.hypot(dx, dz) || 1; if (free && !(this.jumpLock > now) && this.ads < .3 && (p9 || !this.stance) && lean(this, dx / l, dz / l)) { this.jumpLock = now + .3; this.save(); this.common(dt); return; } }
       if (this.stance === 2) i.want = 1; else if (this.stance === 1 && this.slideT <= 0) i.want = 0;
-      else if (this.grounded && !(this.jumpLock > now) && !(leads(this) && !this.bot && !ahead(this)) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!((this.hero === 'hush' || this.hero === 'xeno') && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : this.hero === 'xeno' ? 8.3 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
+      else if (this.grounded && !(this.jumpLock > now) && !(leads(this) && !this.bot && !ahead(this)) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!((this.hero === 'hush' || this.hero === 'xeno') && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = m.dead ? JUMP : this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : this.hero === 'xeno' ? 8.3 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
     } else if (i.jump && !this.grounded && (free ? push : mz) > .3 && this.vy < 3 && this.tryMantle(true)) { this.save(); this.common(dt); return; }
     this.travel(dt, press, locked);
   }

@@ -1,6 +1,16 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.5';
+export const VERSION = '1.20.6';
 export const NOTES = [
+  { v: '1.20.6', title: 'A longer night', date: 'January 2027', items: [
+    ['Nothing skipped by accident', 'The results after a match wait a moment before a button closes them, and a match that breaks tells you so instead of dropping you on the main menu.'],
+    ['Zombies: the Dinner Bell', 'It hangs in the yard, right of the front door. Ring it and every round comes at you with the pace of round 20, and the pay comes just as fast. Ring again to stop it. At round 20 they no longer need it.'],
+    ['Zombies: Knuckle Mocha', 'A sixth machine, down on the old platform. Your blows hit everybody in front of you, much harder, and send them flying.'],
+    ['Zombies: a better squad', 'Your squadmates nail the windows shut between rounds, stay off the furniture, and buy the new drink too. Up to 28 zombies come at once, where it used to be 20.'],
+    ['Zombies: new words', 'The people of the night say what they mean now: most of their lines are rewritten and recorded again.'],
+    ['Zombies: loose change', 'People drop coins. Ever looked what lies in front of a drinks machine?'],
+    ['Hits you can see', 'Whoever is hit, turned or thrown in close combat reacts to it: they fold, stagger and land where the blow sends them.'],
+    ['Close combat: they give up everybody', 'Hold somebody and make them talk, and for a moment you see where their whole side stands, through every wall. In Ground War it is everyone around you. Your squad knows it too, and the bots do it to you.'],
+    ['Close combat: through his eyes', 'First person now sits where the eyes really are, with your own body and arms in front of you.']] },
   { v: '1.20.5', title: 'Who has the bomb?', date: 'January 2027', items: [
     ['The bomb is always with somebody', 'With close combat on, a round of Search and Destroy or Search and Rescue could start with a bomb nobody was carrying. Now one of your squad always has it.'],
     ['VIP Escort rounds count again', 'For the same reason some rounds of VIP Escort were over the moment they began. The VIP is always a real member of the squad now.'],

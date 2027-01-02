@@ -61,7 +61,9 @@ export const GUIDE = {
     ['Run', ['sprint'], 'Nobody keeps up.'], ['Sidestep', ['crouch'], ''], ['Leap', ['jump'], 'To a roof or a ledge.'],
   ],
 };
-export const guideOf = h => h?.hero && GUIDE[h.hero] ? { name: HEROES[h.hero].name, line: HEROES[h.hero].line, rows: GUIDE[h.hero] } : null;
+// only for some: his counter when the one with the knives is about, and in Zombies what the press does to his weapon instead of the leaps
+const TURN = ['Turn him over', ['fire'], 'The moment the one with the knives dashes at you. He lands on his back, and is careful for a while.'], PRESS = { commander: 'Your darts burst. Everybody in the cloud drops, and the balloons come for them by themselves.', xeno: 'The pistol fires rounds that explode, and loads in half the time. Your fists hit twice as hard.', blade: 'The blade cuts twice as deep.' };
+export const guideOf = (h, m) => { const G = h?.hero && GUIDE[h.hero]; if (!G) return null; let rows = G; if (m?.dead) rows = rows.filter(r => r[0] !== 'Leap'); if ((h.hero === 'commander' || h.hero === 'alligator') && m?.soldiers?.some(s => s.kind === 'alucard')) rows = [...rows, TURN]; if (m?.dead && PRESS[h.hero]) rows = [...rows, ['After the press', [], PRESS[h.hero]]]; return { name: HEROES[h.hero].name, line: HEROES[h.hero].line, rows }; };
 export function guideHTML(q, I) {
   const pad = I.last === 'pad', key = a => a === 'stick' ? `<span class="key">${pad ? 'L' : 'WASD'}</span>` : /^(hold|then|\+|again)/.test(a) ? `<span class="dim" style="font-size:1.05rem">${a}</span>` : `<span class="key">${I.label(a) || I.label('use')}</span>`;
   const row = ([n, k, t], i) => `<div data-k="g${i}" style="display:grid;grid-template-columns:15rem 12rem 1fr;gap:.9rem;align-items:center;padding:.24rem 0;border-top:1px solid rgba(255,255,255,${n ? .1 : 0})"><b style="font-size:1.45rem;line-height:1.1">${n}</b><span style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap">${k.map(key).join('')}</span><span style="font-size:1.32rem;line-height:1.2;color:var(--dim)">${t}</span></div>`;

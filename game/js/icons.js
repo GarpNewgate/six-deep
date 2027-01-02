@@ -1,8 +1,8 @@
 // Little pictures of every gun, rendered once from the real models.
-import { T, U, mat } from './render/gfx.js'; import { gunGeo } from './render/soldiers.js'; import { GUN_IDS } from './render/guns.js';
+import { T, U, mat } from './render/gfx.js'; import { gunGeo } from './render/soldiers.js'; import { GUN_IDS } from './render/guns.js'; import { WEAPONS } from './sim/data.js';
 const W = 560, H = 210, L = {}, S = {};
 export const icons = {
-  gun: id => L[id] || L[id === 'longhorn2' ? 'longhorn' : id], sil: id => S[id],
+  gun: id => L[id] || L[id === 'longhorn2' ? 'longhorn' : WEAPONS[id]?.under || id], sil: id => S[id] || S[WEAPONS[id]?.under],
   async build(app, onP) {
     const { R, post, sd } = app, keep = {}; for (const [k, v] of [['uSh', 0]]) { keep[k] = U[k].value; U[k].value = v; } U.uSunDir.value.set(.35, .75, .6).normalize(); U.uSunCol.value.set(1.9, 1.85, 1.7); U.uTop.value.set(.5, .6, .8); U.uMid.value.set(.6, .65, .7); U.uLow.value.set(.4, .38, .35); U.uFogN.value.set(1e4, 1e5); U.uPN.value = 0; sd.render(R, new T.Scene()); U.tSD.value = U.tSS.value = sd.rt.depthTexture; const pr = R.getPixelRatio(), sz = R.getSize(new T.Vector2()), pw = post.w, ph = post.h; R.setPixelRatio(1); R.setSize(W, H, false); post.size(W, H); const f = post.fin.uniforms, old = [f.vig.value, f.ex.value, f.hurt.value]; f.vig.value = 0; f.ex.value = 1.75; f.hurt.value = 0;
     const sc = new T.Scene(), M = mat({ AMB: 1 }, { uAmb: { value: new T.Vector3(.75, .78, .82) }, uRim: { value: .5 } }, { side: T.DoubleSide }), wh = new T.MeshBasicMaterial({ color: 0xffffff, side: T.DoubleSide }), m = new T.Mesh(new T.BufferGeometry(), M); sc.add(m); const cam = new T.OrthographicCamera(-1, 1, 1, -1, .1, 50); cam.position.z = 10; U.uCam.value.set(0, 0, 10); cam.updateMatrixWorld(); let n = 0; const tmp = document.createElement('canvas'); tmp.width = W; tmp.height = H; const x = tmp.getContext('2d', { willReadFrequently: true });

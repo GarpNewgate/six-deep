@@ -1,5 +1,5 @@
 // Ground War: two armies, five flags, squads of four and four classes. What you carry is up to you, the class only decides your two gadgets and what you do for the others.
-import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js'; import { doorset } from './stalkers.js'; import { Horde } from './outbreak.js';
+import { labs, level, refit } from './rnd.js'; import { dist2, clamp } from './util.js'; import { randomSquad, CALLSIGNS, HEROES } from './data.js'; import { Rng } from './util.js'; import { doorset } from './stalkers.js'; import { Horde } from './outbreak.js';
 export const KITS = {
   assault: { name: 'Assault', gads: ['rocket', 'vest'], desc: 'Breaks positions open.', perk: 'Carries twice the lethal equipment.' },
   medic: { name: 'Medic', gads: ['medbag', 'cloud'], desc: 'Keeps everyone else in the fight.', perk: 'Revives anyone in a second, at full health.' },
@@ -35,7 +35,7 @@ const army = {
   },
   // one more for our own squad: the next soldier of the army comes over
   enlist(m, s) { const q = m.squads.find(q => q.id === 0), o = s.sqo; if (!q || o === q || s.team) return; o.men.splice(o.men.indexOf(s), 1); if (!o.men.length) m.squads.splice(m.squads.indexOf(o), 1); q.men.push(s); s.sq = 0; s.sqo = q; m.o.first++; },
-  gear(m, s) { if (s.kitN) { s.kit = s.kitN; s.kitN = null; } const K = KITS[s.kit]; s.gads = K.gads.map((k, i) => ({ k, t: s.gads?.[i]?.k === k ? s.gads[i].t : 0 })); if (s.kit === 'assault') s.nLethal *= 2; if (s.kit === 'support') for (const G of s.guns) G.spare *= 2; },
+  gear(m, s) { if (s.hero === 'commander' && labs(s) && level(s) > 1 && s.guns[0]) { const lo = refit(s, s.lo); if (lo.att.join() !== (s.lo.att || []).join()) { s.setLoadout(lo); } } if (s.kitN) { s.kit = s.kitN; s.kitN = null; } const K = KITS[s.kit]; s.gads = K.gads.map((k, i) => ({ k, t: s.gads?.[i]?.k === k ? s.gads[i].t : 0 })); if (s.kit === 'assault') s.nLethal *= 2; if (s.kit === 'support') for (const G of s.guns) G.spare *= 2; },
   spawned(m, s) { this.gear(m, s); const i = m.tags.findIndex(t => t.owner === s); if (i >= 0) m.tags.splice(i, 1); s.reviver = null; },
   canRespawn(m, s) { const g = m.tags.find(t => t.owner === s); return !g || !(g.prog > 0) && !(!s.human && !s.net && m.time - g.t < 22 && this.coming(m, g, 22)); },
   // is somebody on their way to this one? A bot that said so, or a person with the red cross close by who can hear the call

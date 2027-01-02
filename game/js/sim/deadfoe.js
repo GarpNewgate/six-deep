@@ -1,5 +1,5 @@
 // The dead of the Zombies mode, the porter who locks doors, and the thing on the freight floor.
-import { clamp, dist2, wrap } from './util.js'; import { SIGHT, STEP } from './world.js'; import { Beast, KIND, KINDS, STATES } from './horde.js'; import { ROUND, KEYS, GOLG, PAY } from './deaddata.js'; import { cloaked } from './heroes.js';
+import { clamp, dist2, wrap } from './util.js'; import { SIGHT, STEP } from './world.js'; import { Beast, KIND, KINDS, STATES } from './horde.js'; import { ROUND, rush, KEYS, GOLG, PAY } from './deaddata.js'; import { cloaked } from './heroes.js';
 Object.assign(KIND, {
   keys: { name: 'Mister Keys', boss: 4, hp: KEYS.hp, dmg: KEYS.dmg, every: KEYS.every, wind: KEYS.wind, reach: KEYS.reach, see: 99, pay: 500, h: 2.3, r: .38, sp: KEYS.walk, spots: [['head', .06, 2.12, .2], ['chest', .02, 1.68, .36], ['chest', 0, 1.24, .32], ['legs', 0, .76, .32], ['legs', 0, .3, .28]] },
   golg1: { name: 'Golgotcha', boss: 4, hp: GOLG.coat, dmg: GOLG.dmg, every: 1.9, wind: .85, reach: 2.6, see: 99, pay: 1000, h: 2.3, r: .42, sp: 2.5, spots: [['head', .1, 2.05, .24], ['chest', .04, 1.62, .42], ['chest', 0, 1.12, .4], ['legs', 0, .64, .36], ['legs', 0, .26, .32]] },
@@ -21,7 +21,7 @@ export const live = m => m.soldiers.filter(s => s.alive && !s.down && !(s.cloak 
 
 export class Ghoul extends Beast {
   constructor(m, k, g) {
-    super(m, k, { x: g.x, y: g.y, z: g.z, yaw: g.yaw }); const Z = m.dead, n = Z.round, q = this.seed % 100 / 100; this.hp = k === 'hound' ? Math.round(60 + ROUND.hp(n) * .35) : ROUND.hp(n); this.dmg = k === 'hound' ? 26 : ROUND.dmg(n); if (k === 'dead') this.sp = ROUND.pace(n, q); this.g = g; this.lost = 0; this.lag = 0; const wn = g.kind === 'win';
+    super(m, k, { x: g.x, y: g.y, z: g.z, yaw: g.yaw }); const Z = m.dead, n = Z.round, q = this.seed % 100 / 100; this.hp = k === 'hound' ? Math.round(60 + ROUND.hp(n) * .35) : ROUND.hp(n); this.dmg = k === 'hound' ? 26 : ROUND.dmg(n); if (k === 'dead') this.sp = ROUND.pace(rush(Z), Z.bell ? q * .9 : q); this.g = g; this.lost = 0; this.lag = 0; const wn = g.kind === 'win';
     this.st = wn ? 'tear' : 'dig'; this.sT = 0; if (wn) { this.x = g.x - g.fx * .85; this.z = g.z - g.fz * .85; this.rip = m.rng.range(.8, 1.8); } else this.y = g.y - 1.75; if (k === 'hound') { this.y = g.y; this.st = ''; }
   }
   way(x, y, z) { return follow(this, x, y, z); }
