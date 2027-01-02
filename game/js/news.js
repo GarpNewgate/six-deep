@@ -1,6 +1,9 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.9';
+export const VERSION = '1.20.10';
 export const NOTES = [
+  { v: '1.20.10', title: 'Better dogs', date: 'January 2027', items: [
+    ['Attack dogs', 'The dogs of the killstreak have a proper body now: fur, ears, eyes, a harness in the colour of their side.'],
+  ] },
   { v: '1.20.9', title: 'Dynamic Warfare', date: 'January 2027', items: [
     ['A new kind of Ground War', 'First version. Ground War, Mode: Dynamic Warfare. Two fortresses, eight outposts, and a front that moves. Plant the bomb in the other fortress to win on the spot. Nothing is locked: you can walk in there in the first minute, if you get past the guards.'],
     ['Outposts that matter', 'A motor pool brings your side back sooner. An armoury gives everybody plates. A radio post shows enemies near your outposts. A gun battery shells whatever your side is attacking. Every one you take also leaves their fortress with fewer guards.'],

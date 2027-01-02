@@ -1,5 +1,5 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
-import { witTick } from './wits.js'; import { seat9, seats, duel } from './seats.js'; import { track, habit } from './habits.js'; import { drop9 } from './supply.js'; import { Tram } from './tram.js'; import { Rocket } from './rocket.js';
+import { witTick } from './wits.js'; import { pals } from './pal.js'; import { seat9, seats, duel } from './seats.js'; import { track, habit } from './habits.js'; import { drop9 } from './supply.js'; import { Tram } from './tram.js'; import { Rocket } from './rocket.js';
 import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
@@ -54,7 +54,7 @@ export class Match {
     this.time += dt; this.heavy = this.went = 0; this.tram?.step(dt); this.rocket?.step(dt); if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
     if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (!s.gone && this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding()) this.respawn(s); }
-    for (const s of this.soldiers) if (s.alive) track(s, this.time); if (this.pub) seats(this, dt); witTick(this, dt); recruits(this, dt); if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
+    for (const s of this.soldiers) if (s.alive) track(s, this.time); if (this.pub) seats(this, dt); witTick(this, dt); recruits(this, dt); if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); if (this.close) pals(this); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();
     if (!this.frozen && !this.mode.rounds && !this.mode.coop) { const a = this.score[0], b = this.score[1], ld = a > b ? 0 : b > a ? 1 : -1; if (ld !== this.lead && ld >= 0 && Math.max(a, b) > this.limit * .1) { if (this.lead >= -1) { this.say(ld, 'lead'); this.say(1 - ld, 'behind'); } this.lead = ld; } }
     if (this.score[0] >= this.limit || this.score[1] >= this.limit || (!this.mode.rounds && this.time >= this.endT)) this.finish();
   }
@@ -132,7 +132,7 @@ export class Match {
 
   hitHelo(o, s, d) { this.ev('hit', s, o, 'helo'); this.hurtHelo(o, s, d); }
   addDog(s, at) { this.dogs.push(new Dog(this, s, at)); }
-  hitDog(o, s, d, quiet, part, at) { if (o.bk) return this.hitBeast(o, s, d, quiet, part, at); o.hp -= d; o.hurtBy = s; if (!quiet) s && this.ev('hit', s, o, 'dog'); if (o.hp <= 0) { if (s) { this.mode.onDown?.(this, s, 'dog'); this.award(s, 100, 'Dog down'); } this.ev('dogdown', o); } }
+  hitDog(o, s, d, quiet, part, at) { if (o.bk) return this.hitBeast(o, s, d, quiet, part, at); o.hp -= d; o.hurtBy = s; o.hitT = this.time; if (!quiet) s && this.ev('hit', s, o, 'dog'); if (o.hp <= 0) { if (s) { this.mode.onDown?.(this, s, 'dog'); this.award(s, 100, 'Dog down'); } this.ev(o.pal ? 'palup' : 'dogdown', o); } }
   // one of the horde. s: who did it, if anybody
   hitBeast(o, s, d, quiet, part = 'chest', at) {
     if (o.hp <= 0) return; o.hurt(d, part, s); const dead = o.hp <= 0; this.mode.onBeast?.(this, o, s, dead, part, quiet); if ((!quiet || dead) && s) this.ev('hit', s, o, part === 'head' ? 'head' : 'dog', { dead, ...(at ? { x: at[0], y: at[1], z: at[2] } : {}) }); if (!dead) return;

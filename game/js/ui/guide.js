@@ -1,6 +1,6 @@
 // How to play whoever you are right now: a page in the pause menu. Every row is a thing he can do, the buttons as they are set at this moment, and what it does.
 // In the button lists a word that is no action stands there as it is: 'hold', 'then', '+'
-import { HEROES } from '../sim/data.js'; import { RALLY, MOST, BACK } from '../sim/recruits.js'; import { ARM } from '../sim/heroes.js';
+import { PAL } from '../sim/pal.js'; import { HEROES } from '../sim/data.js'; import { RALLY, MOST, BACK } from '../sim/recruits.js'; import { ARM } from '../sim/heroes.js';
 const HANDS = [
   ['Hit', ['fire'], 'Three in a row, and the third one puts them on the ground.'],
   ['Throw', ['stick', '+', 'fire'], 'Push towards somebody close. Near a wall it is the wall. Right after a throw, press again for the next one.'],
@@ -49,6 +49,7 @@ export const GUIDE = {
     ['Use the arm', ['tactical'], 'Whatever is picked at the bottom of the screen.'],
     ['Next ability', ['lethal'], 'Each one loads on its own.'],
     ...ARM.map(a => [a.name, ['tactical'], `${a.desc} Back after ${a.wait} seconds.`]),
+    ['Patch, the dog', [], `Goes for whoever comes close, and everybody around him shows up on the map. While you crouch he stays quiet at your side. When he has had enough a balloon takes him home, and ${PAL.back} seconds later he is back.`],
     ['Rush and throw', ['stick', '+', 'fire'], 'Further than anybody else. Right after it, press again: the next one may stand six metres away.'], ['Send them off', ['fire'], 'His hands knock people out. Next to somebody who is out: a balloon takes them away for good. Their friends can wake them.'], ROLL, ...HANDS.filter(r => r[0] !== 'Throw'),
   ],
   xeno: [
