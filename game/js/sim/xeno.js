@@ -1,7 +1,7 @@
-// Xeno: no weapon at all. He stands still and bullets go past him, he is somewhere else before you have seen him move, and he uses your gun instead of his own.
+// Xeno: one pistol with a single round. He stands still and bullets go past him, he is somewhere else before you have seen him move, and he uses your gun instead of his own.
 // The pistol under his coat holds one round (swap button).
 // The stance (aim button) slips bullets and turns every blow into a throw, for as long as the bar lasts. The step carries him behind people. Three strikes, and the third one is for everybody in front of him.
-import { BULLET, STEP } from './world.js'; import { clamp, dist2, lerp, smooth, wrap } from './util.js'; import { begin, free, leash, up, solid, guarded, medal, open, toss, hurt, disarm, helpless, facing, act, rough } from './cqc.js'; import { spring } from './heroes.js'; import { WEAPONS } from './data.js';
+import { BULLET, STEP } from './world.js'; import { clamp, dist2, lerp, smooth, wrap } from './util.js'; import { begin, free, leash, up, solid, guarded, medal, open, toss, hurt, disarm, helpless, facing, act, rough } from './cqc.js'; import { spring, marks, swing } from './heroes.js'; import { WEAPONS } from './data.js';
 export const STEPS = 3, FAR = 7.5, SHOTS = 3, POOL = 330, MOVES9 = new Set(['xpalm', 'xstep', 'xcatch', 'xgun', 'xspecs', 'xone']), LOAD = 1.6, DRAW = .34;
 const SWING = new Set(['lunge', 'hit', 'slash', 'reach', 'arm']), TOUCH = new Set(['knife', 'cqc', 'katana', 'blade', 'breaker', 'fang']), FLY = new Set(['throwknife', 'fist', 'junk', 'dog', 'bolt', 'finger']), HIT = [.25, .24, .4], LONG = [.64, .66, 1.08], WEAR = [54, 60, 96], VS = { alucard: 3.5, volt: 1.1, general: .49, medium: .2 }; // the villains take it differently
 const beasts = (m, s) => m.dogs.filter(o => o.bk && o.hp > 0 && !o.gone && o.team !== s.team && !o.friend), maul = (m, o, s, d, x = 0, z = 0) => m.hitDog(o, s, d * (m.dead ? rough(m, s) : 1), false, 'chest', [o.x - x * .3, o.y + (o.chest || .5), o.z - z * .3]);
@@ -11,10 +11,10 @@ const man = o => !!o?.dmgBy, free9 = (m, x, y, z) => m.world.free(x, y + .3, z, 
 // once per step, on every machine
 export function still(m, s, dt) {
   if (s.xS === undefined) { s.xS = 1; s.xC = STEPS; s.xB = 0; } const now = m.time, on = s.ads > .5 && !s.cq && !s.down && !s.mantle && !s.wall && s.grounded && now > s.xB;
-  if (on && !s.xOn) s.stance = 0; s.xOn = on; s.xS = clamp(s.xS + (on ? -dt * .05 : now - (s.xT ?? -9) > .8 ? dt * .2 : 0), 0, 1); s.xC = Math.min(STEPS, s.xC + dt * .42); if (on && s.xS <= 0) spent(m, s); if (s.cq?.k === 'xone') level(m, s, s.cq);
+  if (on && !s.xOn) s.stance = 0; s.xOn = on; s.xS = clamp(s.xS + (on ? -dt * .05 : now - (s.xT ?? -9) > .8 ? dt * .2 : 0), 0, 1); s.xC = Math.min(STEPS, s.xC + dt * .42); if (on && s.xS <= 0) spent(m, s); if (s.cq?.k === 'xone') { if (!s.bot) { if ((s.mkT = (s.mkT || 0) - dt) <= 0) { s.mkT = .05; marks(m, s, true); } swing(s, dt); } level(m, s, s.cq); } else s.marks = null;
 }
 // where the pistol points, on every machine: at whoever the camera is nearly on, or else just where it looks. And the next round goes in by itself
-function level(m, s, q) { const now = m.time, e = q.e9 = mark(m, s, null, 46, s.bot ? .6 : q.e9 && dist2(q.e9.x, q.e9.z, s.x, s.z) < 3 ? .9 : .2); if (e) { const x = e.x - s.x, z = e.z - s.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } else [q.x, q.z] = cam(s); q.near = !!e && man(e) && dist2(e.x, e.z, s.x, s.z) < 2.3; q.lt ??= q.w ? -9 : q.st - .3; if (!q.w && now - q.lt > LOAD) q.w = 1; s.x1 = q.w ? 1 : 0; }
+function level(m, s, q) { const now = m.time, e = q.e9 = s.marks?.find(o => up(o) || o.bk && o.hp > 0) || mark(m, s, null, s.bot ? 46 : 3, s.bot ? .6 : q.e9 && dist2(q.e9.x, q.e9.z, s.x, s.z) < 3 ? .9 : .2); if (e) { const x = e.x - s.x, z = e.z - s.z, l = Math.hypot(x, z) || 1; q.x = x / l; q.z = z / l; } else [q.x, q.z] = cam(s); q.near = !!e && man(e) && dist2(e.x, e.z, s.x, s.z) < 2.3; q.lt ??= q.w ? -9 : q.st - .3; if (!q.w && now - q.lt > LOAD) q.w = 1; s.x1 = q.w ? 1 : 0; }
 function pull(m, s, q, o) { const now = m.time, k = begin(m, s, 'xone', o || s, { d: 99, w: q ? q.w : s.x1 ?? 1, x: -Math.sin(s.face), z: -Math.cos(s.face) }); if (q) { k.st = now - DRAW + .12; k.lt = q.lt; } return true; }
 function spent(m, s) { s.xS = 0; s.xOn = false; s.xB = s.xT = m.time + 1.6; m.ev('slip', s, 2, 0); }
 const slid = (m, v) => { v.xN = m.time; v.xSd = v.xSd ? 0 : 1; m.ev('slip', v, v.xSd, Math.round(v.xS * 100)); };
@@ -79,8 +79,24 @@ export function palm(m, s, n, dx, dz, o = pick(m, s, dx, dz, FAR, n > 1)) {
 // out of the picture and back into it. n 1: behind somebody
 function step(m, s, dx, dz) {
   const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let b = null, bv = 1e9, n = 0, D = 0, o = null; for (const e of m.soldiers) { if (!up(e) || e.team === s.team || e.cloak > .5 || Math.abs(e.y - s.y) > .8) continue; const x = e.x - s.x, z = e.z - s.z, d = Math.hypot(x, z); if (d > 9 || d < .6 || (x * dx + z * dz) / d < .82) continue; for (const a of [0, .8, -.8]) { const f = e.face + a, X = e.x + Math.sin(f) * 1.05, Z = e.z + Math.cos(f) * 1.05; if (!free9(m, X, e.y, Z) || Math.abs(m.world.floor(X, e.y, Z, .2, STEP) - e.y) > STEP || !clear9(m, s, X, Z)) continue; const v = d + Math.abs(a); if (v < bv) { bv = v; b = [X - s.x, Z - s.z]; o = e; } break; } }
-  if (b) { D = Math.hypot(...b); dx = b[0] / D; dz = b[1] / D; n = 1; } else { for (let d = .5; d <= 5.6; d += .4) { const X = s.x + dx * d, Z = s.z + dz * d, f = m.world.floor(X, s.y + .1, Z, .2, STEP); if (!free9(m, X, s.y, Z) || f < s.y - 1.2 || !clear9(m, s, X, Z)) break; D = d; } if (D < .8) return false; }
+  if (b) { D = Math.hypot(...b); dx = b[0] / D; dz = b[1] / D; n = 1; } else { D = reach9(m, s, dx, dz)[0]; if (D < .8) return false; }
   s.xC -= 1; begin(m, s, 'xstep', o || s, { n, x: dx, z: dz, w: D / 4, d: .11 + D * .016 }); s.xP = m.time + s.cq.d + .08; return true;
+}
+// with nobody to step to: how far it goes, and over what. Anything a soldier could climb over does not stop him
+function reach9(m, s, dx, dz, far = 5.6) {
+  const w = m.world; let D = 0, hop = 0, over = 0, y1 = s.y, top9 = 0;
+  for (let d = .5; d <= far + .01; d += .4) {
+    const X = s.x + dx * d, Z = s.z + dz * d, f = w.floor(X, s.y + .1, Z, .2, STEP), y = s.y + over, line = over ? w.clear(s.x, y + .75, s.z, X, y + .75, Z, 1) : clear9(m, s, X, Z);
+    if (line && f >= s.y - 1.2 && free9(m, X, f, Z) && w.free(X, f + .05, Z, .26, 1.4)) { D = d; hop = over; y1 = f; top9 = 0; continue; }
+    const t = w.floor(X, s.y, Z, .3, 1.42), up = t - s.y; if (up < .3 || up > 1.4 || !w.free(X, t + .04, Z, .28, 1.25) || !w.clear(s.x, t + .7, s.z, X, t + .7, Z, 1)) { if (over && line && !free9(m, X, s.y, Z) && w.free(X, y + .04, Z, .28, 1.25)) continue; break; }
+    over = Math.max(over, up); if (w.free(X, t + .04, Z, .28, 1.65)) top9 = [d, t];
+  }
+  if (top9 && D < .8) { D = top9[0]; y1 = top9[1]; hop = over; } /* nowhere to come down: he stays up there */ return [D, hop, y1];
+}
+// carried over it, on the machine that moves him. True: that was all the moving there is
+export function vault(s, q, t) {
+  if (q.n === 1) return false; if (q.over === undefined) { const r = reach9(s.match, s, q.x, q.z, q.w * 4); q.over = r[1] > 0 && Math.abs(r[0] - q.w * 4) < .25 ? { h: r[1], y: r[2], x0: s.x, y0: s.y, z0: s.z, D: r[0] } : null; }
+  const o = q.over; if (!o) return false; const k = clamp(t / (q.d * .82), 0, 1), e = Math.min(1, k * 7, Math.max(0, (1 - k) * 7)); s.x = o.x0 + q.x * o.D * k; s.z = o.z0 + q.z * o.D * k; s.y = Math.max(o.y0 + (o.y - o.y0) * k, o.y0 + (o.h + .06) * e); if (k >= 1) s.y = o.y; s.vx = s.vz = s.vy = 0; s.grounded = true; s.airT = 0; s.viewY = s.y; return true;
 }
 const clear9 = (m, s, x, z) => m.world.clear(s.x, s.y + .9, s.z, x, s.y + .9, z, 1) && m.world.clear(s.x, s.y + .5, s.z, x, s.y + .5, z, 1);
 

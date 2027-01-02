@@ -16,6 +16,7 @@ const D = {
 const G = (name, cls, cost, dmg, range, rpm, kick, desc, o = {}) => { const d = { ...D[cls] }; for (const k of ['reload', 'hip']) d[k] = d[k].slice(); return { name, cls, cost, ...d, ...(dmg ? { dmg } : { dmg: [0, 0] }), ...(range ? { range } : {}), rpm, ...(kick ? { kick } : {}), desc, ...o }; };
 export const WEAPONS = {
   sc2010: G('TR-16 Drover', 'Assault', 0, [35, 25], [24, 42], 750, [.5, .26, .05], 'Three hits to drop, easy to steer. Good at everything.'),
+  m16: G('M16A1', 'Assault', 1, [36, 27], [30, 52], 720, [.56, .2, .06], 'The old black rifle. Light, straight and sharp at a distance.', { mag: 30, hip: [2.9, 4.6] }),
   sa805: G('CZ 805', 'Assault', 1, [34, 25], [24, 42], 769, [.42, .2, -.03], 'Barely climbs. The rifle for people who hold the trigger.', { ads: .26 }),
   ak12: G('AK-12', 'Assault', 1, [36, 28], [32, 54], 689, [.55, .22, .06], 'Three hits further out than most. Steady on long lanes.', { ads: .26, ideal: 26 }),
   fad: G('FAD', 'Assault', 2, [33, 21], [20, 36], 882, [.46, .4, .08], 'The fastest full auto rifle. Pulls all over the place.', { mag: 32, ideal: 15 }),
@@ -63,6 +64,7 @@ export const WEAPONS = {
   tac12: G('UTS-15', 'Shotgun', 2, [20, 5], [6, 16], 200, [1.8, .6, -.1], 'Semi auto with a tight pattern.', { mag: 8, spare: 40, adsCone: 2, hip: [3, 3.4], reload: [3, 3.5] }),
 
   m9: G('M9A1', 'Sidearm', 0, [34, 20], [10, 21], 480, [.7, .25, 0], 'Quick to draw, quick to shoot.', { mag: 15, spare: 45 }),
+  mk22: G('Mk 22', 'Sidearm', 0, [1, 1], [45, 70], 74, [.7, .16, .02], 'Shoots darts, not bullets. In the head it works at once.', { mag: 8, spare: 40, hidden: true, quiet: true, dart: true, nobot: true, snd: 'p226', pen: 0, hip: [.9, 1.8], reload: [1.5, 1.9] }),
   m1911: G('M1911', 'Sidearm', 0, [46, 28], [12, 26], 420, [1, .25, .04], 'The VIP\'s own pistol.', { mag: 8, spare: 48, hidden: true, snd: 'p226' }),
   p226: G('P226', 'Sidearm', 1, [40, 24], [11, 23], 400, [.95, .28, .04], 'Hits harder than it looks.', { mag: 12, spare: 48 }),
   grach: G('MP-443 Grach', 'Sidearm', 1, [32, 19], [10, 21], 555, [.6, .3, -.05], 'Fast trigger, deep magazine.', { mag: 17, spare: 51 }),
@@ -163,6 +165,8 @@ export const TACTICALS = {
   smoke: { name: 'Smoke', desc: 'Blocks sight for ten seconds.', count: 1 },
   sensor: { name: 'Sensor', desc: 'Pings enemies nearby on your radar.', count: 1 },
   trophy: { name: 'Trophy system', desc: 'Put it down. Shoots two grenades, rockets or missiles out of the air.', count: 1 },
+  stim: { name: 'Stim', desc: 'A shot in the arm. Your health is back within a second.', count: 1 },
+  ration: { name: 'Ration', desc: 'Eat it, and you are as good as new.', count: 3, hidden: true },
   none: { name: 'None', desc: 'Saves a point.', count: 0 },
 };
 
@@ -265,11 +269,12 @@ export const HEROES = {
   bobcat: { name: 'Bobcat', line: 'Six more than enough. Twelve to be polite.', does: ['A revolver in each hand', 'Aims at two people at once', 'His bullets come off walls at whoever hides'] },
   hush: { name: 'Hush', line: 'You will not hear her. You will not see her either.', does: ['Fades away while she sprints', 'Leaps onto roofs', 'A silent rifle that does not kick'] },
   alligator: { name: 'Alligator', line: 'He lost an arm. The new one is better.', does: ['Rocket Fist: steer it with your eyes', 'Shock Palm and Breaker up close', 'Long Reach pulls people into his grip'] },
-  xeno: { name: 'Xeno', line: 'One pistol, one round. Mostly he uses your gun.', does: ['Strolls. When he runs, nobody can follow', 'Stands still, and bullets go past him', 'Is behind you, with a pistol at your head', 'Catches every blow, and takes guns out of hands'] },
+  commander: { name: 'The Commander', line: 'Comes alone. Never stays alone.', does: ['A quiet pistol that puts people to sleep', 'Whoever he chokes out or lifts up comes back on his side', 'Up to three recruits, and a word that gets everybody moving'] },
+  xeno: { name: 'Ersatz', line: 'You are sure you have seen him somewhere before.', does: ['Strolls. When he runs, nobody can follow', 'Stands still, and bullets go past him', 'One pistol, one round, and it aims itself', 'Catches every blow, and takes guns out of hands'] },
 };
 // Xeno has a code of his own, so nobody hears of him before they have it. x: is he out?
 // what a hero can take, next to a hundred for everybody else. Not in Survival and Zombies, which are balanced without it. On the big battlefields there are ten times as many people to shoot at them
-export const TOUGH = { blade: 220, bobcat: 190, hush: 170, alligator: 240, xeno: 230 }, FIELD = 1.3;
+export const TOUGH = { blade: 220, bobcat: 190, hush: 170, alligator: 240, commander: 220, xeno: 230 }, FIELD = 1.3;
 export const heroList = x => Object.keys(HEROES).filter(h => x || h !== 'xeno');
 const plain9 = { wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' };
 /* Alligator may bring the guns of one of your classes: g. Everybody else keeps to their own */
@@ -280,6 +285,7 @@ export const HERO = (id, g) => id === 'alligator' && g ? own9(HERO(id), g) : ({
   bobcat: () => ({ primary: 'saa', att: ['akimbo'], secondary: null, att2: [], lethal: 'none', tactical: 'flash', perks: ['hands', 'nerve'], ...plain9, hero: 'bobcat' }),
   hush: () => ({ primary: 'vks', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'smoke', perks: ['quickdraw', 'soft', 'endurance'], ...plain9, hero: 'hush' }),
   alligator: () => ({ primary: 'sc2010', att: ['reddot', 'suppressor'], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'none', perks: ['flak', 'hands', 'endurance'], ...plain9, hero: 'alligator' }),
+  commander: () => ({ primary: 'm16', att: [], secondary: 'mk22', att2: [], lethal: 'none', tactical: 'ration', perks: ['hands', 'soft', 'endurance'], ...plain9, hero: 'commander' }),
   xeno: () => ({ primary: 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', perks: ['stalk', 'endurance', 'tacmask'], ...plain9, hero: 'xeno' }),
 })[id]();
 export const heroOf = lo => lo?.primary === 'katana' ? 'blade' : typeof lo?.hero === 'string' && Object.hasOwn(HEROES, lo.hero) ? lo.hero : null;
@@ -290,7 +296,7 @@ export function fixLoadout(lo) {
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);
   if (lo.primary === 'longhorn2') { lo.primary = 'longhorn'; lo.a2 = true; } if (!WEAPONS[lo.primary] || WEAPONS[lo.primary].side) lo.primary = 'sc2010';
   if (lo.secondary && (!WEAPONS[lo.secondary] || WEAPONS[lo.secondary].hidden)) lo.secondary = 'm9'; if (lo.secondary && !WEAPONS[lo.secondary].side && !lo.wild.includes('overkill')) lo.secondary = 'm9';
-  if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical]) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
+  if (!LETHALS[lo.lethal]) lo.lethal = 'none'; if (!TACTICALS[lo.tactical] || TACTICALS[lo.tactical].hidden) lo.tactical = 'none'; if (lo.wild.includes('tactician')) lo.lethal = 'none'; if (!PACKAGES[lo.pack]) lo.pack = 'assault';
   const trim = (list, w, n) => { const out = []; for (const a of list || []) if (w && fits(a, w) && !out.some(b => clash(a, b)) && out.length < n) out.push(a); return out; };
   lo.att = trim(lo.att, lo.primary, maxAttach(lo)); lo.att2 = trim(lo.att2, lo.secondary, maxAttach2(lo)); lo.gcamo = GUNCAMOS[lo.gcamo] ? lo.gcamo : 'black'; lo.gcamo2 = GUNCAMOS[lo.gcamo2] ? lo.gcamo2 : lo.gcamo;
   for (const k of ['wild', 'att2', 'att', 'perks']) while (loadCost(lo) > BUDGET && lo[k].length) lo[k].pop(); if (loadCost(lo) > BUDGET) lo.tactical = 'none'; return fixStreaks(lo);
@@ -324,7 +330,7 @@ export function randomLoadout(rng, temper) {
   let primary = rng.pick(TEMPER_GUNS[temper]); if (primary === 'musket' && !rng.chance(.15)) primary = 'lever'; // hardly anybody is brave enough for the musket
   const wild = rng.chance(.55) ? [rng.pick(['greed1', 'greed2', 'greed3', 'gunfighter', 'overkill', 'danger', 'greed2'])] : [], room = {}, perks = []; for (const t of TIERS) room[t] = wild.includes('greed' + t) ? 2 : 1;
   for (const p of rng.shuffle(TEMPER_PERKS[temper].slice())) if (room[PERKS[p].tier] > 0) { perks.push(p); room[PERKS[p].tier]--; }
-  const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'trophy', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) }; { const P = PACKAGES[lo.pack].pool; if (P) lo.streaks = rng.shuffle(Object.keys(P).filter(k => P[k] < 14 || rng.chance(.12))).slice(0, 4); if (P && !lo.streaks.some(k => P[k] < 6)) lo.streaks[0] = rng.pick(Object.keys(P).filter(k => P[k] < 6)); }
+  const over = wild.includes('overkill'), lo = { primary, att: [], secondary: over ? rng.pick(['vector', 'mtar', 'fp6']) : rng.chance(.75) ? rng.pick(BOTSIDE()) : null, att2: [], lethal: rng.pick(['frag', 'frag', 'sticky', 'sticky', 'mine', 'knife', 'none']), tactical: rng.pick(['flash', 'flash', 'stun', 'stun', 'smoke', 'sensor', 'trophy', 'stim', 'stim', 'none']), perks, wild, pack: temper === 'objective' || temper === 'anchor' ? rng.pick(['support', 'assault']) : rng.pick(['assault', 'assault', 'specialist']), gcamo: rng.pick(BOTCAMO) }; { const P = PACKAGES[lo.pack].pool; if (P) lo.streaks = rng.shuffle(Object.keys(P).filter(k => P[k] < 14 || rng.chance(.12))).slice(0, 4); if (P && !lo.streaks.some(k => P[k] < 6)) lo.streaks[0] = rng.pick(Object.keys(P).filter(k => P[k] < 6)); }
   for (const a of rng.shuffle(Object.keys(ATTACHMENTS))) if (loadCost(lo) < BUDGET && fits(a, primary) && !lo.att.some(b => clash(a, b)) && a !== 'thermal' && lo.att.length < maxAttach(lo)) lo.att.push(a);
   if (primary === 'musket') { lo.att = ['loops']; lo.wild = []; lo.perks = ['hands', ...perks.filter(p => PERKS[p].tier !== 2)].filter((p, i, l) => l.findIndex(q => PERKS[q].tier === PERKS[p].tier) === i); if (!lo.secondary) lo.secondary = 'p226'; } return fixLoadout(lo);
 }

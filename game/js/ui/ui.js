@@ -6,8 +6,8 @@ export const mapCard = (id, night, text) => `<div class="card mapc" style="margi
 export class UI {
   constructor(app, screens, el) {
     this.app = app; this.el = el || document.getElementById('ui'); this.S = screens; this.stack = []; this.focus = null; this.mem = {}; this.pop = null; const pickK = e => e.target.closest?.('[data-k]');
-    this.el.addEventListener('mousemove', e => { if (Math.abs(e.movementX) + Math.abs(e.movementY) < 1) return; const t = pickK(e); if (t && this.focus !== t.dataset.k && this.live(t)) { this.input.last = 'kb'; this.set(t.dataset.k, false); } });
-    this.el.addEventListener('click', e => { app.input.wake?.(); const t = pickK(e); if (!t || !this.live(t)) { if (this.cur?.any) this.cur.any(); return; } this.set(t.dataset.k, false); const d = e.target.closest('[data-d]'); if (d) this.adj(+d.dataset.d); else this.ok(); });
+    this.el.addEventListener('mousemove', e => { if (performance.now() - (this.input.tchT ?? -9e3) < 900) return; if (Math.abs(e.movementX) + Math.abs(e.movementY) < 1) return; const t = pickK(e); if (t && this.focus !== t.dataset.k && this.live(t)) { this.input.last = 'kb'; this.set(t.dataset.k, false); } });
+    this.el.addEventListener('click', e => { app.input.wake?.(); const hb = e.target.closest('[data-b]'); if (hb) { (app.input.tap ||= []).push(+hb.dataset.b); return; } const t = pickK(e); if (!t || !this.live(t)) { if (this.cur?.any) this.cur.any(); return; } this.set(t.dataset.k, false); const d = e.target.closest('[data-d]'); if (d) this.adj(+d.dataset.d); else this.ok(); });
     this.el.addEventListener('wheel', e => { const p = e.target.closest('.pick,.notes'); if (p) p.scrollTop += e.deltaY; }, { passive: true });
   }
   // whose controller works this menu: everybody's, unless it is one player's own on a split screen
@@ -33,7 +33,7 @@ export class UI {
   toast(t, good) { this.tt = t; this.tg = good; clearTimeout(this.tm); this.tm = setTimeout(() => { this.tt = null; this.el.querySelector('.toast')?.remove(); }, 2200); if (!good) audio.play('uino', .6); }
   popup(html, on, keep) { this.fkPop = this.focus; this.pop = { html, on, keep }; this.focus = null; this.draw(); }
   k(b) { const pad = this.input.last === 'pad'; return `<span class="key">${pad ? BTN[b] : { 0: 'Enter', 1: 'Esc', 2: 'R', 3: 'F', 4: 'Q', 5: 'E', 9: 'Esc' }[b]}</span>`; }
-  hints() { const s = this.cur, h = s.hint?.(); if (!h || this.pop) return; const o = document.createElement('div'); o.className = 'hint'; o.innerHTML = h.map(([b, t]) => `<span>${this.k(b)}${t}</span>`).join(''); this.el.append(o); }
+  hints() { const s = this.cur, h = s.hint?.(); if (!h || this.pop) return; const o = document.createElement('div'); o.className = 'hint'; o.innerHTML = h.map(([b, t]) => `<span data-b="${b}">${this.k(b)}${t}</span>`).join(''); this.el.append(o); }
   // old friends, on the class screens and before Survival. The last two presses must not leave the screen or pick anything, so they stop here
   code(I, n) {
     const K = I.kp, C = this.ci ||= [0, 0]; let eat = false; for (const [j, S, f] of [[0, ['up', 'up', 'down', 'down', 'left', 'right', 'left', 'right', 'b', 'a'], 'secret'], [1, ['down', 'down', 'up', 'up', 'right', 'left', 'right', 'left', 'a', 'b'], 'secret2']]) {

@@ -21,7 +21,7 @@ function walk(m, b, node, id, max = 20) {
 // stand still and do it. The mode itself presses the button
 function use(m, b, id, t = 3) { b.path = null; b.goal = { kind: 'hold', zuse: id, until: m.time + t, st: 0 }; return true; }
 export function think(m, b) {
-  const s = b.s, Z = m.dead, now = m.time, n = m.nav, r = b.r; if (!up(s)) return false; const H = m.soldiers.filter(q => q.seat && up(q)), boss = H.find(q => q.human) || null, me = n.nodeFrom(s.x, s.y, s.z), hot = m.dogs.filter(d => d.g && d.inn && dist2(d.x, d.z, s.x, s.z) < 9 && Math.abs(d.y - s.y) < 2).length;
+  const s = b.s, Z = m.dead, now = m.time, n = m.nav, r = b.r; if (!up(s)) return false; if (!s.seat) return hold(m, b, s.lead9?.alive ? s.lead9 : m.soldiers.find(q => q.seat && up(q)) || s, r.range(2, 4), 6); const H = m.soldiers.filter(q => q.seat && up(q)), boss = H.find(q => q.human) || null, me = n.nodeFrom(s.x, s.y, s.z), hot = m.dogs.filter(d => d.g && d.inn && dist2(d.x, d.z, s.x, s.z) < 9 && Math.abs(d.y - s.y) < 2).length;
   // the carriage waits for nobody, so get in when it is called
   const inn = aboard(m, s), own = m.o.lead === 'own' || !m.soldiers.some(q => q.human && !q.off); if (Z.ride) return hold(m, b, s, 3); const N9 = now9(m), here = o => (o.y < 6.5 ? 'B' : 'A') === Z.side, far = N9.filter(q => !q.ride && !q.wait && place(m, q)), line = N9.find(q => q.ride) || (Z.done.line && !Z.brew && !Z.boss && far.length && !far.some(q => here(place(m, q))) && !N9.some(q => q.id === 'cure' || q.id === 'boss') ? { id: 'again' } : null), chief = own ? H[0] : null;
   if (now < (Z.call ?? -99) || own && line && !m.tags.length) {
@@ -82,7 +82,7 @@ export function fend(m, b, dt) {
 }
 // the best gun that still has something in it, and a reload while there is room for one
 export function care(m, b) {
-  const s = b.s, G = s.gun, i = s.in, L = s.lo.arms; if (s.down || s.raiseT > 0 || !G || s.planting) return; let near = 99; for (const d of m.dogs) if (d.team !== s.team && !d.idle && d.inn !== false && Math.abs(d.y - s.y) < 2) near = Math.min(near, dist2(d.x, d.z, s.x, s.z)); const has = g => g && (g.g.sword || g.mag + g.spare > 0); if (G.g.sword) return; if (s.reloadT > 0) { const o = s.guns[s.cur ^ 1]; if (near < 3.4 && s.reloadT > .5 && o && o.mag > Math.min(3, o.g.mag * .3)) i.swap = true; return; }
+  const s = b.s, G = s.gun, i = s.in, L = s.lo.arms || []; if (s.down || s.raiseT > 0 || !G || s.planting) return; let near = 99; for (const d of m.dogs) if (d.team !== s.team && !d.idle && d.inn !== false && Math.abs(d.y - s.y) < 2) near = Math.min(near, dist2(d.x, d.z, s.x, s.z)); const has = g => g && (g.g.sword || g.mag + g.spare > 0); if (G.g.sword) return; if (s.reloadT > 0) { const o = s.guns[s.cur ^ 1]; if (near < 3.4 && s.reloadT > .5 && o && o.mag > Math.min(3, o.g.mag * .3)) i.swap = true; return; }
   if (s.guns.length > 1 && L[s.cur ^ 1] && !b.goal?.zuse) { const o = s.guns[s.cur ^ 1], a = worth(L[s.cur]), c = worth(L[s.cur ^ 1]); if (has(o) && (G.mag < 1 && o.mag > 0 && near < 5.5 || !has(G) || o.g.sword || c > a && (o.mag > 0 || near > 6) || c >= a && G.mag < 1 && o.mag > o.g.mag * .3 && near < 5)) { i.swap = true; return; } }
   const f = G.mag / G.g.mag; if (G.spare > 0 && (f <= 0 || f < .35 && near > 4 || f < .7 && near > 9 || f < 1 && near > 20)) i.reload = true;
 }

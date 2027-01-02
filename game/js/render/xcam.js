@@ -1,8 +1,8 @@
-// Xeno's camera. Low and close while he strolls, so he stands tall in it. It wants whoever he is looking at in the picture too.
+// Xeno's camera. Right behind him while he strolls, over his shoulder with the pistol out, so that he can be seen firing it. It never zooms: that pistol finds its own way. It wants whoever he is looking at in the picture too.
 // When he runs it gets left behind and has to catch up, when he steps it loses him for a moment, and when he has hold of somebody it goes round them.
 import { clamp, damp, lerp, wrap } from '../sim/util.js'; import { BULLET } from '../sim/world.js';
 const SHOT = { // how far, how much to the side, how high the point is that it looks at, how much it looks up, field of view, and how hard it follows
-  still: { d: 2.75, s: .7, h: 1.27, t: .035, f: -5, w: 7 }, stroll: { d: 3.1, s: .62, h: 1.2, t: .04, f: -3, w: 8 }, ease: { d: 2.35, s: .78, h: 1.38, t: .0, f: -9, w: 9 }, run: { d: 3.0, s: .3, h: 1.0, t: .05, f: 12, w: 13 }, air: { d: 3.4, s: .35, h: 1.0, t: .06, f: 7, w: 10 }, fight: { d: 3.15, s: .8, h: 1.1, t: .02, f: -2, w: 9 }, one: { d: 2.25, s: .74, h: 1.43, t: 0, f: -9, w: 11 }, gun: { d: 2.2, s: .72, h: 1.42, t: 0, f: -8, w: 12 } };
+  still: { d: 2.85, s: 0, h: 1.42, t: .02, f: -5, w: 7 }, stroll: { d: 3.15, s: 0, h: 1.4, t: .02, f: -3, w: 8 }, ease: { d: 3.0, s: 0, h: 1.48, t: 0, f: -3, w: 9 }, run: { d: 3.0, s: 0, h: 1.0, t: .05, f: 12, w: 13 }, air: { d: 3.4, s: 0, h: 1.0, t: .06, f: 7, w: 10 }, fight: { d: 3.3, s: 0, h: 1.4, t: .02, f: -2, w: 9 }, one: { d: 2.6, s: .74, h: 1.43, t: 0, f: -3, w: 10 }, gun: { d: 2.2, s: .72, h: 1.42, t: 0, f: -8, w: 12 } };
 const which = (s, q) => q ? q.k === 'xone' ? 'one' : q.k === 'xgun' ? 'gun' : q.k === 'xstep' ? 'run' : 'fight' : !s.grounded && s.time9 > .12 ? 'air' : s.sprinting ? 'run' : s.xOn ? 'ease' : s.moving > .4 ? 'stroll' : 'still';
 // G: the game, p: him as he is drawn, c: the camera. Returns false when there is no room behind him at all
 export function xcam(G, p, c, vb, dt) {

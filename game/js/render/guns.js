@@ -22,6 +22,7 @@ const S = {
   k7: { rec: [-.13, .17, .046, -.03], up: 1, hg: [.17, .24, .028, -.03, .046], bar: [.24, .01], can: [.24, .5, .024], st: 'wire', mag: ['stick', .11, .18, 2], sh: .078 },
   mtar: { rec: [-.29, .16, .058, -.05], bull: 1, tavor: 1, hg: [.16, .24, .04, -.05, .056], bar: [.32, .011], st: 'none', mag: ['stanag', -.14, .14, 4], sh: .094 },
   ameli: { rec: [-.2, .26, .05, -.036], hg: [.26, .42, .036, -.03, .05], bar: [.62, .012], st: 'solid', mag: ['box', .12, .13, 0], sh: .086, vent: 1, bipod: .5, belt: 1 },
+  m16: { rec: [-.13, .18, .05, -.032], carry: 1, a1: 1, hg: [.18, .47, .026, -.03, .048], bar: [.66, .0085], st: 'a1', mag: ['stanag', .115, .15, 6], sh: .104 },
   m27: { rec: [-.13, .19, .054, -.032], up: 1, hg: [.19, .48, .038, -.036, .05], bar: [.64, .011], st: 'm4b', mag: ['drum', .115, .1, 0], sh: .085, bipod: .45 },
   lsat: { rec: [-.18, .24, .054, -.04], hg: [.24, .42, .034, -.04, .056], bar: [.62, .013], st: 'm4b', mag: ['box', .12, .14, 0], sh: .09, bipod: .5, belt: 1, tan: 1 },
   chainsaw: { rec: [-.18, .24, .055, -.045], hg: [.24, .38, .04, -.05, .06], bar: [.56, .014], st: 'none', mag: ['box', .13, .15, 0], sh: .09, saw: 1, belt: 1 },
@@ -48,7 +49,7 @@ const S = {
   shield: { rec: [-.1, .1, .03, -.03], hg: null, bar: [.1, .01], st: 'none', mag: null, sh: .4, own: 'shield' },
   dbarrel: { rec: [-.06, .07, .022, -.034], hg: null, bar: [.6, .0125], st: 'wood', mag: null, sh: .031, wood: 1, dbl: 1 },
   tac12: { rec: [-.13, .14, .03, -.044], hg: null, bar: [.55, .0135], st: 'none', mag: null, sh: .062, own: 'tac12' },
-  m9: { pistol: [.13, .032, .1], sh: .036 }, m1911: { pistol: [.128, .03, .1], sh: .038, tan: 0 }, p226: { pistol: [.115, .034, .098], sh: .038, tan: 0 }, grach: { pistol: [.12, .033, .1], sh: .037, poly: 1 }, mag44: { revolver: 1, sh: .05 }, pdw: { pistol: [.12, .036, .1], sh: .044, long: 1 },
+  m9: { pistol: [.13, .032, .1], sh: .036 }, mk22: { pistol: [.118, .032, .098], sh: .036, supp: 1 }, m1911: { pistol: [.128, .03, .1], sh: .038, tan: 0 }, p226: { pistol: [.115, .034, .098], sh: .038, tan: 0 }, grach: { pistol: [.12, .033, .1], sh: .037, poly: 1 }, mag44: { revolver: 1, sh: .05 }, pdw: { pistol: [.12, .036, .1], sh: .044, long: 1 },
   kastet: { launcher: 1, sh: .06 }, mk32: { launcher: 2, sh: .1 }, panzer: { launcher: 3, sh: .11 },
 };
 const col = (o, s, gc) => { const c = { body: '#4a4e53', dark: '#36393d', metal: '#64696e', steel: '#a4a9ad', wood: '#a06c40', rub: '#26282a' }; if (s.tan) { c.body = '#8c7a5b'; c.dark = '#6e6049'; } if (s.olive) { c.body = '#5a6246'; c.dark = '#464c37'; } if (gc && gc.c) { c.body = gc.c[0]; c.dark = gc.c[1]; if (gc.lvl > 1) c.wood = gc.c[1]; } return c; };
@@ -216,6 +217,7 @@ export function buildGun(id, att = [], gc) {
     if (s.carry) { met('dark'); m.ext([[-.12, yt - .004], [-.1, .095], [.12, .095], [.16, yt - .01], [.13, yt - .01], [.1, .08], [-.085, .08], [-.095, yt - .004]], .02, .003); }
     // handguard
     if (s.hg) { let [a, b, t, d, wd] = s.hg; if (!s.wood && !s.boltgun && !s.garand && !s.ak && !s.carry && !s.vent && id !== 'mts') t = Math.max(t, yt - .008); if (s.wood) m.mat('wood', c.wood, .8); else met(s.up || s.slab ? 'dark' : 'body'); if (s.wood || s.boltgun) m.ext([[a, t], [b - .02, t - .004], [b, (t + d) / 2], [b - .03, d + .006], [a + .06, d], [a, d + .002]], wd, .012); else m.ext([[a, t], [b, t - .003], [b, d + .006], [b - .012, d], [a, d]], wd, .009); if (!s.wood && !s.boltgun) { met('rub'); const n = Math.floor((b - a) / .034); for (let i = 0; i < n; i++) for (const q of [-1, 1]) m.box(a + .02 + i * .034, (t + d) / 2 - .006, q * (wd / 2 + .0004), .02, .012, .0015); } info.foreMin = a + .03; info.fore = [Math.min(b - .05, a + (b - a) * .55), d - .006, 0]; }
+    if (s.a1) { rough('dark'); for (let i = 0; i < 17; i++) m.box(.2 + i * .0155, -.003, 0, .006, .05 - i * .0006, .0515, .006); met('dark'); m.at(.472, -.002, 0, () => m.cyl(0, 0, 0, .03, .012, 16), 0, 0, -90); m.at(.174, -.002, 0, () => m.cyl(0, 0, 0, .031, .014, 16), 0, 0, -90); m.ext([[.5, .006], [.545, .006], [.528, .088], [.52, .088]], .012, .002); m.box(.522, -.016, 0, .03, .016, .018, .003); m.at(.655, 0, 0, () => m.cyl(0, 0, 0, .0125, .045, 12), 0, 0, -90); }
     if (s.vent) { met('metal'); m.at(s.hg[1], .002, 0, () => { m.cyl(0, 0, 0, .019, .09, 10); }, 0, 0, -90); }
     // barrel, gas tube, muzzle
     const bx = has('longbarrel') ? s.bar[0] + .09 : s.bar[0], b0 = s.hg ? s.hg[1] - .03 : x1 - .02; met('metal'); m.at(b0, 0, 0, () => m.cyl(0, 0, 0, s.bar[1], bx - b0, 12), 0, 0, -90); if (s.gas) m.at(.15, s.gas, 0, () => m.cyl(0, 0, 0, .009, .24, 8), 0, 0, -90); if (s.tube) { m.at(x1 - .02, -.03, 0, () => m.cyl(0, 0, 0, .0125, s.tube - x1, 12), 0, 0, -90); m.box(s.tube - .03, -.035, 0, .02, .05, .02, .003); }
@@ -227,6 +229,7 @@ export function buildGun(id, att = [], gc) {
     // stock
     const E = -.36 + (s.wood ? -.0 : 0); switch (s.st) {
       case 'm4': case 'm4b': met('dark'); m.at(x0 + .01, .012, 0, () => m.cyl(0, 0, 0, .0135, .17, 10), 0, 0, 90); rough('body'); m.ext(s.st === 'm4' ? [[-.2, .03], [-.2, -.004], [-.235, -.02], [-.3, -.085], [-.325, -.085], [-.325, .036], [-.21, .036]] : [[-.19, .034], [-.19, -.01], [-.25, -.03], [-.3, -.09], [-.33, -.09], [-.33, .044], [-.2, .044]], s.st === 'm4' ? .036 : .042, .007); rough('rub'); m.box(-.332, -.088, 0, .014, .13, .036, .005); break;
+      case 'a1': rough('dark'); m.ext([[-.12, .024], [-.15, .03], [-.345, .03], [-.352, .02], [-.352, -.088], [-.342, -.094], [-.3, -.086], [-.15, -.022], [-.12, -.016]], .036, .008); rough('rub'); m.box(-.354, -.032, 0, .01, .122, .036, .004); break;
       case 'skel': met('dark'); m.ext([[x0 + .01, .034], [-.32, .034], [-.32, .016], [x0 + .01, .012]], .03, .004); m.ext([[x0 + .01, -.004], [x0 + .01, -.022], [-.31, -.078], [-.32, -.064]], .026, .004); rough('rub'); m.box(-.327, -.088, 0, .018, .13, .036, .006); if (has('lightstock')) break; rough('dark'); m.box(-.24, .034, 0, .1, .014, .034, .005); break;
       case 'pdw': met('metal'); for (const q of [-1, 1]) m.box(-.19, .02, q * .016, .17, .01, .008); rough('dark'); m.box(-.285, -.06, 0, .03, .105, .04, .008); break;
       case 'wire': met('metal'); m.rod([x0, .02, 0], [-.31, .02, 0], .006, 6).rod([x0, -.012, 0], [-.31, -.07, 0], .006, 6).rod([-.31, .034, 0], [-.31, -.085, 0], .008, 6); rough('rub'); m.box(-.316, -.085, 0, .012, .12, .03, .005); break;
@@ -257,7 +260,7 @@ export function buildGun(id, att = [], gc) {
     if (s.fore) info.vert = true;
   }
   if (has('laser') && !info.laser) { met('dark'); m.box(.09, -.048, 0, .05, .022, .02, .003); m.mat('panel', '#ff3020'); m.glow = 5; m.box(.116, -.04, 0, .002, .005, .005); m.glow = 0; info.laser = [.117, -.038, 0]; }
-  if (has('suppressor') && (s.pistol)) { met('dark'); m.at(info.muzzle[0] - .004, .012, 0, () => m.cyl(0, 0, 0, .015, .13, 12), 0, 0, -90); info.muzzle[0] += .126; }
+  if ((has('suppressor') || s.supp) && s.pistol) { met('dark'); m.at(info.muzzle[0] - .004, .012, 0, () => m.cyl(0, 0, 0, .015, .13, 12), 0, 0, -90); info.muzzle[0] += .126; }
   sights(m, s, id, att, w, c, info, met); return { mesh: m, info };
 }
 function sights(m, s, id, att, w, c, info, met) {

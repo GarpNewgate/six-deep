@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.19.1';
+export const VERSION = '1.20.0';
 export const NOTES = [
+  { v: '1.20.0', title: 'Shot in the arm', date: 'January 2027', items: [
+    ['Stims', 'A new tactical for every class: one shot and your health is back within a second, with your hands off the gun while you take it. Bots carry them too, and use them behind cover. Opens at level 7.'],
+    ['M16A1', 'The old black rifle: light, straight and sharp at a distance. Opens at level 13.'],
+    ['Watch it download', 'The main menu shows a bar while a new version is on its way. In the Android and Windows apps it starts to work with the next app you install, everything else updates by itself as before.'],
+    ['Right behind you', 'In close combat the camera now sits straight behind you, and only comes over your shoulder while you aim.'],
+    ['Touch', 'A first set of buttons for playing without a controller. More of that is next.'],
+  ] },
   { v: '1.19.1', title: 'Elbow room', date: 'January 2027', items: [
     ['Ground War armies spread out', 'Half the team used to pile up at one staircase. Squads now look at which ways the others are taking and come through every door, and whoever stands in a crowd finds another spot nearby. Two squads in five go all the way round the outside and come in from the flank.'],
     ['Cyber Attack is about the EMP', 'Bots fought until one side was gone and left the EMP lying there. Now the nearest one with free hands fetches it, whoever carries it moves, and a plant that is nearly through gets finished under fire. People who fight up close no longer run off after somebody while the team needs them at the objective.'],

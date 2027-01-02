@@ -21,14 +21,15 @@ const KIT = path.join(DATA, 'kit'); function open(p) { if (p.startsWith('kit/'))
 function serve(r) { const u = new URL(r.url), h = { 'Cache-Control': 'no-store' }; if (u.host === HOST) { const p = decodeURIComponent(u.pathname).replace(/^\/+/, '') || 'index.html'; if (safe(p)) try { return new Response(open(p), { headers: { ...h, 'Content-Type': TYPE[p.split('.').pop()] || 'application/octet-stream' } }); } catch { } } return new Response('', { status: 404, headers: h }); }
 async function get(u) { const r = await net.fetch(u, { bypassCustomProtocolHandlers: true, cache: 'no-store', signal: AbortSignal.timeout(60000) }); if (!r.ok) throw new Error(r.status + ' ' + u); return Buffer.from(await r.arrayBuffer()); }
 const tell = v => { ready = v; win?.webContents.executeJavaScript(`window.app && app.updated && app.updated(${JSON.stringify(v)})`).catch(() => { }); };
+const load = (...a) => { win?.webContents.executeJavaScript(`window.app && app.loading && app.loading(${a.map(x => JSON.stringify(x)).join()})`).catch(() => { }); };
 let busy = false; async function update() {
   if (busy || ready) return; busy = true; try {
     const raw = await get(FROM + 'version.json?t=' + Math.floor(Date.now() / 60000)), n = JSON.parse(raw), v = n.version; if (!/^\d+(\.\d+)*$/.test(v) || cmp(v, base || bundled.version) <= 0 || v === pref.bad) return;
-    if ((n.desk || 1) > (bundled.desk || 1)) { tell('app:' + v); return; } if (v === pref.version) return; const d = path.join(WEB, v + '.part'), L = Object.entries(n.files);
-    const one = async ([p, h]) => { if (!safe(p) || !/^[0-9a-f]{64}$/.test(h)) throw new Error('path ' + p); const t = path.join(d, p); if (h === bundled.files[p] || fs.existsSync(t) && sha(fs.readFileSync(t)) === h) return; const b = await get(FROM + p); if (sha(b) !== h) throw new Error('does not match: ' + p); put(t, b); };
+    if ((n.desk || 1) > (bundled.desk || 1)) { tell('app:' + v); return; } if (v === pref.version) return; const d = path.join(WEB, v + '.part'), L = Object.entries(n.files); let got = 0, told = 0, all = L.filter(([p, h]) => h !== bundled.files[p]).length; load(v, 0, all);
+    const one = async ([p, h]) => { if (!safe(p) || !/^[0-9a-f]{64}$/.test(h)) throw new Error('path ' + p); const t = path.join(d, p); if (h === bundled.files[p]) return; if (fs.existsSync(t) && sha(fs.readFileSync(t)) === h) { all--; return; } const b = await get(FROM + p); if (sha(b) !== h) throw new Error('does not match: ' + p); put(t, b); got++; if (Date.now() - told > 120) { told = Date.now(); load(v, got, all); } };
     await Promise.all([0, 1, 2, 3].map(async () => { while (L.length) await one(L.shift()); })); put(path.join(d, 'version.json'), raw); const done = path.join(WEB, v); wipe(done); fs.renameSync(d, done); keep({ version: v, tries: 0 });
     for (const o of fs.readdirSync(WEB)) if (o !== v && o !== base) wipe(path.join(WEB, o)); tell(v);
-  } catch (e) { console.log('no update:', e.message); } finally { busy = false; }
+  } catch (e) { load(null); console.log('no update:', e.message); } finally { busy = false; }
 }
 // the optional voice download: only files from our own repository, each with the size and fingerprint the game expects
 const kit = { got: 0, all: 0, on: false, err: '', run: 0 }; async function pull(list) {

@@ -1,0 +1,35 @@
+// Playing with nothing but the screen. A controller made of glass: every button here presses the same button a real controller has, so whatever works with a pad works with this.
+// The left thumb puts a stick wherever it lands, the right thumb turns the head, also while it holds the trigger.
+import { GADS } from './sim/ground.js';
+const B = [ // action, how far from the right (or left, when negative) and from the bottom, size, all in hundredths of the shorter side
+  ['fire', 11, 27, 21], ['fire2', -7, 60, 14], ['ads', 6, 52, 15], ['jump', 3.5, 8, 15], ['crouch', 21.5, 6, 13], ['use', 37, 8, 13], ['melee', 35, 25, 13], ['swap', 24, 51, 12], ['lethal', 53, 6, 11], ['tactical', 51, 20, 11], ['streak', 40, 42, 11], ['next', 54, 36, 10],
+];
+const TOP = ['menu', 'board', 'view', 'push', 'left'], NAME = { fire: 'Fire', fire2: 'Fire', ads: 'Aim', jump: 'Jump', crouch: 'Crouch', use: 'Reload', melee: 'Melee', swap: 'Swap', lethal: 'Lethal', tactical: 'Tactical', streak: 'Streak', next: 'Next', menu: 'II', board: 'Score', view: 'View', push: 'Push', left: 'On me' };
+const UP = { fire: 'Hands', fire2: 'Hands', melee: 'Strike', crouch: 'Down', jump: 'Climb' }, XN = { fire: 'Strike', fire2: 'Strike', ads: 'Guard', lethal: 'Step', swap: 'Pistol', crouch: 'Down' };
+export class Touch {
+  constructor(app) {
+    this.app = app; this.I = app.input; this.P = new Map(); this.on = new Set(); this.pulse = new Map(); this.aim = false; this.ax = [0, 0]; this.lt = 0; const e = this.el = document.createElement('div'); e.id = 'tch'; e.innerHTML = B.map(([a, r, b, s]) => `<i data-a="${a}" style="${r < 0 ? `left:${-r}vmin` : `right:${r}vmin`};bottom:${b}vmin;width:${s}vmin;height:${s}vmin"><b></b></i>`).join('') + `<div class="top">${TOP.map(a => `<i data-a="${a}"><b></b></i>`).join('')}</div><u><s></s></u>`; document.body.append(e);
+    this.stick = e.querySelector('u'); this.nub = e.querySelector('s'); this.btn = Object.fromEntries([...e.querySelectorAll('i')].map(q => [q.dataset.a, q])); const S = f => q => { q.preventDefault(); for (const t of q.changedTouches) f.call(this, t); }; e.addEventListener('touchstart', S(this.down), { passive: false }); e.addEventListener('touchmove', S(this.move), { passive: false }); e.addEventListener('touchend', S(this.up), { passive: false }); e.addEventListener('touchcancel', S(this.up), { passive: false });
+    addEventListener('touchstart', () => { this.I.tch = true; this.I.tchT = performance.now(); this.I.last = 'pad'; }, { passive: true, capture: true });
+  }
+  get R() { return Math.min(innerWidth, innerHeight) * .13; }
+  down(t) {
+    const a = t.target.closest?.('i')?.dataset.a, p = { a, x: t.clientX, y: t.clientY, x0: t.clientX, y0: t.clientY, t: performance.now() }; if (a) { this.btn[a].classList.add('dn'); if (a === 'ads') this.aim = !this.aim; else if (a !== 'view') this.on.add(a); else this.view = true; p.look = a === 'fire' || a === 'ads' || a === 'fire2'; } else if (t.clientX < innerWidth * .45 && ![...this.P.values()].some(q => q.stick)) { p.stick = true; Object.assign(this.stick.style, { left: p.x + 'px', top: p.y + 'px', display: 'block' }); this.nub.style.transform = ''; } else p.look = true; this.P.set(t.identifier, p);
+  }
+  move(t) {
+    const p = this.P.get(t.identifier); if (!p) return; const dx = t.clientX - p.x, dy = t.clientY - p.y; p.x = t.clientX; p.y = t.clientY; if (p.look) { const k = 2900 / Math.min(innerWidth, innerHeight) * (this.I.set.touchSens ?? 1) / (this.I.set.mouse ?? 1); this.I.m.x += dx * k; this.I.m.y += dy * k; return; } if (!p.stick) return;
+    const R = this.R; let x = p.x - p.x0, y = p.y - p.y0; const l = Math.hypot(x, y); if (l > R * 1.35 && y < -l * .6) { if (!p.run) { p.run = true; this.pulse.set('sprint', 3); } } else if (l < R * .9) p.run = false; if (l > R * 1.6) { const q = l - R * 1.6; p.x0 += x / l * q; p.y0 += y / l * q; this.stick.style.left = p.x0 + 'px'; this.stick.style.top = p.y0 + 'px'; } /* the stick comes along */ const q = Math.min(1, l / R) / (l || 1); x *= q; y *= q; this.ax = [x, y]; this.nub.style.transform = `translate(${x * R}px,${y * R}px)`; this.stick.classList.toggle('run', !!p.run);
+  }
+  up(t) { const p = this.P.get(t.identifier); if (!p) return; this.P.delete(t.identifier); if (p.a) { this.btn[p.a].classList.remove('dn'); /* a short tap must live until the game has looked */ if (performance.now() - p.t < 60 && this.on.has(p.a)) { this.pulse.set(p.a, 2); } this.on.delete(p.a); } if (p.stick) { this.ax = [0, 0]; this.stick.style.display = ''; this.stick.classList.remove('run'); } }
+  clear() { this.P.clear(); this.on.clear(); this.pulse.clear(); this.aim = false; this.ax = [0, 0]; this.stick.style.display = ''; for (const k in this.btn) this.btn[k].classList.remove('dn'); }
+  // once a frame, after the real controllers: into the same buttons
+  feed(dt) {
+    const I = this.I, g = this.app.game, play = this.app.state === 'match' && g && !g.held && !g.c.split, show = !!(I.tch && play); if (show !== this.shown) { this.shown = show; this.el.classList.toggle('on', show); this.clear(); } if (!show) return; const press = a => { const k = I.map(a, I.cq0); if (k !== undefined) I.b[k] = 1; };
+    for (const a of this.on) press(a === 'fire2' ? 'fire' : a); for (const [a, n] of this.pulse) { press(a === 'fire2' ? 'fire' : a); n > 1 ? this.pulse.set(a, n - 1) : this.pulse.delete(a); } if (this.aim) press('ads'); if (this.view) { this.view = false; I.kp.add('KeyT'); } if (this.ax[0] || this.ax[1]) { I.ax[0] = this.ax[0]; I.ax[1] = this.ax[1]; } I.has = true; I.last = 'pad'; if ((this.lt -= dt) < 0) { this.lt = .12; this.label(g); }
+  }
+  label(g) {
+    const h = g.h, m = g.m, x = h.hero === 'xeno', c = g.ctx, N = { ...NAME, ...(h.runs || m.close && h.ninja ? UP : {}), ...(x ? XN : {}) }, big = g.big && h.gads?.length, S = (a, v, t) => { const e = this.btn[a], k = v ? t ?? N[a] : ''; if (e.t9 === k) return; e.t9 = k; e.style.display = v ? '' : 'none'; e.firstChild.textContent = k; }, up = h.alive && !h.down; if (!h.alive || h.raiseT > .3 && this.cur !== h.cur) this.aim = false; this.cur = h.cur;
+    for (const a of ['fire', 'jump', 'menu', 'board', 'view']) S(a, 1); S('board', 1, g.coop && m.phase === 'rest' ? 'Ready' : 'Score'); S('fire2', up && !x); S('ads', up); S('crouch', up); S('melee', up && !x); S('swap', up && (h.guns.length > 1 || x || h.ads > .3)); S('use', h.alive || !!c, c ? (c.t || 'Use').split(/[ .]/)[0] : x ? 'Use' : 'Reload'); this.btn.use.classList.toggle('hot', !!c); this.btn.ads.classList.toggle('hot', this.aim);
+    const arm = h.hero === 'alligator'; S('lethal', up && (x || arm || h.nLethal > 0), arm ? 'Arm' : undefined); S('tactical', up && (arm || h.nTac > 0), arm ? 'Use arm' : undefined); const G = i => big && h.gads[i] ? GADS[h.gads[i].k].name.split(' ')[0] : null; S('streak', up && (G(0) || h.ready.length), G(0) || 'Streak'); S('next', up && (G(1) || h.ready.length > 1), G(1) || 'Next'); const sq = !g.boo && !h.def?.alone; S('push', up && sq); S('left', up && sq, h.gun?.alt ? 'Flip' : 'On me');
+  }
+}

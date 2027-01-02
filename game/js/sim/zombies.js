@@ -69,7 +69,7 @@ export const zombies = {
   onKill(m, v) { v.down = null; v.kept = null; const i = m.tags.findIndex(g => g.owner === v); if (i >= 0) m.tags.splice(i, 1); },
 
   // ---------- going down ----------
-  fall(m, v, a, kind) { if (v.down) return false; v.st.deaths++; m.dead.fell++; v.got.clear(); v.baseHp = 100; v.basePerks = this.base(v); drop(m, v, a, kind, { t: BLEED, gun: true, self: false }); return true; },
+  fall(m, v, a, kind) { if (v.down || !v.seat) return false; v.st.deaths++; m.dead.fell++; v.got.clear(); v.baseHp = 100; v.basePerks = this.base(v); drop(m, v, a, kind, { t: BLEED, gun: true, self: false }); return true; },
   lift(m, v, by) { lift(m, v, by); this.after(m, v); },
   after(m, v) { v.wasDown = false; v.perks = new Set(v.basePerks); v.updateSpeed(); this.arm(m, v, v.lo.arms, v.cur); v.hp = v.maxHp * .75; },
 

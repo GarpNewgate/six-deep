@@ -1,10 +1,11 @@
 // One soldier: movement, stance, aim offsets, guns and actions. Human and bots drive the same `in` controls, so nobody gets special physics.
 import { clamp, damp, DEG, smooth, wrap } from './util.js';
 import { STEP, BULLET, MATS } from './world.js';
-import { resolveGun, HEAVY, SUIT, FIRM, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf, TOUGH, FIELD } from './data.js'; import { spring, aimed } from './heroes.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js'; import { against, lean, rests } from './cover.js'; import { gait9 } from './xmove.js';
+import { resolveGun, HEAVY, SUIT, FIRM, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf, TOUGH, FIELD } from './data.js'; import { spring, aimed } from './heroes.js'; import { MEDS, patch, leads } from './recruits.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js'; import { against, lean, rests } from './cover.js'; import { gait9 } from './xmove.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
+const ahead = s => { const x = -Math.sin(s.face), z = -Math.cos(s.face); return !!s.match.world.ray(s.x, s.y + .7, s.z, x, 0, z, 1.1, STEP); };
 export const RUN = 5.0, SPRINT = 7.15, JOG = 5.0;
 const GRAV = 16, JUMP = 5.35;
 
@@ -37,7 +38,7 @@ export class Soldier {
   get runs() { return this.cqc && !this.ninja; }
   // two of them come from a later war: they sprint like everybody else
   get dashes() { return this.hero === 'xeno' || this.hero === 'hush' || this.hero === 'alligator'; }
-  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); const M = this.match; this.maxHp = this.baseHp || (this.hero && TOUGH[this.hero] && M && !M.mode?.coop ? Math.round(TOUGH[this.hero] * (M.big ? FIELD : 1)) : h ? HEAVY.hp : this.suit ? SUIT.hp : 100) * (this.heart && this.hero ? 2 : 1) * (this.hero && !this.kind && M?.mode?.id === 'survival' ? FIRM : 1); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
+  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.match && this.raU > this.match.time ? 1.08 : 1) * (this.boost || 1); const M = this.match; this.maxHp = this.baseHp || (this.hero && TOUGH[this.hero] && M && !M.mode?.coop ? Math.round(TOUGH[this.hero] * (M.big ? FIELD : 1)) : h ? HEAVY.hp : this.suit ? SUIT.hp : 100) * (this.heart && this.hero ? 2 : 1) * (this.hero && !this.kind && M?.mode?.id === 'survival' ? FIRM : 1); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
   get aimYaw() { return this.yaw + this.ky; }
@@ -90,7 +91,7 @@ export class Soldier {
     if (canSprint && (this.sprinting || this.sprintLeft > .4)) { if (!this.sprinting && this.stance) { i.want = 0; } if (this.stance === 0) this.sprinting = true; } else if (this.sprinting) { this.sprinting = false; this.sprintOutT = g.sprintOut; }
     if (this.sprinting) { if (!this.perks.has('endurance') && !this.hero && !m.rules?.sprint) this.sprintLeft -= dt; if (this.sprintLeft <= 0) { this.sprinting = false; this.sprintOutT = g.sprintOut; } } else this.sprintLeft = Math.min(4.5, this.sprintLeft + dt * 1.1);
     let sp = this.sprinting ? SPRINT * (this.hero === 'hush' ? this.vOn ? 1.5 : 1.25 : 1) : this.runs ? JOG : this.ninja && this.tp ? 6.7 : RUN; if (this.hero === 'xeno') sp = this.sprinting ? 8.9 : this.xOn ? 2.6 : 5.6; sp *= g.move * this.fleet * stun * m.mode.speed(this, m);
-    if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2;
+    if (leads(this)) sp *= this.stance === 1 ? 1.4 : this.stance === 2 && !this.down && !this.bot ? 0 : 1.08; if (this.stance === 1) sp *= .5; else if (this.stance === 2) sp *= this.down ? .27 : .2; /* the Commander never sprints, moves well in a crouch, and not at all on his stomach */
     sp *= 1 - this.ads * (1 - (this.stance ? Math.min(1, g.adsMove * 1.4) : g.adsMove)); if (mz < 0 && !free) sp *= .88; if (this.cq) sp *= this.cq.on & 14 ? 0 : this.perks.has('stalk') ? .72 : .46; if (this.planting) sp = 0; if (this.stepT > now && this.runs && this.tp) sp *= .12; /* both feet are still in that blow */
     const sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), push = Math.min(1, ml); let wx = (-sy * mz + cy * mx) * sp, wz = (-cy * mz - sy * mx) * sp;
     if (free) { // the body turns into the stick and runs where it points: the same speed all around, a short arc for a turn, a slow step for turning right round. Half a stick walks
@@ -106,7 +107,7 @@ export class Soldier {
       if (this.tryMantle(free ? push > .1 : mz > .1)) { this.save(); this.common(dt); return; }
       { const p9 = push > .3, dx = p9 ? -sy * mz + cy * mx : -Math.sin(this.face), dz = p9 ? -cy * mz - sy * mx : -Math.cos(this.face), l = Math.hypot(dx, dz) || 1; if (free && !(this.jumpLock > now) && this.ads < .3 && (p9 || !this.stance) && lean(this, dx / l, dz / l)) { this.jumpLock = now + .3; this.save(); this.common(dt); return; } }
       if (this.stance === 2) i.want = 1; else if (this.stance === 1 && this.slideT <= 0) i.want = 0;
-      else if (this.grounded && !(this.jumpLock > now) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!((this.hero === 'hush' || this.hero === 'xeno') && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : this.hero === 'xeno' ? 8.3 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
+      else if (this.grounded && !(this.jumpLock > now) && !(leads(this) && !this.bot && !ahead(this)) && !(this.ninja && !free && mz < -.5 && m.close && act(m, this, 'flip'))) { if (!((this.hero === 'hush' || this.hero === 'xeno') && spring(m, this, free ? wx : -sy * mz + cy * mx, free ? wz : -cy * mz - sy * mx))) this.vy = this.ninja ? 8.1 : this.hero === 'hush' ? 8.8 : this.hero === 'xeno' ? 8.3 : JUMP; this.grounded = false; this.slideT = 0; if (this.stance) { this.stance = 0; i.want = 0; } this.jumpLock = now + .45; m.ev('jump', this); }
     } else if (i.jump && !this.grounded && (free ? push : mz) > .3 && this.vy < 3 && this.tryMantle(true)) { this.save(); this.common(dt); return; }
     this.travel(dt, press, locked);
   }
@@ -189,7 +190,7 @@ export class Soldier {
     if (press('melee') && !locked && !this.throwing) { this.meleeT = .68; this.meleeHit = false; this.cancelReload(); this.sprinting = false; const t = m.meleeTarget(this); this.lunge = t ? { x: t.x - (t.x - this.x) * .55, z: t.z - (t.z - this.z) * .55 } : null; m.ev('melee', this); return; }
     // throwing
     if (this.throwing) {
-      const t = this.throwing; t.t += dt; const held = i[t.slot];
+      const t = this.throwing, M = MEDS[t.kind]; t.t += dt; const held = i[t.slot]; if (M) { if (!t.out && t.t > M.at) { t.out = true; patch(m, this, t.kind); m.ev('patch', this, t.kind); } if (t.t > M.d) { this.throwing = null; this.raiseT = .28; } return this.aimState(dt, false); }
       if (t.kind === 'frag' && t.t > .3) { t.cook += dt; if (t.cook > 3.4) { m.throwItem(this, t.kind, 0, t.cook); this.throwing = null; this.raiseT = .4; } }
       if (this.throwing && !held && t.t > (t.kind === 'mine' || t.kind === 'trophy' ? .5 : .3) && !t.out) { t.out = true; m.throwItem(this, t.kind, 1, t.cook); t.t = 9; this.throwing = null; this.raiseT = .42; }
       return this.aimState(dt, false);

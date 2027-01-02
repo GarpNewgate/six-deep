@@ -1,6 +1,6 @@
 // What the heroes can do that nobody else can. Who they are and what they carry stands in data.js.
 // Bobcat: two revolvers, one for each of two people at once, and bullets that come off a wall at somebody. Hush: gone while she sprints, and onto any roof. Alligator: four things his arm can do.
-import { BULLET } from './world.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { rough, begin, up, guarded, solid, medal, open, helpless, free, act } from './cqc.js'; import { hitSoldier } from './soldier.js'; import { arc } from './leap.js'; import { still } from './xeno.js';
+import { BULLET } from './world.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { rough, begin, up, guarded, solid, medal, open, helpless, free, act } from './cqc.js'; import { hitSoldier } from './soldier.js'; import { arc } from './leap.js'; import { still } from './xeno.js'; import { commands, leads } from './recruits.js';
 export const ARM = [
   { k: 'fist', name: 'Rocket Fist', wait: 7, desc: 'Your hand flies off. It goes where you look until it hits something.' },
   { k: 'shock', name: 'Shock Palm', wait: 6, desc: 'Lightning for everybody right in front of you. They stand there and shake.' },
@@ -22,15 +22,20 @@ export function tick(m, s, dt) {
     s.vE = clamp(s.vE + (s.vOn ? -dt : dt * .7), 0, VEIL); s.cloak = damp(s.cloak || 0, s.vOn ? 1 : 0, 12, dt);
   } else if (s.cloak) s.cloak = 0;
   if (s.hero === 'xeno') still(m, s, dt);
-  if (s.hero === 'bobcat' && !(s.net || m.o.guest && s !== m.human)) { s.mkT = (s.mkT || 0) - dt; if (s.ads < .3 || s.reloadT > 0) s.marks = null; else if (s.mkT <= 0) { s.mkT = .05; marks(m, s); } if (s.human && (s.bkT = (s.bkT || 0) - dt) <= 0) { s.bkT = .1; s.bank = s.marks ? null : bank(m, s, s.aimYaw, s.aimPitch); } }
+  if (s.hero === 'bobcat' && !(s.net || m.o.guest && s !== m.human)) { s.mkT = (s.mkT || 0) - dt; if (s.ads < .3 || s.reloadT > 0) s.marks = null; else if (s.mkT <= 0) { s.mkT = .05; marks(m, s); } swing(s, dt); if (s.human && (s.bkT = (s.bkT || 0) - dt) <= 0) { s.bkT = .1; s.bank = s.marks ? null : bank(m, s, s.aimYaw, s.aimPitch); } }
 }
 // the one under the crosshair, and the next one beside them
-function marks(m, s) {
-  const L = []; for (const o of foes(m, s)) { if (!on(o) || o.team === s.team || cloaked(o) || Math.abs(o.x - s.x) > 48 || Math.abs(o.z - s.z) > 48) continue; const [a, d] = off(s, o); if (a > .5 || d > 45 || !see(m, s, o) || m.smokes.length && m.smokeBlocks(s.x, s.eyeY, s.z, o.x, o.eyeY, o.z)) continue; L.push([a - (s.marks?.includes(o) ? .05 : 0), o]); }
-  L.sort((a, b) => a[0] - b[0]); const A = L[0]; if (!A || A[0] > .2 && !(L[1])) { s.marks = null; return; } let [a, b] = [L[0]?.[1], L[1]?.[1]]; if (a && b) { const r = o => (o.x - s.x) * Math.cos(s.yaw) - (o.z - s.z) * Math.sin(s.yaw); if (r(a) / dist2(a.x, a.z, s.x, s.z) < r(b) / dist2(b.x, b.z, s.x, s.z)) [a, b] = [b, a]; } s.marks = b ? [a, b] : [a]; // right hand, left hand
+/* a player's hands look after the whole picture, whoever is in it. The camera stays where the player has it */
+const inView = (s, o) => { const x = o.x - s.x, z = o.z - s.z; return Math.abs(wrap(Math.atan2(-x, -z) - s.aimYaw)) < .64 && Math.abs(Math.atan2(o.y + o.eye * .7 - s.eyeY, Math.hypot(x, z) || .1) - s.aimPitch) < .42; };
+export function marks(m, s, one) {
+  const all = !s.bot;
+  const L = []; for (const o of foes(m, s)) { if (!on(o) || o.team === s.team || cloaked(o) || Math.abs(o.x - s.x) > 60 || Math.abs(o.z - s.z) > 60) continue; const [a, d] = off(s, o); if ((all ? !inView(s, o) : a > .5) || d > (all ? 58 : 45) || !see(m, s, o) || m.smokes.length && m.smokeBlocks(s.x, s.eyeY, s.z, o.x, o.eyeY, o.z)) continue; L.push([a - (s.marks?.includes(o) ? all ? .16 : .05 : 0), o]); }
+  L.sort((a, b) => a[0] - b[0]); const A = L[0]; if (!A || !all && A[0] > .2 && !L[1]) { s.marks = null; return; } let [a, b] = [L[0]?.[1], one ? undefined : L[1]?.[1]]; if (a && b) { const r = o => (o.x - s.x) * Math.cos(s.yaw) - (o.z - s.z) * Math.sin(s.yaw); if (r(a) / dist2(a.x, a.z, s.x, s.z) < r(b) / dist2(b.x, b.z, s.x, s.z)) [a, b] = [b, a]; } s.marks = b ? [a, b] : [a]; // right hand, left hand
 }
+// each hand swings over to the one it has picked: o, from where, how far along
+export function swing(s, dt) { const H = s.swing ||= [{}, {}]; for (let i = 0; i < 2; i++) { const h = H[i], L = s.marks, o = L && (L[i] || L[0]); if (!o) { h.o = null; continue; } if (h.o !== o) { const p = h.o && h.at || [s.aimYaw, s.aimPitch]; h.o = o; h.f = 0; h.from = p; } h.f = Math.min(1, h.f + dt / .15); h.at = aimed(s, i === 1) || h.from; } }
 // where this shot goes: at the one its hand has picked
-export function aimed(s, left) { const L = s.marks, o = L && (left ? L[1] || L[0] : L[0]); if (!o || !on(o)) return null; const x = o.x - s.x, z = o.z - s.z, d = Math.hypot(x, z) || .1; return [Math.atan2(-x, -z), Math.atan2(o.y + o.eye * .7 - s.eyeY, d)]; }
+export function aimed(s, left) { const L = s.marks, o = L && (left ? L[1] || L[0] : L[0]); if (!o || !on(o)) return null; const x = o.x - s.x, z = o.z - s.z, d = Math.hypot(x, z) || .1; const Y = Math.atan2(-x, -z), P = Math.atan2(o.y + o.eye * .7 - s.eyeY, d), h = s.swing?.[left ? 1 : 0]; if (!h || h.o !== o || h.f >= 1) return [Y, P]; const f = h.f * h.f * (3 - 2 * h.f); return [h.from[0] + wrap(Y - h.from[0]) * f, h.from[1] + (P - h.from[1]) * f]; }
 
 // the bullet has hit something hard. Is there somebody it can come off at? n: which way the wall looks, dx: how it came in
 export function bounce(m, s, x, y, z, nx, ny, nz, dx, dy, dz) {
@@ -88,6 +93,7 @@ export function brainy(b, dt, hop) {
   if (s.hero === 'alligator' && vis && a < .25 && !helpless(c.e)) { const T = n => armReady(s, n, now), n = d < 3.4 && T(2) ? 2 : d < 5.5 && T(1) ? 1 : d > 4 && d < 16 && T(3) && !guarded(s, c.e) && !solid(c.e) ? 3 : d > 7 && d < 38 && T(0) ? 0 : -1; if (n >= 0 && r.chance(.35 + .5 * (b.k?.moves ?? .5))) { if (act(m, s, 'arm', n * .1)) { b.heT = now + r.range(1.2, 2.4); return true; } } }
   if (s.hero === 'bobcat' && !vis && c && c.t > now - 5 && s.reloadT <= 0 && s.gun.g.akimbo) { // he shoots at the wall next to whoever hides
     const k = b.bk9, ok = k && now < k.end && up(k.o); if (!ok) { b.bk9 = null; b.heT = now + .3; const y0 = Math.atan2(s.x - c.x, s.z - c.z); for (let i = 0; i < 9; i++) { const q = bank(m, s, y0 + r.range(-.7, .7), r.range(-.16, .22)); if (q && q.o === c.e) { b.bk9 = { yaw: q.yaw, pitch: q.pitch, o: q.o, end: now + 1.3 }; break; } } if (!b.bk9) return false; } const q = b.bk9; b.heT = 0; b.path = null; s.in.mx = s.in.mz = 0; s.in.sprint = false; s.in.ads = true; b.aimAt(q.yaw, q.pitch, dt, .9); s.in.fire = Math.abs(wrap(q.yaw - s.yaw)) + Math.abs(q.pitch - s.pitch) < .06 && ((now * 60 | 0) % 8 < 4); return true; }
+  if (leads(s) && commands(b, vis, c, d, act, dt)) return true;
   if (s.hero === 'hush') { const hurt = now - s.hurtT < .8 && s.hp < s.maxHp * .6; if (hurt || vis && d < 9 || !vis && r.chance(.012)) { b.heT = now + r.range(2, 4); const p = vis ? c.e : s; if (hop(b, p, vis ? 13 : 5, vis ? 34 : 15, true)) { b.path = null; b.heT += 3; return true; } } }
   return false;
 }

@@ -1,5 +1,5 @@
 // What goes over the wire and how it comes back out: soldiers, events and the state of the match. Both sides use this file, so they cannot disagree.
-import { EYE, ELBOWS } from '../sim/soldier.js'; import { clamp, damp, wrap } from '../sim/util.js'; import { GEAR } from '../sim/streaks.js'; import { STREAKS } from '../sim/data.js'; import { PARTS, fall, rise } from './coop.js'; import { BIGPARTS } from './army.js'; import { pack, unpack, heading } from '../sim/cqc.js';
+import { MEDS } from '../sim/recruits.js'; import { EYE, ELBOWS } from '../sim/soldier.js'; import { clamp, damp, wrap } from '../sim/util.js'; import { GEAR } from '../sim/streaks.js'; import { STREAKS } from '../sim/data.js'; import { PARTS, fall, rise } from './coop.js'; import { BIGPARTS } from './army.js'; import { pack, unpack, heading } from '../sim/cqc.js';
 export const HZ = 15, q = (v, k) => Math.round(v * k); const r3 = v => Math.round(v * 1000) / 1000, r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
 const F = { ground: 1, sprint: 2, slide: 4, mantle: 8, plant: 16, revive: 32, red: 64, torch: 128, use: 1024 };
 const altOn = G => G.alt && G.g.id > G.alt.g.id ? 1 : 0;
@@ -24,7 +24,7 @@ export class Track {
     if (f & 1 << 19) { const a = (f >> 20 & 127) / 128 * 6.2832, W = s.wall ||= { net: true, lean: 0, v: 0 }; W.nx = Math.sin(a); W.nz = Math.cos(a); W.side = clamp((f >> 27 & 3) - 1, -1, 1); W.out = f & 1 << 29 ? YON : null; W.v = s.vx * -W.nz + s.vz * W.nx; W.lean = damp(W.lean, W.side && !W.out ? 1 : 0, 9, dt); } else s.wall = null;
     s.mount = f & 2048 ? { net: true, eye: EYE[s.stance] + ((f >> 12 & 127) - 40) / 100 } : null; s.eye = damp(s.eye, s.mount ? s.mount.eye : s.slideT > 0 ? .86 : s.down ? ELBOWS : EYE[s.stance], s.stance === 2 ? 7 : 11, dt); s.prone = damp(s.prone, s.stance === 2 ? 1 : 0, 9, dt); s.tp = !!(s.cqc && m.close); s.mine = false; heading(s, dt); this.timers(dt);
   }
-  timers(dt) { const s = this.s; for (const k of ['reloadT', 'raiseT', 'meleeT', 'flashT', 'stunT']) s[k] = Math.max(0, s[k] - dt); if (s.throwing) { s.throwing.t += dt; if (s.throwing.t > 4) s.throwing = null; } if (s.reloadT > 0 && s.sprinting) s.reloadT = 0; }
+  timers(dt) { const s = this.s; for (const k of ['reloadT', 'raiseT', 'meleeT', 'flashT', 'stunT']) s[k] = Math.max(0, s[k] - dt); if (s.throwing) { s.throwing.t += dt; if (s.throwing.t > (MEDS[s.throwing.kind]?.d || 4)) s.throwing = null; } if (s.reloadT > 0 && s.sprinting) s.reloadT = 0; }
 }
 const YON = {}, AWAY = { t: 0, dur: 1, away: true };
 

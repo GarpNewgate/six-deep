@@ -8,7 +8,7 @@ export const KIND = {
   lurker: { name: 'Lurker', hp: 340, dmg: 36, every: .85, wind: .28, reach: 1.7, see: 34, pay: 120, h: 1.3, r: .34, sp: 5.4, spots: [['head', .62, .82, .2], ['chest', .22, .78, .34], ['chest', -.3, .66, .32], ['legs', .3, .3, .24], ['legs', -.3, .28, .24]] },
   hauler: { name: 'Hauler', hp: 1900, dmg: 90, every: 1.9, wind: .7, reach: 2.1, see: 38, pay: 400, h: 2.4, r: .52, sp: 1.9, spots: [['head', .3, 2.16, .2], ['tank', -.52, 1.72, .34], ['chest', .06, 1.74, .5], ['chest', 0, 1.24, .46], ['legs', 0, .72, .32], ['legs', 0, .3, .3]] },
 };
-export const KINDS = Object.keys(KIND), STATES = ['', 'hit', 'leap', 'roar', 'rush', 'stun', 'stag'];
+export const KINDS = Object.keys(KIND), STATES = ['', 'hit', 'leap', 'roar', 'rush', 'stun', 'stag', 'zzz', 'wake'];
 // a round against one of the round parts of a body
 const ball = (ox, oy, oz, dx, dy, dz, x, y, z, r) => { const px = x - ox, py = y - oy, pz = z - oz, t = px * dx + py * dy + pz * dz; if (t < 0) return -1; const q = px * px + py * py + pz * pz - t * t; return q > r * r ? -1 : Math.max(0, t - Math.sqrt(r * r - q)); };
 export class Beast {
@@ -22,13 +22,16 @@ export class Beast {
   // where a round meets it, or -1. What it met is kept in part
   ray(ox, oy, oz, dx, dy, dz, max) {
     const px = this.x - ox, pz = this.z - oz, k = px * dx + pz * dz + (this.y + 1 - oy) * dy; const W = this.K.boss === 3 ? 7 : 2.5; if (k < -W || k > max + W) return -1; const cx = ox + dx * k - this.x, cz = oz + dz * k - this.z; if (cx * cx + cz * cz > (W > 3 ? 60 : 6)) return -1;
-    const s = -Math.sin(this.yaw), c = -Math.cos(this.yaw); let b = -1; for (const [part, f, u, r, w = 0] of this.low ? this.K.low : this.K.spots) { const t = ball(ox, oy, oz, dx, dy, dz, this.x + s * f - c * w, this.y + u, this.z + c * f + s * w, r); if (t >= 0 && t < max && (b < 0 || t < b)) { b = t; this.part = part; } } return b;
+    const s = -Math.sin(this.yaw), c = -Math.cos(this.yaw); let b = -1; for (const [part, f, u, r, w = 0] of this.low || this.st === 'zzz' && this.K.low ? this.K.low : this.K.spots) { const t = ball(ox, oy, oz, dx, dy, dz, this.x + s * f - c * w, this.y + u, this.z + c * f + s * w, r); if (t >= 0 && t < max && (b < 0 || t < b)) { b = t; this.part = part; } } return b;
   }
   // how far a blast is from the nearest part of it
   gap(x, y, z) { const s = -Math.sin(this.yaw), c = -Math.cos(this.yaw); let b = 99; for (const [, f, u, r, w = 0] of this.low ? this.K.low : this.K.spots) b = Math.min(b, Math.hypot(this.x + s * f - c * w - x, this.y + u - y, this.z + c * f + s * w - z) - r); return Math.max(0, b); }
+  // out cold for t seconds
+  nap(t) { this.st = 'zzz'; this.sT = 0; this.zd = t; this.zAt = 0; this.path = this.to = this.target = this.slide = null; this.speed = 0; }
   // d: damage before it is worked out where it went. Returns how much it took
   hurt(d, part, from) {
     if (part === 'head') d *= this.bk === 'dead' ? 3.2 : this.bk === 'hauler' ? 1.6 : 2; else if (part === 'tank') d *= 2; else if (part === 'legs') d *= .75; this.hp -= d; this.hurtBy = from; if (from && !this.target && from.alive) { this.ear = { x: from.x, y: from.y, z: from.z }; this.think = Math.min(this.think, .15); }
+    if (this.st === 'zzz') { if (d > 8) this.sT = Math.max(this.sT, this.zd || 0); return d; }
     if (this.bk === 'dead') { if (part === 'legs' && !this.low && (this.legs += d) > 58 && this.hp > 0) { this.low = true; this.sp = .8; this.st = ''; } else if (d > 45 && this.st !== 'stag') { this.st = 'stag'; this.sT = 0; } } else if (this.bk === 'lurker' && d > 120 && this.st !== 'leap') { this.st = 'stag'; this.sT = 0; } return d;
   }
   // what is worth going for: whoever is in sight, or so close that it hears them breathe
@@ -42,6 +45,8 @@ export class Beast {
     const m = this.m; if (this.hp <= 0) return false; if (this.gone) return false; this.owe += dt; if (this.far && (m.tickN + this.seed) % 3) return true; dt = Math.min(.1, this.owe); this.owe = 0;
     const K = this.K, now = m.time, T0 = this.target; this.t += dt; this.think -= dt; this.bite -= dt; this.sT += dt; if ((this.moan -= dt) <= 0) { this.moan = m.rng.range(5, 13); m.ev('moan', this); }
     if (T0 && (!T0.alive || T0.down)) this.target = null; let gx, gy, gz, sp = 0; const T = this.target, d = T ? dist2(T.x, T.z, this.x, this.z) : 99, dy = T ? Math.abs(T.y - this.y) : 9;
+    if (this.zAt && now > this.zAt && this.st !== 'leap' && this.st !== 'rush') { this.nap(this.K.h > 2 ? 6 : 15); m.ev('moan', this); }
+    if (this.st === 'zzz' || this.st === 'wake') { this.speed = 0; const L = this.slide; if (L) { const x = this.x, z = this.z; this.x += L.x * dt; this.z += L.z * dt; m.world.push(this, .25, 1, .4); this.y = Math.max(this.y - 4 * dt, m.world.floor(this.x, this.y + .3, this.z, .15, .3)); if ((L.t -= dt) <= 0) { this.slide = null; m.ev('bslam', this, 0); } } if (this.st === 'zzz' ? this.sT >= (this.zd || 1) : this.sT > .8) { this.st = this.st === 'zzz' ? 'wake' : ''; this.sT = 0; this.think = 0; this.dz = 0; } return true; }
     if (this.st === 'leap') { const q = this.jump, k = Math.min(1, this.sT / q.d); this.x = q.a.x + (q.b.x - q.a.x) * k; this.z = q.a.z + (q.b.z - q.a.z) * k; this.y = q.a.y + (q.b.y - q.a.y) * k + q.h * 4 * k * (1 - k); if (k < 1) return true; this.y = q.b.y; this.st = ''; this.path = this.to = null; this.think = .1; if (q.on) { m.ev('bslam', this, 0); if (d < 1.7 && dy < 1.3) { this.claw(T, 44); this.bite = .7; } } return true; }
     if (this.st === 'rush') return this.rush(dt);
     if (this.st) { const L = { hit: this.K.wind + .4, roar: 1.05, stun: 2, stag: .4 }[this.st]; if (this.st === 'hit' && !this.did && this.sT >= K.wind) { this.did = true; if (T && d < K.reach + .35 && dy < 1.3 && this.near(T)) { if (this.bk === 'hauler') this.sweep(); else this.claw(T, K.dmg); } } if (T && this.st !== 'stun') this.turn(Math.atan2(this.x - T.x, this.z - T.z), dt * (this.bk === 'hauler' ? 2.4 : 5)); this.speed *= Math.exp(-7 * dt); if (this.sT >= L) { const was = this.st; this.st = ''; if (was === 'roar') { this.st = 'rush'; this.sT = 0; this.did = new Set(); } } if (this.st || this.speed < .1) return true; }
