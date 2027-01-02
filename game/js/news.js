@@ -1,6 +1,17 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.1';
+export const VERSION = '1.20.2';
 export const NOTES = [
+  { v: '1.20.2', title: 'Feet on the ground', date: 'January 2027', items: [
+    ['Really standing straight', 'The last update said nobody in your line-up leans any more. On a real screen they still did. Their feet are under them now, and the same goes for everybody in a match who stops or turns.'],
+    ['Running with a pistol', 'At a sprint both hands hung frozen in front of the chest. Now the arms swing with the steps, and the pistol goes along with the hand that holds it.'],
+    ['A proper dive', 'The roll in close combat starts with a leap: flat through the air with the arms ahead, onto the hands and straight over. Tap the button and you come up standing. Hold it a little and you stay crouched. Hold it to the end and you are flat on the ground.'],
+    ['Soldiers, not players', 'The soldiers of Survival, yours and theirs, are off the voice chat. They shout across the map instead.'],
+    ['Bodies stay where they fall', 'When you were killed your body could shoot across the map and through a wall, worst of all in Possum City and on fast screens. It drops where you were hit now.'],
+    ['Call a medic', 'Lying there in Ground War, press use to call for help: medics come from further away and you see who is coming. You can wait 45 seconds. Hold the same button to give up and deploy. If you are the medic, your team calls you.'],
+    ['They climb', 'The dead of Possum City slid straight through sandbags, sills and barriers. Now they drag themselves over, and the hounds jump.'],
+    ['See the flare go up', 'A spotting flare leaves your hand with a trail, so you can tell what you just threw.'],
+    ['Zombies: go on, then', 'Hold up on the D-pad, or use the pause menu, and your squad goes its own way: they open doors with their own points, buy guns and hold rooms, and still come back when you are down. Left on the D-pad calls them in. They also fetch a power-up you leave lying for five seconds.'],
+    ['Hide the crosshair', 'In the settings, under Game. Hit markers and sights stay.']] },
   { v: '1.20.1', title: 'Loud and clear', date: 'January 2027', items: [
     ['The M16A1 can be heard', 'It never had a sound for its shots. Now it has one, sharp and dry.'],
     ['Right in the middle', 'In third person the camera lagged behind when you walked sideways, and you drifted off centre. You stay in the middle now, whichever way you go.'],

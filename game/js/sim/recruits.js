@@ -1,7 +1,8 @@
 // The Commander comes alone. Whoever he puts to sleep or chokes out goes up on a balloon and comes back on his side, three of them at a time at most.
 // A few places per side stand ready from the start of the match, so every machine in a room counts the same people. They are empty until he fills one.
-import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
+import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout, OUTFITS } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
 export const MOST = 3, BACK = 4.5, RALLY = { wait: 32, r: 15, d: 10 }, ZZ = 4; // ZZ: the way of lying that means fast asleep
+export const camp = s => !!s && !!(s.extra || s.seat === false); // a soldier of the campaign kind, theirs or ours. He shouts, he is never on a microphone
 export const asleep = s => s.cq?.k === 'floor' && s.cq.n === ZZ, leads = s => s.hero === 'commander', rallied = (m, s) => s.raU > m.time;
 export const MEDS = { stim: { at: .42, d: .78, T: .9 }, ration: { at: 1, d: 1.35, T: .8 } };
 
@@ -15,8 +16,13 @@ export const mine = (m, a) => (m.spare?.[a.team] || []).filter(s => s.lead9 === 
 export const MIND = {}; // their brain puts itself in here: loading it from this file would go round in a circle
 // Who comes back is always an ordinary soldier of a campaign, never the player it was: one of Survival's own keeps the rank, anybody else gets one. A hero or a villain is worth an elite one and no more. Everybody in the room works it out by themselves
 const RANKS = ['regular', 'hardened', 'veteran'], rank = (a, v) => v.extra && KIND[v.rk9] ? v.rk9 : v.hero || v.kind && (KIND[v.kind]?.boss || KIND[v.kind]?.big) ? 'elite' : v.foe && ['easy', 'elite', ...RANKS].includes(v.kind) ? v.kind : v.team === a.team ? 'hardened' : RANKS[v.id % 3];
+// whoever comes back wears the olive drab of his own company. The harder ones have more on
+const FREE = (k, n) => ({ ...lookOf(k), ...OUTFITS.free.look, head: ['elite', 'veteran'].includes(k) ? 'helmet' : n % 3 ? 'beanie' : 'cap', rig: ['elite', 'veteran'].includes(k) ? 'plate' : 'field' });
+// and under a new name: an animal, the way his people have always done it. Worked out from who it is, so that every screen in an online match says the same
+export const CODE = 'Badger Buffalo Caribou Cobra Condor Cormorant Coyote Crane Dingo Dolphin Falcon Ferret Gazelle Gecko Gibbon Goshawk Heron Hippo Hornet Hyena Ibex Iguana Impala Jaguar Kingfisher Koala Lynx Macaw Mammoth Marlin Marten Mongoose Moose Narwhal Newt Osprey Otter Panther Peacock Pelican Piranha Platypus Porcupine Puffin Puma Python Quail Rhino Salamander Scorpion Sparrow Stork Swallow Tapir Tarantula Toucan Vulture Walrus Warthog Wolverine Wombat Yak Zebra'.split(' ');
+const codename = (m, s, a, v) => { const on = m.soldiers?.filter(q => q !== s && q.lead9).map(q => q.name) || []; let i = v.id * 13 + s.id * 29; for (const c of String(v.def?.name || v.name || '')) i = (i * 31 + c.charCodeAt(0)) % 99991; i %= CODE.length; for (let k = 0; k < CODE.length && on.includes(CODE[i]); k++) i = (i + 1) % CODE.length; return CODE[i]; };
 export function dress(m, s, a, v) {
-  const k = s.rk9 = rank(a, v), K = KIND[k]; s.name = (v.team === a.team ? 'Cured ' : 'Ex-') + K.name; s.baseHp = k === 'elite' ? 150 : 100; s.def = { ...s.def, name: s.name, temper: K.temper, look: lookOf(k), voice: v.def?.voice, head: null }; s.lead9 = a; if (m.big) { s.sq = a.sq; s.sqo = a.sqo; s.kit ||= 'assault'; } s.fresh9 = true;
+  const k = s.rk9 = rank(a, v), K = KIND[k]; s.name = codename(m, s, a, v); s.baseHp = k === 'elite' ? 150 : 100; s.def = { ...s.def, name: s.name, temper: K.temper, look: FREE(k, s.id), voice: v.def?.voice, head: null }; s.lead9 = a; if (m.big) { s.sq = a.sq; s.sqo = a.sqo; s.kit ||= 'assault'; } s.fresh9 = true;
 }
 export function enlist(m, a, v) {
   const s = (m.spare?.[a.team] || []).find(q => !q.alive && !q.due9); if (!s || !room(m, a)) return false; dress(m, s, a, v); const K = { ...KIND[s.rk9], charge: 0 };
@@ -24,14 +30,18 @@ export function enlist(m, a, v) {
 }
 // where he walks in from: close to the one he belongs to, out of everybody's sight if there is such a place
 function door(m, a) {
-  const n = m.nav; let b = null, bv = 1e9; for (let i = 0; i < 46; i++) { const an = m.rng.next() * 6.283, d = m.rng.range(2.5, 11), x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d, e = n.nodeAt(x, a.y, z); if (e < 0 || Math.abs(n.y[e] - a.y) > 1.6 || Math.hypot(n.x[e] - x, n.z[e] - z) > 1.2 || n.joined && !n.joined(e, n.nodeFrom(a.x, a.y, a.z))) continue; const p = { x: n.x[e], y: n.y[e], z: n.z[e] }; let v = Math.abs(d - 5); for (const f of m.soldiers) if (f.alive && f.team !== a.team && dist2(f.x, f.z, p.x, p.z) < 40 && m.world.clear(f.x, f.eyeY, f.z, p.x, p.y + 1.4, p.z, BULLET)) v += 9; if (v < bv) { bv = v; b = p; } } return b || { x: a.x, y: a.y, z: a.z };
+  const n = m.nav; let b = null, bv = 1e9; for (let i = 0; i < 46; i++) { const an = m.rng.next() * 6.283, d = m.rng.range(2.5, 11), x = a.x + Math.cos(an) * d, z = a.z + Math.sin(an) * d, e = n.nodeAt(x, a.y, z); if (e < 0 || Math.abs(n.y[e] - a.y) > 1.6 || Math.hypot(n.x[e] - x, n.z[e] - z) > 1.2 || n.joined && !n.joined(e, n.nodeFrom(a.x, a.y, a.z))) continue; const p = { x: n.x[e], y: n.y[e], z: n.z[e] }; let v = Math.abs(d - 5); for (const f of m.soldiers) if (f.alive && f.team === a.team) { if (Math.abs(f.y - p.y) < 1.5 && dist2(f.x, f.z, p.x, p.z) < 1.1) v += 6; } else if (f.alive && dist2(f.x, f.z, p.x, p.z) < 40 && m.world.clear(f.x, f.eyeY, f.z, p.x, p.y + 1.4, p.z, BULLET)) v += 9; if (v < bv) { bv = v; b = p; } } return b || { x: a.x, y: a.y, z: a.z };
 }
-export function clear(m) { for (const L of m.spare || []) for (const s of L) { s.due9 = 0; s.lead9 = null; s.alive = false; s.respawnAt = 0; s.cq = null; } }
+// A new round: whoever is still standing goes into it with him, as long as he lived through the last one himself. Everybody else is gone
+const stays = s => { const a = s.lead9; return !!a && a.alive && leads(a) && a.team === s.team && (s.alive || s.due9 > 0); }; // crawling is not dead
+export function clear(m, first) { for (const L of m.spare || []) for (const s of L) { s.on9 = !first && stays(s); s.due9 = 0; if (!s.on9) s.lead9 = null; s.alive = false; s.respawnAt = s.raU = 0; s.cq = null; } }
+export function carry(m) { for (const L of m.spare || []) for (const s of L) if (s.on9) { const a = s.lead9; s.on9 = false; if (!a?.alive || !leads(a)) { s.lead9 = null; continue; } walkIn(m, s, a); } }
+function walkIn(m, s, a) { const p = door(m, a); s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, Math.atan2(p.x - a.x, p.z - a.z), m.time); if (s.bot) s.bot.onSpawn(); m.mode.spawned?.(m, s); m.ev('spawn', s); }
 // somebody asleep with the Commander close by: his own people leave them for him
 export const spared = (m, s, v) => (m.spare?.[s.team] || []).length > 0 && m.soldiers.some(a => a.team === s.team && leads(a) && up(a) && dist2(a.x, a.z, v.x, v.z) < 20 && room(m, a));
 // once per step
 export function step(m, dt) {
-  const now = m.time; if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.due9 && now >= s.due9) { const a = s.lead9; if (!a?.alive || a.down) { if (now > s.due9 + 12) { s.due9 = 0; s.lead9 = null; } continue; } s.due9 = 0; const p = door(m, a); s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, Math.atan2(p.x - a.x, p.z - a.z), now); if (s.bot) s.bot.onSpawn(); m.mode.spawned?.(m, s); m.ev('spawn', s); }
+  const now = m.time; if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.due9 && now >= s.due9) { const a = s.lead9; if (!a?.alive || a.down) { if (now > s.due9 + 12) { s.due9 = 0; s.lead9 = null; } continue; } s.due9 = 0; walkIn(m, s, a); }
   if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.alive) for (const G of s.guns) if (G.spare < G.g.mag) G.spare = G.g.mag; // they never run dry
   for (const s of m.soldiers) { if (s.zT && s.alive && now >= s.zT) { s.zT = 0; if (!m.o.guest) drop(m, s, s.zBy); } if (s.mend > now && s.alive && !s.down) s.hp = Math.min(s.maxHp, s.hp + dt * s.maxHp * (s.mendK || 1.2)); if (!s.alive) s.zT = s.mend = 0; if (s.raU && now >= s.raU) { s.raU = 0; s.updateSpeed(); } }
   if (!m.o.guest && (m.zN = (m.zN || 0) + 1) % 6 === 0) for (const s of m.soldiers) if (asleep(s) && s.cq.w !== 1) { let by = false; for (const o of m.soldiers) if (o !== s && o.team === s.team && up(o) && !o.cq && Math.abs(o.y - s.y) < 1.2 && dist2(o.x, o.z, s.x, s.z) < 1.5) { by = true; break; } s.zW = by ? (s.zW || 0) + dt * 6 : 0; if (s.zW > .6) rouse(m, s); }
@@ -45,7 +55,9 @@ function drop(m, v, a) { if (!up(v) || v.mantle || v.ride || v.cq && v.cq.k !== 
 export function rouse(m, v, by = 0) { const q = v.cq; if (!asleep(v)) return; const t = m.time - q.st; if (by) q.d = Math.max(t + .05, q.d - by); else { q.w = 1; q.d = Math.min(q.d, t + .12); } }
 export function rally(m, s) { if (!leads(s) || !up(s) || s.raT > m.time) return false; s.raT = m.time + RALLY.wait; cheer(m, s); m.ev('rally', s); if (!m.out) m.noise(s, 24, 'step'); return true; }
 // for ten seconds: quicker on their feet, harder to bring down, and what hurts heals right away
-export function cheer(m, s) { for (const o of m.soldiers) if (o.team === s.team && up(o) && (o === s || Math.abs(o.y - s.y) < 6 && dist2(o.x, o.z, s.x, s.z) < RALLY.r)) { o.raU = m.time + RALLY.d; o.mend = Math.max(o.mend || 0, m.time + .6); o.mendK = .9; o.updateSpeed(); } }
+export function cheer(m, s) { for (const o of m.soldiers) if (o.team === s.team && up(o) && (o === s || o.lead9 === s || Math.abs(o.y - s.y) < 6 && dist2(o.x, o.z, s.x, s.z) < RALLY.r)) { o.raU = m.time + RALLY.d; o.mend = Math.max(o.mend || 0, m.time + .6); o.mendK = .9; o.updateSpeed(); } }
+// his own people take it as the word to go: they look for the enemy by themselves until it wears off, wherever they stand
+export const hunting = (m, s) => !!s.lead9 && s.raU > m.time;
 export const patch = (m, s, k) => { const M = MEDS[k]; s.mend = m.time + M.T; s.mendK = 1.25 / M.T; };
 // the last second of the work: the line is on, and up they go
 export function lift(m, a, v) { if (!v.alive) return; const ok = room(m, a); v.cq = null; m.damage(v, a, 9999, 'lift', { dx: 0, dz: 0, x: v.x, y: v.y + .6, z: v.z, how: 'lift' }); if (ok && !v.alive) { enlist(m, a, v); medal(m, a, 'Recruited', 75); } }

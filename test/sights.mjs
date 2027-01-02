@@ -1,0 +1,4 @@
+// Every gun has a crosshair of its own. node test/sights.mjs
+import { sight, drawSight } from '../game/js/sights.js'; import { WEAPONS } from '../game/js/sim/data.js'; const seen = new Map(); let bad = 0, n = 0;
+for (const id in WEAPONS) { if (!WEAPONS[id].cls || WEAPONS[id].hands || WEAPONS[id].blade) continue; n++; const L = [], c = new Proxy({}, { get: (o, k) => k in o ? o[k] : (...a) => L.push(k + a.map(v => typeof v === 'number' ? v.toFixed(1) : v)), set: (o, k, v) => (o[k] = v, true) }); drawSight(c, id, 100, 100, 70, 0, '#fff'); const k = L.join(); if (/NaN|undef/.test(k)) { bad++; console.log('FAIL nonsense', id); } if (seen.has(k)) { bad++; console.log('FAIL the same', id, seen.get(k)); } seen.set(k, id); }
+console.log(bad ? bad + ' failed' : 'all good', n + ' guns'); process.exit(bad ? 1 : 0);

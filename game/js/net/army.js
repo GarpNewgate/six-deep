@@ -2,7 +2,7 @@
 // what is far away seldom, and leaves out the noises nobody would hear.
 import { GADS, KITS } from '../sim/ground.js'; import { dist2 } from '../sim/util.js'; import { own, int, num } from './gate.js'; import { Beast, KINDS, STATES } from '../sim/horde.js'; import { size9 } from '../sim/invidia.js'; import { turn } from '../sim/stalkers.js';
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, CLS = Object.keys(KITS), stats = t => [t.kills, t.deaths, t.assists, t.score, t.caps, t.tags, t.plants, t.shots, t.hits, t.heads, t.best];
-const NEAR = { step: 26, jump: 24, land: 26, stance: 20, scrape: 20, reload: 24, swap: 20, alt: 20, mantle: 24, slide: 26, melee: 40, stab: 60, windup: 24, throw: 40, bounce: 30, stick: 40, trip: 40, sensor: 40, gad: 40, trace: 85, contact: 40, chat: 40, boom: 170, smoke: 170, moan: 34, snarl: 46, claw: 26, roar: 75, leap: 40, bslam: 60, bitten: 32, beastdown: 70, windup9: 60, keys: 62, golg: 62, door: 48 }, SELF = new Set(['score', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'medal']);
+const NEAR = { step: 26, jump: 24, land: 26, stance: 20, scrape: 20, reload: 24, swap: 20, alt: 20, mantle: 24, slide: 26, melee: 40, stab: 60, windup: 24, throw: 40, bounce: 30, stick: 40, trip: 40, sensor: 40, gad: 40, trace: 85, contact: 40, chat: 40, boom: 170, smoke: 170, moan: 34, snarl: 46, claw: 26, roar: 75, leap: 40, yell: 42, bslam: 60, bitten: 32, beastdown: 70, windup9: 60, keys: 62, golg: 62, door: 48 }, SELF = new Set(['score', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'medal']);
 let ids = 0; const YON = { alive: true }; // stands in for whoever a creature is after
 export const BIGPARTS = {
   // the horde: only what is near a friend
@@ -43,7 +43,7 @@ export class Army {
 export function board(m, L) { if (!Array.isArray(L)) return; for (const a of L.slice(0, 200)) { const t = Array.isArray(a) && m.soldiers[a[0]]?.st; if (t && a.length === 12 && a.every(v => typeof v === 'number')) [, t.kills, t.deaths, t.assists, t.score, t.caps, t.tags, t.plants, t.shots, t.hits, t.heads, t.best] = a; } }
 // what a guest may ask for between two lives, and their gadgets
 export function wish(m, s, k, a, b, c) {
-  if (!m.mode.big) return false; if (k === 'up') { const i = m.tags.findIndex(t => t.owner === s && !(t.prog > 0)); if (!s.alive && i >= 0) m.tags.splice(i, 1); return true; }
+  if (!m.mode.big) return false; if (k === 'up') { const i = m.tags.findIndex(t => t.owner === s && !(t.prog > 0)); if (!s.alive && i >= 0) m.tags.splice(i, 1); return true; } if (k === 'med') { m.mode.call(m, s); return true; }
   if (k === 'kit') { const v = own(KITS, a); if (v && (!KITS[v].own || m.o.blades && (v !== 'xeno' || m.o.xeno))) { if (s.alive) s.kitN = v; else { s.kit = v; s.kitN = null; } } return true; }
   if (k === 'dep') { if (!s.alive && typeof a === 'string') { const o = m.mode.options(m, s).find(o => o.k === a && (o.id ?? null) === (b ?? null)); s.dep = o ? { k: o.k, id: o.id } : null; } return true; }
   if (k === 'gad' && (a === 0 || a === 1) && s.gads && typeof b === 'number' && typeof c === 'number') { const q = s.gads[a]; if (q.t > m.time && q.t - m.time < .5) q.t = m.time; s.yaw = b % 6.2832; s.pitch = Math.max(-1.5, Math.min(1.5, c)); m.mode.useGad(m, s, a); return true; } return false;

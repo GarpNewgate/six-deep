@@ -129,3 +129,4 @@ input{background:#0c1012;border:.15rem solid var(--gold);color:var(--ink);font:7
 #tch u s{position:absolute;left:50%;top:50%;width:11vmin;height:11vmin;margin:-5.5vmin;border-radius:50%;background:rgba(242,239,230,.5)}
 
 #newv { position: absolute; right: 2.4rem; bottom: 4.2rem; width: 26rem; display: grid; grid-template-columns: 1fr auto; gap: .3rem 1rem; font-size: 1.4rem; pointer-events: none } #newv[hidden] { display: none } #newv b { font-variant-numeric: tabular-nums } #newv .xp { grid-column: 1 / 3; height: .6rem } #newv i { transition: width .25s linear }
+.guide>div.on{background:rgba(255,255,255,.07)}

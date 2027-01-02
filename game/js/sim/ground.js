@@ -6,7 +6,7 @@ export const KITS = {
   support: { name: 'Support', gads: ['ammobag', 'trophy'], desc: 'Feeds the line and holds it.', perk: 'Carries twice the ammunition.' },
   recon: { name: 'Recon', gads: ['flare', 'beacon'], desc: 'Finds them, and gets the squad in close.', perk: 'Enemies you hit show up on everyone\'s map.' },
 };
-for (const [k, g, d, p] of [['bobcat', ['cloud', 'flare'], 'Two revolvers that never miss their two targets.', 'His bullets come off walls at whoever hides.'], ['hush', ['flare', 'beacon'], 'A silent rifle, and nobody sees her coming.', 'Fades away while she sprints, and leaps onto roofs.'], ['alligator', ['medbag', 'cloud'], 'One arm of flesh, one that flies.', 'Rocket Fist, Shock Palm, Breaker and Long Reach.'], ['commander', ['medbag', 'flare'], 'Darts, rations and a hand on the shoulder.', 'Whoever he takes along comes back on his side, three at most.']]) KITS[k] = { name: HEROES[k].name, gads: g, desc: d, perk: 'Brings their own gear instead of your loadout. ' + p, own: true };
+for (const [k, g, d, p] of [['bobcat', ['cloud', 'flare'], 'Two revolvers that never miss their two targets.', 'His bullets come off walls at whoever hides.'], ['hush', ['flare', 'beacon'], 'A silent rifle, and nobody sees her coming.', 'Fades away while she sprints, and leaps onto roofs.'], ['alligator', ['medbag', 'cloud'], 'One arm of flesh, one that flies.', 'Rocket Fist, Shock Palm, Breaker and Long Reach.'], ['commander', ['cloud', 'flare'], 'Darts, rations and a hand on the shoulder.', 'Whoever he takes along comes back on his side, three at most.']]) KITS[k] = { name: HEROES[k].name, gads: g, desc: d, perk: 'Brings their own gear instead of your loadout. ' + p, own: true };
 KITS.blade = { name: 'White Blade', gads: ['cloud', 'flare'], desc: 'A sword, a silenced pistol and throwing knives.', perk: 'Brings his own gear instead of your loadout. Stops bullets with the blade, jumps onto roofs and never minds the fall.', own: true };
 KITS.xeno = { name: 'Ersatz', gads: ['cloud', 'beacon'], desc: 'One pistol, one round. Mostly he uses yours.', perk: 'A pistol with one round that finds its own target. Stands still while bullets go past him, steps behind people, and takes the guns out of their hands.', own: true };
 export const GADS = {
@@ -37,7 +37,11 @@ const army = {
   enlist(m, s) { const q = m.squads.find(q => q.id === 0), o = s.sqo; if (!q || o === q || s.team) return; o.men.splice(o.men.indexOf(s), 1); if (!o.men.length) m.squads.splice(m.squads.indexOf(o), 1); q.men.push(s); s.sq = 0; s.sqo = q; m.o.first++; },
   gear(m, s) { if (s.kitN) { s.kit = s.kitN; s.kitN = null; } const K = KITS[s.kit]; s.gads = K.gads.map((k, i) => ({ k, t: s.gads?.[i]?.k === k ? s.gads[i].t : 0 })); if (s.kit === 'assault') s.nLethal *= 2; if (s.kit === 'support') for (const G of s.guns) G.spare *= 2; },
   spawned(m, s) { this.gear(m, s); const i = m.tags.findIndex(t => t.owner === s); if (i >= 0) m.tags.splice(i, 1); s.reviver = null; },
-  canRespawn(m, s) { const g = m.tags.find(t => t.owner === s); return !(g && g.prog > 0); },
+  canRespawn(m, s) { const g = m.tags.find(t => t.owner === s); return !g || !(g.prog > 0) && !(!s.human && !s.net && m.time - g.t < 22 && this.coming(m, g, 22)); },
+  // is somebody on their way to this one? A bot that said so, or a person with the red cross close by who can hear the call
+  coming(m, g, R) { const q = g.by2; if (q && q.alive && q.bot?.goal?.save && q.bot.goal.obj.ref === g) return dist2(q.x, q.z, g.x, g.z) < R + 30; return !!g.call && m.side[g.team].some(p => (p.human || p.net) && p.alive && p.kit === 'medic' && dist2(p.x, p.z, g.x, g.z) < R); },
+  // lying there and shouting for a medic: they look further for you, and they are quicker to take the risk
+  call(m, s) { const g = m.tags.find(t => t.owner === s); if (!g || s.alive || m.time < (g.callT || 0)) return false; g.callT = m.time + 2.5; g.call = true; return true; },
   // ---- where people come back ----
   quiet(m, t, team, min = 13) { const n = m.nav; for (const e of m.side[1 - team]) if (e.alive) { const d = dist2(e.x, e.z, n.tx[t], n.tz[t]); if (d < min || d < 55 && e.tac !== undefined && n.sees(e.tac, t)) return false; } return !(m.usedT.get(t) > m.time - 1.2); },
   mateOk(m, s, q) { return q !== s && q.alive && !q.ride && m.time - q.hurtT > 2.5 && q.grounded && !m.side[1 - s.team].some(e => e.alive && dist2(e.x, e.z, q.x, q.z) < 13); },
@@ -80,10 +84,10 @@ const army = {
   },
   feed(m, s) { const now = m.time; if (now < (s.fedT || 0)) return 0; s.fedT = now + 2.5; let n = 0; const mul = s.kit === 'support' ? 2 : 1; for (const g of s.guns) if (g.spare < g.g.spare * mul) { g.spare = Math.min(g.g.spare * mul, g.spare + g.g.mag); n = 1; } s.fedN = (s.fedN || 0) + 1; if (s.fedN % 3 === 0) { const L = s.lo; if (L.lethal !== 'none' && s.nLethal < 1) { s.nLethal++; n = 1; } else if (L.tactical !== 'none' && s.nTac < 1) { s.nTac++; n = 1; } } return n; },
   // ---- people on the ground ----
-  saves(m, s, g) { return dist2(s.x, s.z, g.x, g.z) < (g.owner.sq === s.sq ? s.kit === 'medic' ? 45 : 16 : s.kit === 'medic' ? 32 : 0); },
+  saves(m, s, g) { const c = g.call && (g.owner.human || g.owner.net) ? s.kit === 'medic' ? 35 : 20 : 0; return dist2(s.x, s.z, g.x, g.z) < (g.owner.sq === s.sq ? s.kit === 'medic' ? 45 + c : 16 + c : s.kit === 'medic' ? 32 + c : 0); },
   bodyStep(m, dt) {
     for (const s of m.soldiers) s.planting = false, s.reviving = null; for (let i = m.tags.length - 1; i >= 0; i--) {
-      const g = m.tags[i], v = g.owner; if (v.alive || !g.prog && m.time - g.t > 22) { m.tags.splice(i, 1); continue; } let s = null, n = 0; for (const q of m.side[g.team]) if (q.in.use && q.alive && !q.planting && Math.abs(q.y - g.y) < 1.4 && dist2(q.x, q.z, g.x, g.z) < 1.9 && (q.kit === 'medic' || q.sq === v.sq)) { s = q; if (q.kit === 'medic') break; }
+      const g = m.tags[i], v = g.owner; if (v.alive || !g.prog && m.time - g.t > (v.human || v.net ? 45 : 22)) { m.tags.splice(i, 1); continue; } if (!g.call && !g.mute && !v.human && !v.net && m.time - g.t > 1.2) { if (m.side[g.team].some(p => (p.human || p.net) && p.alive && p.kit === 'medic' && dist2(p.x, p.z, g.x, g.z) < 50)) this.call(m, v); else g.mute = true; } /* bots call for a medic too, when a person is one */ let s = null, n = 0; for (const q of m.side[g.team]) if (q.in.use && q.alive && !q.planting && Math.abs(q.y - g.y) < 1.4 && dist2(q.x, q.z, g.x, g.z) < 1.9 && (q.kit === 'medic' || q.sq === v.sq)) { s = q; if (q.kit === 'medic') break; }
       if (!s) { g.prog = Math.max(0, g.prog - dt * .5); continue; } s.planting = true; s.reviving = g; g.prog += dt / (s.kit === 'medic' ? 1.1 : 3.6); if (g.prog < 1) continue; m.tags.splice(i, 1); m.award(s, 100, 'Revive'); s.st.tags++; m.ev('tag', s, g, 0); const x = v.gads; m.revive(v, g); v.gads = x; if (s.kit === 'medic') v.hp = v.maxHp; v.spawnT = m.time; v.savedT = m.time;
     }
   },

@@ -289,7 +289,7 @@ export const HERO = (id, g) => id === 'alligator' && g ? own9(HERO(id), g) : ({
   xeno: () => ({ primary: 'hands', att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', perks: ['stalk', 'endurance', 'tacmask'], ...plain9, hero: 'xeno' }),
 })[id]();
 export const heroOf = lo => lo?.primary === 'katana' ? 'blade' : typeof lo?.hero === 'string' && Object.hasOwn(HEROES, lo.hero) ? lo.hero : null;
-export const BLADE = () => ({ primary: 'katana', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
+export const BLADE = () => ({ primary: 'katana', att: [], secondary: null, att2: [], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
 export const arm = (m, ok, x) => m.hero && (!ok || m.hero === 'xeno' && !x) ? arm({ ...m, hero: null }, ok, x) : ok && m.hero ? { ...m, loadout: HERO(m.hero, m.guns) } : heroOf(m.loadout) ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
 export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];

@@ -3,7 +3,7 @@ import { Tram } from './tram.js';
 import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
-import { MODES } from './modes.js'; import { rival, arrived } from './rival.js'; import { fell, tend } from './fiend.js'; import { tick as heroTick, bounce, flying, PHASE } from './heroes.js'; import { muster, clear, step as recruits, sedate, doze, asleep, rouse } from './recruits.js'; import { passes, untouched } from './xeno.js'; import { struck, settled } from './clash.js'; import { BARE } from './villains.js';
+import { MODES } from './modes.js'; import { rival, arrived } from './rival.js'; import { fell, tend } from './fiend.js'; import { tick as heroTick, bounce, flying, PHASE } from './heroes.js'; import { muster, clear, carry, step as recruits, sedate, doze, asleep, rouse } from './recruits.js'; import { passes, untouched } from './xeno.js'; import { struck, settled } from './clash.js'; import { BARE } from './villains.js';
 import { streaksOf, DIFFICULTY } from './data.js'; import { Adapt } from './adapt.js'; import { StreakOps, GEAR, drive } from './streaks.js';
 import { surfaceAt } from '../maps/build.js';
 import { Bot, Intel } from './bots.js';
@@ -45,7 +45,7 @@ export class Match {
     { const a = this.mode.rounds && this.mode.id !== 'boogey' && this.attack ? 1 : 0; this.home = [a, 1 - a]; this.push = [0, 0]; this.flipT = -99; this.looseT = [-99, -99]; }
     this.preT = this.time + this.preLen; this.items.length = 0; this.smokes.length = 0; this.dogs.length = 0; this.strikes.length = 0; this.helos.length = 0; this.things.length = 0; for (const s of this.soldiers) s.ride = s.ctl = null; const used = [0, 0];
     const flip = this.mode.rounds ? this.attack : 0; if (this.mode.setup) this.mode.setup(this); // in round modes the attackers always come from the west
-    clear(this); rival(this); for (const s of this.soldiers) { if (s.extra || this.mode.benched?.(this, s)) continue; const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = this.mode.comeIn ? this.mode.comeIn(this, s, true) : l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind) arrived(this, s); }
+    clear(this, first); rival(this); for (const s of this.soldiers) { if (s.extra || this.mode.benched?.(this, s)) continue; const side = this.mode.id === 'boogey' ? s.team : this.mode.rounds ? (s.team === flip ? 0 : 1) : s.team, l = this.mode.rounds && this.mode.id !== 'boogey' ? this.safe[side] : this.map.spawns[side], p = this.mode.comeIn ? this.mode.comeIn(this, s, true) : l[(used[s.team]++) % l.length]; s.spawn(p.x, this.world.floor(p.x, p.y + .5, p.z), p.z, p.yaw, this.time); if (s.bot) s.bot.onSpawn(); this.mode.spawned?.(this, s); this.ev('spawn', s); if (s.kind) arrived(this, s); } carry(this);
     for (const i of this.intel) i.reset(); if (!first) this.ev('newround');
   }
 
