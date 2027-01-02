@@ -5,7 +5,10 @@ export const NOTES = [
     ['The M16A1 can be heard', 'It never had a sound for its shots. Now it has one, sharp and dry.'],
     ['Right in the middle', 'In third person the camera lagged behind when you walked sideways, and you drifted off centre. You stay in the middle now, whichever way you go.'],
     ['Nothing in the way', 'The health bar of the other team\'s strongest man no longer hangs at the top of the screen. It is there for boss fights only.'],
-    ['Dry County', 'The diner had a back door that led out of the map. It is gone, and the fences close up with the buildings.']] },
+    ['Dry County', 'The diner had a back door that led out of the map. It is gone, and the fences close up with the buildings.'],
+    ['Field fatigues', 'A new uniform for your squad: canvas webbing, a small pack and a neckerchief, in any camo you like. With two new camos, Olive drab and Jungle, and a whole outfit called Free Company.'],
+    ['Standing straight', 'Nobody in your line-up leans on a wall that is not there any more.'],
+    ['On a touch screen', 'The left fire button no longer covers your money and your squad.']] },
   { v: '1.20.0', title: 'Shot in the arm', date: 'January 2027', items: [
     ['Stims', 'A new tactical for every class: one shot and your health is back within a second, with your hands off the gun while you take it. Bots carry them too, and use them behind cover. Opens at level 7.'],
     ['M16A1', 'The old black rifle: light, straight and sharp at a distance. Opens at level 13.'],
