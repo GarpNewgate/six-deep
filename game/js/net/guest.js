@@ -26,7 +26,7 @@ export class GuestMatch extends Match {
   newClass(lo) { if (this.mode.coop) return; lo = loadout(lo); this.human.nextLo = null; if (this.frozen && this.human.alive && this.vip?.who !== this.human) this.human.setLoadout(lo); this.out.push(['class', lo]); }
 
   // Ground War: the class for the next life, where to come in, not waiting for a medic, and the two gadgets
-  setKit(k) { this.human.kit = this.o.kit = k; this.kitSet = true; this.out.push(['kit', k]); } depart(o) { this.out.push(['dep', o.k, o.id ?? null]); } giveUp() { this.out.push(['up']); }
+  setKit(k) { this.human.kit = this.o.kit = k; this.kitSet = true; this.out.push(['kit', k]); } depart(o) { this.out.push(['dep', o.k, o.id ?? null]); } giveUp() { this.out.push(['up']); } medic() { const g = this.tags.find(t => t.owner === this.human); if (!g || this.time < (this.medT || 0)) return false; this.medT = this.time + 2.5; this.out.push(['med']); return true; }
   gad(i) {
     const s = this.human, q = s.gads?.[i], now = this.time; if (!q || now < q.t || !s.alive || s.throwing || s.mantle || s.planting || this.frozen || q.k === 'vest' && s.armor >= 50) return false;
     this.out.push(['gad', i, Math.round(s.aimYaw * 1000) / 1000, Math.round(s.aimPitch * 1000) / 1000]); q.t = now + GADS[q.k].wait; this.gadAt = now; if (q.k === 'vest') s.armor = 50; if (q.k === 'rocket') s.cancelReload(); s.raiseT = Math.max(s.raiseT, q.k === 'rocket' ? .9 : q.k === 'vest' ? 1 : .5); this.events.push({ type: 'gad', a: s, b: q.k, t: now }); return true;

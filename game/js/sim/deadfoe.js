@@ -30,7 +30,7 @@ export class Ghoul extends Beast {
   hurt(d, part, from) { if (this.m.dead.one > this.m.time) d = 1e5; if (this.bk === 'dead' && from) d *= .82; return super.hurt(d, part, from); }
   claw(T) { if (T.bk) { T.take(this.dmg); this.m.ev('bitten', this, T); return; } return super.claw(T, this.dmg, 'dead'); }
   step(dt) {
-    if (this.hp <= 0 || this.gone) return false; const m = this.m, g = this.g, Z = m.dead; if (this.inn) { const x = this.x, z = this.z, r = super.step(dt); if (this.speed > .5 && Math.hypot(this.x - x, this.z - z) < this.speed * dt * .15) this.lag += dt; else this.lag = Math.max(0, this.lag - dt); if (this.lost > 6 || this.lag > 7) { this.gone = true; Z.left++; } return r; }
+    if (this.hp <= 0 || this.gone) return false; const m = this.m, g = this.g, Z = m.dead; if (this.inn) { const x = this.x, z = this.z, r = super.step(dt); if (this.speed > .5 && Math.hypot(this.x - x, this.z - z) < this.speed * dt * .15) this.lag += dt; else this.lag = Math.max(0, this.lag - dt); if (this.st !== 'over' && (this.lost > 6 || this.lag > 7)) { this.gone = true; Z.left++; } return r; }
     this.t += dt; this.sT += dt; if ((this.moan -= dt) <= 0) { this.moan = m.rng.range(4, 9); m.ev('moan', this); } this.speed = 0;
     if (this.st === 'dig') { const k = Math.min(1, this.sT / 1.7); this.y = g.y - 1.75 * (1 - k * k * (3 - 2 * k)); if (k >= 1) { this.y = g.y; this.st = ''; this.think = 0; } return true; }
     if (this.st === 'tear') {

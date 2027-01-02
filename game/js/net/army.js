@@ -43,7 +43,7 @@ export class Army {
 export function board(m, L) { if (!Array.isArray(L)) return; for (const a of L.slice(0, 200)) { const t = Array.isArray(a) && m.soldiers[a[0]]?.st; if (t && a.length === 12 && a.every(v => typeof v === 'number')) [, t.kills, t.deaths, t.assists, t.score, t.caps, t.tags, t.plants, t.shots, t.hits, t.heads, t.best] = a; } }
 // what a guest may ask for between two lives, and their gadgets
 export function wish(m, s, k, a, b, c) {
-  if (!m.mode.big) return false; if (k === 'up') { const i = m.tags.findIndex(t => t.owner === s && !(t.prog > 0)); if (!s.alive && i >= 0) m.tags.splice(i, 1); return true; }
+  if (!m.mode.big) return false; if (k === 'up') { const i = m.tags.findIndex(t => t.owner === s && !(t.prog > 0)); if (!s.alive && i >= 0) m.tags.splice(i, 1); return true; } if (k === 'med') { m.mode.call(m, s); return true; }
   if (k === 'kit') { const v = own(KITS, a); if (v && (!KITS[v].own || m.o.blades && (v !== 'xeno' || m.o.xeno))) { if (s.alive) s.kitN = v; else { s.kit = v; s.kitN = null; } } return true; }
   if (k === 'dep') { if (!s.alive && typeof a === 'string') { const o = m.mode.options(m, s).find(o => o.k === a && (o.id ?? null) === (b ?? null)); s.dep = o ? { k: o.k, id: o.id } : null; } return true; }
   if (k === 'gad' && (a === 0 || a === 1) && s.gads && typeof b === 'number' && typeof c === 'number') { const q = s.gads[a]; if (q.t > m.time && q.t - m.time < .5) q.t = m.time; s.yaw = b % 6.2832; s.pitch = Math.max(-1.5, Math.min(1.5, c)); m.mode.useGad(m, s, a); return true; } return false;

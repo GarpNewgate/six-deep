@@ -181,7 +181,7 @@ export class Session {
   // between two lives: wait for a medic or give up, then pick where to come back
   front(dt) {
     const m = this.m, h = this.h, I = this.input; if (!h) return; if (h.alive) { this.deadT = 0; this.up = false; if (this.menu && this.app.ui.cur?.name === 'deploy') this.shut(); return; } this.deadT = (this.deadT || 0) + dt; this.spec = null; this.wait = !this.dep; const t = this.tag = m.tags.find(q => q.owner === h); if (this.paused || this.menu && this.app.ui.cur?.name !== 'deploy') return;
-    if (!this.up) { if (this.deadT < .9) return; if (t && t.prog > 0) return; if (I.hit('use') || I.hit('jump') || I.kp.has('KeyF') || !t || m.time > h.respawnAt + 6) { this.up = true; if (t) m.tags.splice(m.tags.indexOf(t), 1); m.giveUp?.(); } return; }
+    if (!this.up) { if (this.deadT < .9) return; if (t && t.prog > 0) return; const held = I.down('use') || I.k.has('KeyF'); if (held) this.upT = (this.upT || 0) + dt; else { if (this.upT > 0 && this.upT < .35 && t) { if (m.medic ? m.medic() : m.mode.call(m, h)) { audio.play('beep', .6); this.input.rumble(.3, .2, 90); this.comms.want(this.comms.near(h), 'mandown', .5, .7, h); } } this.upT = 0; } if (this.upT > .7 || !t) { this.up = true; this.upT = 0; if (t) m.tags.splice(m.tags.indexOf(t), 1); m.giveUp?.(); } return; }
     if (!this.menu) { this.menu = true; I.unlock(); this.dep = false; h.dep = null; this.app.ui.root('deploy', { s: this }); }
   }
   goIn(o) { const h = this.h; h.dep = { k: o.k, id: o.id }; this.dep = true; this.gearUp(); this.m.depart?.(o); }

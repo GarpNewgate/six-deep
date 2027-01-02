@@ -1,6 +1,6 @@
 // The Commander comes alone. Whoever he puts to sleep or chokes out goes up on a balloon and comes back on his side, three of them at a time at most.
 // A few places per side stand ready from the start of the match, so every machine in a room counts the same people. They are empty until he fills one.
-import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
+import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout, OUTFITS } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
 export const MOST = 3, BACK = 4.5, RALLY = { wait: 32, r: 15, d: 10 }, ZZ = 4; // ZZ: the way of lying that means fast asleep
 export const camp = s => !!s && !!(s.extra || s.seat === false); // a soldier of the campaign kind, theirs or ours. He shouts, he is never on a microphone
 export const asleep = s => s.cq?.k === 'floor' && s.cq.n === ZZ, leads = s => s.hero === 'commander', rallied = (m, s) => s.raU > m.time;
@@ -16,8 +16,10 @@ export const mine = (m, a) => (m.spare?.[a.team] || []).filter(s => s.lead9 === 
 export const MIND = {}; // their brain puts itself in here: loading it from this file would go round in a circle
 // Who comes back is always an ordinary soldier of a campaign, never the player it was: one of Survival's own keeps the rank, anybody else gets one. A hero or a villain is worth an elite one and no more. Everybody in the room works it out by themselves
 const RANKS = ['regular', 'hardened', 'veteran'], rank = (a, v) => v.extra && KIND[v.rk9] ? v.rk9 : v.hero || v.kind && (KIND[v.kind]?.boss || KIND[v.kind]?.big) ? 'elite' : v.foe && ['easy', 'elite', ...RANKS].includes(v.kind) ? v.kind : v.team === a.team ? 'hardened' : RANKS[v.id % 3];
+// whoever comes back wears the olive drab of his own company. The harder ones have more on
+const FREE = (k, n) => ({ ...lookOf(k), ...OUTFITS.free.look, head: ['elite', 'veteran'].includes(k) ? 'helmet' : n % 3 ? 'beanie' : 'cap', rig: ['elite', 'veteran'].includes(k) ? 'plate' : 'field' });
 export function dress(m, s, a, v) {
-  const k = s.rk9 = rank(a, v), K = KIND[k]; s.name = (v.team === a.team ? 'Cured ' : 'Ex-') + K.name; s.baseHp = k === 'elite' ? 150 : 100; s.def = { ...s.def, name: s.name, temper: K.temper, look: lookOf(k), voice: v.def?.voice, head: null }; s.lead9 = a; if (m.big) { s.sq = a.sq; s.sqo = a.sqo; s.kit ||= 'assault'; } s.fresh9 = true;
+  const k = s.rk9 = rank(a, v), K = KIND[k]; s.name = (v.team === a.team ? 'Cured ' : 'Ex-') + K.name; s.baseHp = k === 'elite' ? 150 : 100; s.def = { ...s.def, name: s.name, temper: K.temper, look: FREE(k, s.id), voice: v.def?.voice, head: null }; s.lead9 = a; if (m.big) { s.sq = a.sq; s.sqo = a.sqo; s.kit ||= 'assault'; } s.fresh9 = true;
 }
 export function enlist(m, a, v) {
   const s = (m.spare?.[a.team] || []).find(q => !q.alive && !q.due9); if (!s || !room(m, a)) return false; dress(m, s, a, v); const K = { ...KIND[s.rk9], charge: 0 };
