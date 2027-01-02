@@ -2,7 +2,7 @@
 // what is far away seldom, and leaves out the noises nobody would hear.
 import { GADS, KITS } from '../sim/ground.js'; import { dist2 } from '../sim/util.js'; import { own, int, num } from './gate.js'; import { Beast, KINDS, STATES } from '../sim/horde.js'; import { size9 } from '../sim/invidia.js'; import { turn } from '../sim/stalkers.js';
 const r1 = v => Math.round(v * 10) / 10, r2 = v => Math.round(v * 100) / 100, CLS = Object.keys(KITS), stats = t => [t.kills, t.deaths, t.assists, t.score, t.caps, t.tags, t.plants, t.shots, t.hits, t.heads, t.best];
-const NEAR = { step: 26, jump: 24, land: 26, stance: 20, scrape: 20, reload: 24, swap: 20, alt: 20, mantle: 24, slide: 26, melee: 40, stab: 60, windup: 24, throw: 40, bounce: 30, stick: 40, trip: 40, sensor: 40, gad: 40, trace: 85, contact: 40, chat: 40, boom: 170, smoke: 170, moan: 34, snarl: 46, claw: 26, roar: 75, leap: 40, bslam: 60, bitten: 32, beastdown: 70, windup9: 60, keys: 62, golg: 62, door: 48 }, SELF = new Set(['score', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'medal']);
+const NEAR = { step: 26, jump: 24, land: 26, stance: 20, scrape: 20, reload: 24, swap: 20, alt: 20, mantle: 24, slide: 26, melee: 40, stab: 60, windup: 24, throw: 40, bounce: 30, stick: 40, trip: 40, sensor: 40, gad: 40, trace: 85, contact: 40, chat: 40, boom: 170, smoke: 170, moan: 34, snarl: 46, claw: 26, roar: 75, leap: 40, yell: 42, bslam: 60, bitten: 32, beastdown: 70, windup9: 60, keys: 62, golg: 62, door: 48 }, SELF = new Set(['score', 'streak', 'perk', 'pickup', 'armor', 'blinded', 'medal']);
 let ids = 0; const YON = { alive: true }; // stands in for whoever a creature is after
 export const BIGPARTS = {
   // the horde: only what is near a friend

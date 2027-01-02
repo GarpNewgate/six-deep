@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.1';
+export const VERSION = '1.20.2';
 export const NOTES = [
+  { v: '1.20.2', title: 'Feet on the ground', date: 'January 2027', items: [
+    ['Really standing straight', 'The last update said nobody in your line-up leans any more. On a real screen they still did. Their feet are under them now, and the same goes for everybody in a match who stops or turns.'],
+    ['Running with a pistol', 'At a sprint both hands hung frozen in front of the chest. Now the arms swing with the steps, the pistol in one hand.'],
+    ['A proper dive', 'The roll in close combat starts with a leap: flat through the air with the arms ahead, onto the hands and straight over.'],
+    ['Soldiers, not players', 'The soldiers of Survival, yours and theirs, are off the voice chat. They shout across the map instead.']] },
   { v: '1.20.1', title: 'Loud and clear', date: 'January 2027', items: [
     ['The M16A1 can be heard', 'It never had a sound for its shots. Now it has one, sharp and dry.'],
     ['Right in the middle', 'In third person the camera lagged behind when you walked sideways, and you drifted off centre. You stay in the middle now, whichever way you go.'],

@@ -2,6 +2,7 @@
 // A few places per side stand ready from the start of the match, so every machine in a room counts the same people. They are empty until he fills one.
 import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
 export const MOST = 3, BACK = 4.5, RALLY = { wait: 32, r: 15, d: 10 }, ZZ = 4; // ZZ: the way of lying that means fast asleep
+export const camp = s => !!s && !!(s.extra || s.seat === false); // a soldier of the campaign kind, theirs or ours. He shouts, he is never on a microphone
 export const asleep = s => s.cq?.k === 'floor' && s.cq.n === ZZ, leads = s => s.hero === 'commander', rallied = (m, s) => s.raU > m.time;
 export const MEDS = { stim: { at: .42, d: .78, T: .9 }, ration: { at: 1, d: 1.35, T: .8 } };
 
