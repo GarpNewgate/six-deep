@@ -1,6 +1,21 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.19.0';
+export const VERSION = '1.19.1';
 export const NOTES = [
+  { v: '1.19.1', title: 'Elbow room', date: 'January 2027', items: [
+    ['Ground War armies spread out', 'Half the team used to pile up at one staircase. Squads now look at which ways the others are taking and come through every door, and whoever stands in a crowd finds another spot nearby. Two squads in five go all the way round the outside and come in from the flank.'],
+    ['Cyber Attack is about the EMP', 'Bots fought until one side was gone and left the EMP lying there. Now the nearest one with free hands fetches it, whoever carries it moves, and a plant that is nearly through gets finished under fire. People who fight up close no longer run off after somebody while the team needs them at the objective.'],
+    ['Bad microphones', 'No more beep over the swearing. The word blows out the microphone instead, like on a cheap headset fifteen years ago.'],
+    ['Survival counts heads', 'How many enemies come, how many are on the map at once and how much they take now depends on how many of you there are, people and squadmates alike. Heavy enemies and bosses last longer against a full squad, and the bosses no longer take a whole squad apart by themselves.'],
+    ['Rooms that make sense', 'No more benches, shelves or ticket machines standing in the doors of Line Nine and Possum City, and over a hundred shelves and lockers that stood about in the middle of a room now have their back to a wall. The stairs in the Whiteout warehouse no longer run across the door, and the railway under Line Nine ends at proper buffers, with a way up into the ticket hall behind both of them.'],
+    ['A gun in each hand', 'Running with two guns looks like running: both arms swing with the legs, and the guns point where the arms do.'],
+    ['Floors with real holes', 'In five subway stations of Possum City the floor of the hall was drawn right across the stairwell. You only saw it from above, and people stood in it up to the neck. All maps were checked for it.'],
+    ['Right arms', 'The arm with the pistol bends at the elbow the way an arm does when you run and punch, and with a rifle the right elbow hangs down where it used to stick out sideways.'],
+    ['Watching others', 'When you are out, you see close combat fighters from behind, the way they play. First person hid everything they do. Killcams too.'],
+    ['The laser sits on the gun', 'In third person the red dot lies where the gun points, not where you look.'],
+    ['Ground War voice chat', 'You hear your own squad on the radio, and anybody else, friend or enemy, only when they stand near you.'],
+    ['Kinder side switches', 'The open microphone at the side switch is mostly decent now. A shutout makes people bitter, and real shouting matches are kept for games that are close between good players.'],
+    ['Solid roofs', 'Nobody sinks into the pitched roofs of Dollhouse any more.'],
+  ] },
   { v: '1.19.0', title: 'Feet on the ground', date: 'January 2027', items: [
     ['The right arm in close combat', 'The gun no longer hangs straight out from the shoulder while you punch, grab and throw. It goes where the move takes it. Whoever has empty hands, or a gun in each, now strikes with the right arm too, where it used to just hang there.'],
     ['Punches are planted', 'With the stick held you could slide three meters through a combo. Now a blow is one short step, and your feet stay where they are until it has landed.'],

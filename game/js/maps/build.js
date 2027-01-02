@@ -20,9 +20,16 @@ export class Builder {
   solid(x, z, w, d, y, h, mat, o = {}) { return this.box(x, z, w, d, y, h, { mat, vis: false, ...o }); }
   // Flat surface patch on the ground (or a floor), light mapped but without collision of its own.
   patch(x, z, w, d, mat, o = {}) { const p = this.p(x, z), t = this.t; this.quads.push({ x: p.x, z: p.z, y: (o.y ?? .012) + t.y, hx: w / 2, hz: d / 2, yaw: t.yaw + (o.yaw || 0) * Math.PI / 180, mat, tint: o.tint, uv: o.uv }); }
+  // Floor sheets never hang over an opening: cut these rectangles (world, [x0, x1, z0, z1]) out of every one that lies between two heights
+  open(L, lo, hi) {
+    const out = []; for (const q of this.quads) { if (q.y < lo || q.y > hi || Math.abs(Math.sin(q.yaw * 2)) > .001) { out.push(q); continue; } const t = Math.abs(Math.sin(q.yaw)) > .5, hx = t ? q.hz : q.hx, hz = t ? q.hx : q.hz; let R = [[q.x - hx, q.x + hx, q.z - hz, q.z + hz]], cut = false;
+      for (const [a, b, c, d] of L) R = R.flatMap(r => { if (a >= r[1] || b <= r[0] || c >= r[3] || d <= r[2]) return [r]; cut = true; const x0 = Math.max(a, r[0]), x1 = Math.min(b, r[1]); return [[r[0], x0, r[2], r[3]], [x1, r[1], r[2], r[3]], [x0, x1, r[2], c], [x0, x1, d, r[3]]].filter(k => k[1] - k[0] > .03 && k[3] - k[2] > .03); });
+      if (!cut) out.push(q); else for (const r of R) out.push({ ...q, x: (r[0] + r[1]) / 2, z: (r[2] + r[3]) / 2, hx: (r[1] - r[0]) / 2, hz: (r[3] - r[2]) / 2, yaw: 0 }); }
+    this.quads = out;
+  }
   // Straight wall from a to b with openings [{at, w, y0, y1, trim, glass}] measured along it.
   wall(x0, z0, x1, z1, h, o = {}) {
-    const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI, t = o.t || .24, y = o.y || 0, mat = o.mat || 'plaster', tint = o.tint;
+    const L = Math.hypot(x1 - x0, z1 - z0), yaw = Math.atan2(-(z1 - z0), x1 - x0) * 180 / Math.PI, t = o.t || .24, y = o.y || 0, mat = o.mat || 'plaster', tint = o.tint; { const a = this.p(x0, z0), e = this.p(x1, z1), ux = (e.x - a.x) / L, uz = (e.z - a.z) / L; (this.segs ||= []).push({ x: a.x, z: a.z, ux, uz, L, t, h, y: y + this.t.y, doors: (o.open || []).filter(q => (q.y0 || 0) < .3 && (q.y1 ?? 2.15) - (q.y0 || 0) > 1.8 && q.w >= .8 && !q.glass).map(q => ({ x: a.x + ux * q.at, z: a.z + uz * q.at, ux, uz, w: q.w, y: y + this.t.y + (q.y0 || 0) })) }); }
     const put = (a, b, lo, hi) => { if (b - a < .02 || hi - lo < .02) return; const m = (a + b) / 2 / L; this.box(x0 + (x1 - x0) * m, z0 + (z1 - z0) * m, b - a, t, y + lo, hi - lo, { yaw, mat, tint, uv: o.uv }); };
     const ops = (o.open || []).slice().sort((a, b) => a.at - b.at); let c = 0;
     for (const q of ops) {
@@ -91,15 +98,15 @@ export class Builder {
   tank(x, z, yaw, len, r, tint, o = {}) { this.at(x, z, yaw, () => { this.box(0, 0, len, r * 1.75, .35, r * 1.9, { vis: false, mat: 'metal' }); }); this.prop('tank', x, z, { yaw, len, r, tint, ...o }); }
   silo(x, z, r, h, tint, o = {}) { for (const a of [0, 45, 90, 135]) this.box(x, z, r * 1.87, r * .776, o.y || 0, h, { yaw: a, vis: false, mat: 'metal' }); this.prop('silo', x, z, { r, h, tint, ...o }); }
   dumpster(x, z, yaw, tint = '#3f5a48') { this.box(x, z, 1.9, 1.1, 0, 1.25, { yaw, vis: false, mat: 'metal' }); this.prop('dumpster', x, z, { yaw, tint }); }
-  shelf(x, z, yaw, w = 2.6, h = 2.1, o = {}) { this.box(x, z, w, .6, o.y || 0, h, { yaw, vis: false, mat: 'corrug' }); this.prop('shelf', x, z, { yaw, w, h, ...o }); }
-  desk(x, z, yaw, w = 1.7, o = {}) { this.box(x, z, w, .8, o.y || 0, .78, { yaw, vis: false, mat: 'wood' }); this.prop('desk', x, z, { yaw, w, ...o }); }
+  shelf(x, z, yaw, w = 2.6, h = 2.1, o = {}) { this.box(x, z, w, .6, o.y || 0, h, { yaw, vis: false, mat: 'corrug' }); (this.furn ||= []).push({ type: 'shelf', w, d: .6, h: h, b: this.cols[this.cols.length - 1], p: this.prop('shelf', x, z, { yaw, w, h, ...o }) }); }
+  desk(x, z, yaw, w = 1.7, o = {}) { this.box(x, z, w, .8, o.y || 0, .78, { yaw, vis: false, mat: 'wood' }); (this.furn ||= []).push({ type: 'desk', w, d: .8, h: .78, b: this.cols[this.cols.length - 1], p: this.prop('desk', x, z, { yaw, w, ...o }) }); }
   counter(x, z, yaw, w, o = {}) { this.box(x, z, w, .65, o.y || 0, .84, { yaw, mat: o.mat || 'panel', tint: o.tint || '#7a4a3a' }); this.at(x, z, yaw || 0, () => this.trim(0, 0, w + .08, .74, (o.y || 0) + .84, .05, 'metal', '#a8a8a4')); }
   tree(x, z, o = {}) { this.box(x, z, .4, .4, 0, 4, { vis: false, mat: 'wood' }); this.prop('tree', x, z, { h: 5, ...o }); }
   bush(x, z, s = 1, o = {}) { this.prop('bush', x, z, { s, ...o }); this.box(x, z, s * 1.1, s * 1.1, o.y || 0, s * .8, { vis: false, mat: 'foliage', flags: SIGHT }); }
   rock(x, z, w, d, h, yaw = 0, o = {}) { this.box(x, z, w * .84, d * .5, 0, h * .9, { yaw, vis: false, mat: 'rock' }); this.box(x, z, w * .5, d * .84, 0, h * .9, { yaw, vis: false, mat: 'rock' }); this.box(x, z, w * .68, d * .68, 0, h * .9, { yaw, vis: false, mat: 'rock' }); this.prop('rock', x, z, { yaw, w, d, h, ...o }); }
   pump(x, z, y = 0) { this.box(x, z, .62, .82, y, 1.66, { vis: false, mat: 'corrug' }); this.prop('pump', x, z, { y }); }
   pole(x, z, h, o = {}) { this.box(x, z, .24, .24, 0, h, { vis: false, mat: 'metal' }); this.prop('pole', x, z, { h, ...o }); }
-  machine(x, z, yaw, w, d, h, o = {}) { this.box(x, z, w, d, o.y || 0, h, { yaw, vis: false, mat: 'metal' }); this.prop('machine', x, z, { yaw, w, d, h, ...o }); }
+  machine(x, z, yaw, w, d, h, o = {}) { this.box(x, z, w, d, o.y || 0, h, { yaw, vis: false, mat: 'metal' }); (this.furn ||= []).push({ type: 'machine', w, d: d, h: h, b: this.cols[this.cols.length - 1], p: this.prop('machine', x, z, { yaw, w, d, h, ...o }) }); }
   // a way round that people sneak along, from one end to the other
   lane(p) { this.lanes.push(p.map(([x, z]) => ({ x, z }))); }
   bounds(h = 9) { const { x, z } = this.o.size; for (const s of [-1, 1]) { this.solid(0, s * (z / 2 + .5), x + 4, 1, 0, h, 'concrete', { flags: SOLID }); this.solid(s * (x / 2 + .5), 0, 1, z + 4, 0, h, 'concrete', { flags: SOLID }); } }

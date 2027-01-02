@@ -1,6 +1,6 @@
 // Bot brains. A bot is a player with a controller: it sees through a view cone, hears footsteps, remembers, guesses, reacts late,
 // and moves its aim with limited speed and shaky hands. It never reads an enemy's position it could not know.
-import { clamp, dist2, wrap, DEG, lerp, PI } from './util.js';
+import { leaves } from './clash.js'; import { clamp, dist2, wrap, DEG, lerp, PI } from './util.js';
 import { SIGHT, BULLET, SOLID } from './world.js'; import { up } from './downs.js';
 import { WALK, CLIMB, VAULT, DROP, LEAP, HIGH } from './nav.js';
 import { TEMPERS, PACKAGES } from './data.js';
@@ -51,6 +51,7 @@ export class Intel {
 const W = new Float32Array(4096);
 
 // ------------------------------------------------------------------------------------------------
+const LANE = 2.4, LANES = [-.3, .3, 0, -.17, .17]; // a share of the map's width off the middle
 export class Bot {
   constructor(m, s, skill) {
     this.m = m; this.s = s; this.nav = m.nav; this.r = m.rng; this.T = TEMPERS[s.def.temper] || TEMPERS.slayer; this.wary = m.mode.norespawn || m.mode.coop && !s.foe; if (this.wary) { const T = this.T; this.T = { ...T, aggr: T.aggr * .55, camp: Math.min(.9, T.camp * .75 + .3), team: Math.min(1, T.team + .25), nade: T.nade * 1.3 }; } this.id = s.id; const k = this.skill = skill, j = () => clamp(k + m.rng.gauss() * .09, 0, 1), a = j(), b = j(), c = j();
@@ -90,7 +91,7 @@ export class Bot {
   see(dt) {
     const s = this.s, m = this.m, w = m.world, now = m.time, blind = s.flashT > .55, half = (s.ads > .6 ? Math.max(12, s.g.zoom * .72) : 43) * DEG, ey = s.eyeY, thermal = s.g.sight === 'thermal' && s.ads > .6, boo = m.mode.id === 'boogey', big = m.big, st = s.tac ?? 0, F = this.far && now - this.far.t < 8 ? this.far.e : null; this.seeN = (this.seeN || 0) + 1;
     for (const e of big ? m.side[1 - s.team] : m.soldiers) {
-      if (e.team === s.team) continue; let c = this.con.get(e); if (!e.alive || e.down && (!e.down.hp || e.g.hands)) { if (c) this.con.delete(e); continue; }
+      if (e.team === s.team) continue; let c = this.con.get(e); if (!e.alive || e.down && (!e.down.hp || e.g.hands)) { if (c) this.con.delete(e); continue; } if (big && leaves(m, s, e)) { if (c) this.con.delete(e); continue; }
       if (big && !c && e !== F && (Math.abs(e.x - s.x) > 120 || (this.seeN + e.id & 3) && e.tac !== undefined && !m.nav.sees(st, e.tac) && dist2(e.x, e.z, s.x, s.z) > 5)) continue; const dx = e.x - s.x, dz = e.z - s.z, d = Math.hypot(dx, dz), dy = e.y + e.eye * .7 - ey, ang = Math.abs(wrap(Math.atan2(-dx, -dz) - s.yaw)), pa = Math.abs(Math.atan2(dy, d) - s.pitch); let vis = 0; if (e.cloak > .5 && d > 4) { const c = this.con.get(e); if (c) { c.vis = false; c.acc = 0; } continue; } const hf = boo ? (d < 5 ? 2.6 : d < 16 ? 1.45 : 1.05) : half;
       const lim = e === F ? 200 : big ? now - e.lastShotT < 1.5 && !e.g.quiet ? 130 : 105 : 85; if (big && d > 26 && !blind && d < lim && ang < hf && pa < hf * .75) { if (w.clear(s.x, ey, s.z, e.x, e.y + e.eye * (e.prone > .5 ? 1 : .72), e.z)) vis = e.prone > .5 ? .6 : 1; else if (e.prone < .5 && (this.seeN & 1 || c?.vis) && w.clear(s.x, ey, s.z, e.x, e.y + e.eye + .02, e.z)) vis = .4; if (vis && m.smokes.length && m.smokeBlocks(s.x, ey, s.z, e.x, e.y + e.eye, e.z)) vis = 0; } else if (!blind && d < lim && (ang < hf || d < 1.3) && pa < hf * .75) {
         const px = dz / d * .2, pz = -dx / d * .2, H = e.y + e.eye; if (w.clear(s.x, ey, s.z, e.x, H + .02, e.z)) vis += .4; if (e.prone < .5 && w.clear(s.x, ey, s.z, e.x + px, e.y + e.eye * .7, e.z + pz)) vis += .3; if (e.prone < .5 && w.clear(s.x, ey, s.z, e.x - px, e.y + e.eye * .62, e.z - pz)) vis += .3; if (e.prone >= .5 && vis) vis = .6;
@@ -121,8 +122,21 @@ export class Bot {
     this.decT -= dt; const c = this.pickTarget(); this.tgt = c ? c.e : null;
     if (this.nade) { this.doNade(dt); this.unstick(dt); return; }
     const hot = c && (c.vis || now - c.seenT < .5); if (m.mode.fend?.(m, this, dt)) { this.gunCare(c, dt); return; } if (m.mode.finish || m.mode.coop) { if (!this.goal?.save && m.tags.length && now > (this.saveT || 0)) this.volunteer(c, 9, false, true); if (this.goal?.save && this.goal.obj.ref.live && this.dash(c, dt)) { this.gunCare(c, dt); this.unstick(dt); return; } } if (m.tram && this.trolley(c, hot, dt)) { this.gunCare(c, dt); return; } const pack = m.dogs.length && (m.mode.coop && !s.foe || m.horde); if (pack && s.meleeT <= 0 && m.dogs.some(d => d.team !== s.team && dist2(d.x, d.z, s.x, s.z) < 1.8 && Math.abs(d.y - s.y) < 1.2 && (!d.bk || Math.abs(wrap(Math.atan2(s.x - d.x, s.z - d.z) - s.yaw)) < .7)) && this.r.chance(dt * (3 + this.k.moves * 6))) { i.melee = true; return; } if (pack && m.dogs.some(d => d.team !== s.team && dist2(d.x, d.z, s.x, s.z) < (m.horde ? hot ? 2.6 : d.bk === 'dead' ? 5.5 : 14 : hot ? 7 : 12)) && this.wreck(dt)) { this.gunCare(c, dt); if (!i.mx && !i.mz && this.wr) this.moveDir(s.x - this.wr.o.x, s.z - this.wr.o.z, 1); return; }
+    if (hot && this.nerve(c, dt)) return;
     if (hot) this.fight(c, dt); else { if (this.man && this.man.k !== 'cover') this.man = null; if (this.decT <= 0 && !m.heavy) { this.decT = this.r.range(.18, .32); this.think(c); } this.travel(c, dt); if (!(c && now - c.seenT < 1.5) && !this.goal?.save) this.finish(dt) || this.wreck(dt); }
     this.shun(dt); this.gunCare(c, dt); this.streaks(); this.unstick(dt);
+  }
+  // the bomb lies there: whoever is nearest and has his hands free goes and gets it, now
+  pickup(c, age, hurt) {
+    const m = this.m, s = this.s, b = m.bomb, now = m.time, g = this.goal; if (!b || b.state !== 'dropped' || m.big || m.rs !== 'live' || now < (this.pkT || 0) || g?.obj?.kind === 'grab' || g?.save || hurt && this.k.sense > .3 || c && age < 1 || this.last()) return false; this.pkT = now + this.r.range(.35, .7); const o = m.objectives(s.team).find(q => q.kind === 'grab'); if (!o) return false; if (m.mode.rescue === 'revive' && m.tags.some(t => t.team === s.team && dist2(t.x, t.z, s.x, s.z) < 24 && !m.mates(s).some(p => p !== s && p.alive && p.bot?.goal?.save && p.bot.goal.obj.ref === t))) return false; /* somebody down nearby comes first */
+    const d = dist2(b.x, b.z, s.x, s.z), it = m.intel[s.team]; for (const p of m.mates(s)) if (p !== s && p.alive && !p.down && p.bot && (p.bot.goal?.obj?.kind === 'grab' || !p.bot.goal?.save && dist2(b.x, b.z, p.x, p.z) < d - .5 && p.hp > p.maxHp * .5 && !p.bot.tgt)) return false; if ((it.danger[m.nav.tacAt(b.x, b.y, b.z)] || 0) > .9 && now - m.preT0() < 30 && this.k.sense > .6) return false;
+    if (!this.go(m.nav.nodeAt(b.x, b.y, b.z), .6)) return false; it.claims.set(this.id, o); this.goal = { kind: 'obj', obj: o, v: 7, until: now + 16, gone: () => m.bomb?.state !== 'dropped' }; return true;
+  }
+  // the bomb is on him and it is time: somebody far off does not stop him from running on, and a plant or defuse that is nearly through gets finished under fire
+  nerve(c, dt) {
+    const m = this.m, s = this.s, b = m.bomb, o = this.goal?.obj, now = m.time; if (!b || m.big || !['plant', 'defuse'].includes(o?.kind) || o.kind === 'plant' && b.by !== s) return false; const d = dist2(c.x, c.z, s.x, s.z), D = dist2(o.x, o.z, s.x, s.z), mine = b.who === s ? b.prog : 0, left = (1 - mine) * (o.kind === 'plant' ? 4.5 : 6), pals = m.mates(s).some(p => p !== s && p.alive && dist2(p.x, p.z, s.x, s.z) < 14);
+    if (D < 2.3) { if (!(left < 1.7 || d > 14 && left < 3.4 || pals && now - s.hurtT > .8 && d > 7)) return false; s.in.want = 1; s.in.use = true; s.in.mx = s.in.mz = 0; this.goal.until = now + 2; this.man = null; return true; }
+    if (!this.path || d < (D < 12 ? 9 : 15) || now - s.hurtT < 1 || s.hp < s.maxHp * .5 || !this.commit()) return false; this.man = null; this.travel(c, dt); this.unstick(dt); return true;
   }
   // the tram: off the rails when it comes, aboard when it goes the squad's way or when you ride it
   trolley(c, hot, dt) {
@@ -194,6 +208,7 @@ export class Bot {
     if (aware) this.trigger(c, d, dt);
     if (d < 2.3 && aware && s.meleeT <= 0 && s.raiseT <= .2 && (G.mag < 3 || this.r.chance(.05 + k.moves * .05)) && this.want < .5) i.melee = true;
     if (G.mag === 0 && s.guns.length > 1 && s.guns[s.cur ^ 1].mag > 0 && d < 26 && c.vis) { if (!this.swT || now > this.swT) { i.swap = true; this.swT = now + 1.2; } }
+    if (this.lowT > now && s.stance === 2 && c.vis && d > 2.5) { i.want = 2; i.mx = i.mz = 0; i.ads = true; return; } /* straight from the dive into the sights, as long as there is something to shoot at */
     if (this.upT > now) i.want = 0; // movement choices
     if (s.mount) { const off = Math.abs(wrap(Math.atan2(s.x - c.x, s.z - c.z) - s.mount.yaw)); if (off < 1 && s.hp * 100 / s.maxHp > 45 && d > 6 && now - (c.vis ? now : c.seenT) < 2) { i.want = s.mount.st; i.ads = true; return; } }
     if (now > this.manT || !this.man) this.pickManeuver(c, d); const M = this.man; if (!M) return;
@@ -224,6 +239,7 @@ export class Bot {
     if (this.man && this.man.k === 'cover') return; const hurt = s.hp * 100 / s.maxHp < 55 && now - s.hurtT < 5;
     if (this.carrier() && !this.last() && this.commit() && !(hurt && k.sense > .3 && it.danger[s.tac] > .35)) { if (!this.goal || !(this.goal.obj?.kind === 'plant' || m.mode.carries && this.goal.obj?.kind === 'extract' && this.goal.obj.only === s) || now > this.goal.until || (!this.path && dist2(this.goal.obj.x, this.goal.obj.z, s.x, s.z) > 2.4)) this.chooseGoal(); return; }
     if (this.goal?.fetch && this.goal.obj.ref.by !== s && !(c && c.vis) && now > (this.tagT || 0) && m.tags.some(t => t.by === s && now - t.t > k.react && now - t.t < 4)) { const g = this.goal; this.goal = null; if (this.fetch(c, age, hurt)) return; this.goal = g; }
+    if (this.pickup(c, age, hurt)) return;
     if (this.rescuing(c, age)) return;
     if (this.goal?.kind === 'sneak' && this.path && now < this.goal.until && !(c && c.vis) && !hurt && now - s.hurtT > 1.5) return; // on the way round: noise elsewhere is good news
     // someone slipped out of sight
@@ -238,6 +254,7 @@ export class Bot {
     if (this.avenge(c, age, hurt)) return;
     if (this.volunteer(c, age, hurt)) return;
     if (this.coverMate(c, age, hurt)) return;
+    if (m.big && !(c && c.vis) && !this.urgent() && this.spread()) return;
     // a noise close by is worth checking
     const a = this.alert; if (a && !a.used && now - a.t < 1.5 && a.w > .75 && this.goal?.kind !== 'chase' && !this.urgent()) { a.used = true; const d = dist2(a.x, a.z, s.x, s.z); if (d < 20 && r.chance(.25 + T.aggr * .55) && a.kind !== 'hurt') { if (this.go(this.nav.nodeAt(a.x, a.y, a.z), .8)) { this.goal = { kind: 'check', until: now + 5 }; return; } } else if (d < 26) { if (a.kind === 'hurt' && k.sense > .35 && this.toCover({ x: a.x, y: a.y, z: a.z }, 5)) { this.goal = { kind: 'heal', until: now + 2 }; return; } this.path = null; this.goal = { kind: 'hold', until: now + r.range(.8, 2.2) }; return; } }
     if (now > this.nadeT && r.chance(.12 * T.nade) && !this.urgent()) { const t = this.nadeSpot(); if (t && this.planNade(t.x, t.y, t.z)) return; }
@@ -307,10 +324,10 @@ export class Bot {
   carrier() { const m = this.m, b = m.bomb; return !!b && b.state === 'carried' && b.by === this.s || m.mode.id === 'vip' && m.vip.who === this.s || !!m.mode.carries && !m.mode.noguns && !!m.mode.holding(m, this.s); }
   flagman() { const m = this.m; return !!m.mode.noguns && !!m.mode.holding(m, this.s); } // has the flag, and no gun because of it
   commit() { const now = this.m.time; // time to plant: numbers are good, a friend is already there, or we have waited long enough
-    const m = this.m, s = this.s, o = m.objectives(s.team).find(q => q.only === s); if (!o || m.mode.carries) return true; let a = 0, d = 0, near = 0; for (const q of m.soldiers) if (q.alive && !q.down) { if (q.team !== s.team) d++; else { a++; if (q !== s && dist2(q.x, q.z, o.x, o.z) < 17) near++; else if (q !== s && dist2(q.x, q.z, s.x, s.z) < 9) near += .5; } } const t = m.time - m.preT0(); if (m.mode.id === 'vip') return near >= Math.min(2, a - 1) || d < 2 || a > d + 2 || t > 45; if (m.mode.id === 'cyber') return near >= Math.min(2, a - 1) || a > d + 2 || a < 2 || d < 2 || now - (m.bomb.gotT || 0) > 16; return near > 0 || a > d + 1 || a < 3 || d < 3 || t > 24;
+    const m = this.m, s = this.s, o = m.objectives(s.team).find(q => q.only === s); if (!o || m.mode.carries) return true; let a = 0, d = 0, near = 0; for (const q of m.soldiers) if (q.alive && !q.down) { if (q.team !== s.team) d++; else { a++; if (q !== s && dist2(q.x, q.z, o.x, o.z) < 17) near++; else if (q !== s && dist2(q.x, q.z, s.x, s.z) < 9) near += .5; } } const t = m.time - m.preT0(); if (m.mode.id === 'vip') return near >= Math.min(2, a - 1) || d < 2 || a > d + 2 || t > 45; if (m.mode.id === 'cyber') return near >= 1 || a > d || a < 2 || d < 3 || now - (m.bomb.gotT || 0) > 8; return near > 0 || a > d + 1 || a < 3 || d < 3 || t > 24;
   }
   bestObjective() {
-    const s = this.s, m = this.m, it = m.intel[s.team], list = m.objectives(s.team); let b = null, bv = -1; for (const o of list) { if (o.only && o.only !== s) continue; let n = 0; for (const [id, c] of it.claims) if (id !== this.id && c.ref === o.ref && m.soldiers[id].alive) n++; const d = dist2(o.x, o.z, s.x, s.z); let v = o.w * (.35 + this.T.obj * .9) * (n >= o.slots ? .3 : 1) / (1 + d / 38); if (o.kind === 'tag' || o.kind === 'revive') v = o.w * (d < 9 ? 1.5 : .8) * (n ? .25 : 1) / (1 + d / 14) * (.6 + this.T.obj * .5); if (o.kind === 'grab') { const hot = m.mode.id === 'cyber' ? it.danger[m.nav.tacAt(o.x, o.y, o.z)] || 0 : 0; v = o.w * (n >= o.slots ? .12 : n ? 1.1 : 1.5) / (1 + d / 70) / (1 + Math.max(0, hot - .25 - (m.time - m.preT0()) / 90) * 2.2 * this.k.sense); } if (o.only === s || o.kind === 'defuse') v *= 3; v *= this.r.range(.8, 1.2); if (v > bv) { bv = v; b = o; } } return b ? { o: b, v: bv } : null;
+    const s = this.s, m = this.m, it = m.intel[s.team], list = m.objectives(s.team); let b = null, bv = -1; for (const o of list) { if (o.only && o.only !== s) continue; let n = 0; for (const [id, c] of it.claims) if (id !== this.id && c.ref === o.ref && m.soldiers[id].alive) n++; const d = dist2(o.x, o.z, s.x, s.z); let v = o.w * (.35 + this.T.obj * .9) * (n >= o.slots ? .3 : 1) / (1 + d / 38); if (o.kind === 'tag' || o.kind === 'revive') v = o.w * (d < 9 ? 1.5 : .8) * (n ? .25 : 1) / (1 + d / 14) * (.6 + this.T.obj * .5); if (o.kind === 'grab') { const hot = m.mode.id === 'cyber' ? it.danger[m.nav.tacAt(o.x, o.y, o.z)] || 0 : 0; v = o.w * (n >= o.slots ? .12 : n ? 1.1 : 1.5) / (1 + d / 70) / (1 + Math.max(0, hot - .4 - (m.time - m.preT0()) / 40) * 1.6 * this.k.sense); } if (o.only === s || o.kind === 'defuse') v *= 3; v *= this.r.range(.8, 1.2); if (v > bv) { bv = v; b = o; } } return b ? { o: b, v: bv } : null;
   }
   chooseGoal() {
     if (this.m.mode.goal) { this.m.intel[this.s.team].claims.delete(this.id); if (!this.m.orderFor?.(this.s) && this.m.mode.goal(this.m, this)) return; }
@@ -365,14 +382,22 @@ export class Bot {
 
   // big maps: the whole way in landmarks, and only the next stretch step by step
   goFar(node, care) {
-    const m = this.m, n = this.nav, s = this.s, a = n.nodeFrom(s.x, s.y, s.z); if (++m.went > 2) m.heavy = 1; this.path = null; this.off = 0; this.st = 0; if (node < 0 || a < 0) return false; const F = { node, care, i: 0, list: null }; if (dist2(n.x[a], n.z[a], n.x[node], n.z[node]) > 24) { F.list = this.together(n.tac[a], n.tac[node]); if (!F.list) { this.fear(care); F.list = coarse(n, n.tac[a], n.tac[node], DNG, this.seed); if (!F.list) return false; const q = s.sqo, f = q?.to; if (f && dist2(n.x[node], n.z[node], f.x, f.z) < f.r + 9) q.way = { list: F.list, t: m.time, f, seed: this.seed }; } } if (!this.leg(F, a)) return false; this.dest = { x: n.x[node], y: n.y[node], z: n.z[node] }; return true;
+    const m = this.m, n = this.nav, s = this.s, a = n.nodeFrom(s.x, s.y, s.z); if (++m.went > 2) m.heavy = 1; this.path = null; this.off = 0; this.st = 0; if (node < 0 || a < 0) return false; const F = { node, care, i: 0, list: null }; if (dist2(n.x[a], n.z[a], n.x[node], n.z[node]) > 24) { F.list = this.together(n.tac[a], n.tac[node]); if (!F.list) { this.fear(care); this.lanes(); F.list = coarse(n, n.tac[a], n.tac[node], DNG, this.seed); if (!F.list) return false; const q = s.sqo, f = q?.to; if (f && dist2(n.x[node], n.z[node], f.x, f.z) < f.r + 9) q.way = { list: F.list, t: m.time, f, seed: this.seed }; } } if (!this.leg(F, a)) return false; this.dest = { x: n.x[node], y: n.y[node], z: n.z[node] }; return true;
   }
   // one of the squad has already worked out the way to where we are all going: walk it with him
   together(a, b) {
     const n = this.nav, q = this.s.sqo, w = q?.way; if (!w || w.f !== q.to || this.m.time - w.t > 14 || dist2(n.tx[b], n.tz[b], w.f.x, w.f.z) > w.f.r + 9) return null; let i = -1, bd = 9; const L = w.list; for (let k = 0; k < L.length; k++) { const d = dist2(n.tx[L[k]], n.tz[L[k]], n.tx[a], n.tz[a]) + Math.abs(n.ty_[L[k]] - n.ty_[a]) * 3; if (d < bd) { bd = d; i = k; } } if (i < 0) return null;
     let e = L.length - 1; while (e > i && dist2(n.tx[L[e]], n.tz[L[e]], w.f.x, w.f.z) < 12) e--; this.seed = w.seed; this.m.shared = (this.m.shared || 0) + 1; return [...L.slice(i, e + 1), b];
   }
-  fear(care) { const it = this.m.intel[this.s.team], k = care * (.4 + this.k.sense), D = DNG; for (let i = 0; i < this.nav.m; i++) D[i] = Math.min(4, it.danger[i]) * k; }
+  // the ways the other squads are on already cost more, so that an army comes through every door and not in one long queue
+  lanes() { const m = this.m, q = this.s.sqo, n = this.nav, D = DNG, W = this.m.lane9 ||= new Float32Array(n.m); W.fill(0); for (const p of m.squads) { if (p === q || p.team !== this.s.team || !p.way || m.time - p.way.t > 25) continue; for (const t of p.way.list) { W[t] += 1; for (const j of n.adj[t]) W[j] += .5; } } for (let i = 0; i < n.m; i++) if (W[i]) D[i] += Math.min(5, W[i] * .45); }
+  fear(care) { const it = this.m.intel[this.s.team], k = care * (.4 + this.k.sense), D = DNG, C = it.crowd; for (let i = 0; i < this.nav.m; i++) D[i] = Math.min(4, it.danger[i]) * k; if (C) for (let i = 0; i < this.nav.m; i++) if (C[i] > 4) D[i] += Math.min(12, C[i] - 4) * .35;
+    const q = this.m.big && this.s.sqo, W = q && this.m.map.size.z; if (W && q.lane === undefined) q.lane = q.men.some(p => p.human) ? null : LANES[this.m.squads.filter(p => p.team === q.team).indexOf(q) % 5]; /* every squad has its side of the map: two in five go round the outside */
+    if (W && q.lane !== null) { const z0 = q.lane * W, tz = this.nav.tz; for (let i = 0; i < this.nav.m; i++) D[i] += Math.min(1, Math.max(0, Math.abs(tz[i] - z0) / W - .07) * 3.2) * LANE; } }
+  // too many of us in one spot: whoever is not shooting finds himself another one close by, with a wall nearby and the enemy not looking in
+  spread() {
+    const m = this.m, s = this.s, n = this.nav, it = m.intel[s.team], C = it.crowd; if (!C || m.time < (this.sprT || 0) || !(C[s.tac] > 7)) return false; const f = s.sqo?.to; if (f && dist2(f.x, f.z, s.x, s.z) < f.r + 5 && (f.owner !== s.team || f.by === 1 - s.team)) return false; /* not off a flag we are taking */ this.sprT = m.time + this.r.range(6, 10); let b = -1, bv = C[s.tac] * .8 + 1; for (let k = 0, i = this.r.int(0, n.m - 1); k < n.m; k++, i = i + 1 === n.m ? 0 : i + 1) { const d = dist2(n.tx[i], n.tz[i], s.x, s.z); if (d > 17 || d < 5 || Math.abs(n.ty_[i] - s.y) > 2.6) continue; const v = C[i] + n.expo[i] * 3 + Math.min(3, it.danger[i]) * .8 + d * .12 + this.r.next() * 2.5; if (v < bv) { bv = v; b = i; } } if (b < 0 || !this.go(n.t[b], .8)) return false; C[b] += 1.5; this.goal = { kind: 'post', post: true, until: m.time + this.r.range(2, 4), big: 1 }; return true;
+  }
   leg(F, a) {
     const n = this.nav, s = this.s; a ??= n.nodeFrom(s.x, s.y, s.z); let to = F.node, end = true; if (F.list) { const L = F.list; let g = 0, i = F.i; while (i < L.length - 1 && g < 26) { g += dist2(n.tx[L[i]], n.tz[L[i]], n.tx[L[i + 1]], n.tz[L[i + 1]]); i++; } if (i < L.length - 1) { to = n.t[L[i]]; end = false; } F.i = i; } this.fear(F.care);
     const p = a === to ? [a] : n.path(a, to, DNG, this.seed, .9, 12000); if (!p) return false; p.far = end ? null : F; this.path = p; this.pi = Math.min(1, p.length - 1); this.types = p.map((q, i) => i ? n.linkType(p[i - 1], q) : WALK); this.steerT = 0; this.st = 0; return true;

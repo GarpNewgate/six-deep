@@ -1,5 +1,5 @@
 // Every number Survival runs on. The rules live in survival.js.
-export const SEATS = 4, ALLIES = 6, FOES = 20, CAP = 14, REST = 30, BLEED = 30, LIFT = 4, SELF = 6;
+export const SEATS = 4, ALLIES = 6, FOES = 20, REST = 30, CREW = [{ n: .65, hp: .95, big: .85, boss: 1, cap: 8 }, { n: .9, hp: 1.05, big: 1, boss: 1.5, cap: 12 }, { n: 1.2, hp: 1.15, big: 1.2, boss: 2.2, cap: 15 }, { n: 1.5, hp: 1.25, big: 1.4, boss: 3, cap: 18 }], /* one to four in the squad, people and bots alike: how many come, what they take, what the heavy ones and the bosses take, how many at once */ BLEED = 30, LIFT = 4, SELF = 6;
 // The kit you start with goes by the map, and so do the waves
 export const TIER = {
   drycounty: 0, dollhouse: 0, floodline: 1, cinder: 2, whiteout: 3,
@@ -26,7 +26,7 @@ export const KIND = {
   leaper: { name: 'Leaper', hp: 150, pace: 1.18, aim: .34, hit: .5, pay: 150, gun: 'vector', temper: 'flanker', leap: 1 },
   alucard: { name: 'Alucard', hp: 2400, pace: 1.3, aim: 1, hit: .5, pay: 2500, gun: 'blade', temper: 'flanker', boss: 1 },
   general: { name: 'The General', hp: 2600, pace: 1.05, aim: 1, hit: 1, pay: 2500, gun: 'katana', temper: 'rusher', boss: 1 },
-  volt: { name: 'Colonel Volt', hp: 3000, pace: .95, aim: 1, hit: 1, pay: 2500, gun: 'hands', temper: 'rusher', boss: 1, big: 1 },
+  volt: { name: 'Colonel Volt', hp: 1150, pace: .95, aim: 1, hit: 1, pay: 2500, gun: 'hands', temper: 'rusher', boss: 1, big: 1 },
   medium: { name: 'The Medium', hp: 2000, pace: 1.05, aim: 1, hit: 1, pay: 2500, gun: 'hands', temper: 'flanker', boss: 1 },
   delta: { name: 'Fire team', hp: 500, pace: 1, aim: .6, hit: 1, pay: 0, gun: 'sc2010', temper: 'objective' },
   guard: { name: 'Shield team', hp: 500, pace: .95, aim: .5, hit: 1, pay: 0, gun: 'vector', temper: 'objective', shield: 1 },
@@ -68,6 +68,7 @@ export const GOODS = {
   strike: { store: 'air', name: 'Air strike', desc: 'Mark the spot on the map.', pay: 2500, n: 1, max: 1, lvl: 4, belt: 1 },
   delta: { store: 'air', name: 'Fire team', desc: 'Three soldiers rope in and fight beside you.', pay: 3000, n: 1, max: 1, lvl: 14, belt: 1 },
   guard: { store: 'air', name: 'Shield team', desc: 'Three soldiers with riot shields.', pay: 5000, n: 1, max: 1, lvl: 21, belt: 1 },
+  heart: { store: 'air', name: 'Second Heart', desc: 'Twice the health. Goes along with every other perk.', pay: 5000, perk: 'heart', hero: 1 },
   quickdraw: { store: 'air', name: 'Quickdraw', desc: 'Aim faster. One of these at a time.', cqc: 'Grab faster, too.', pay: 3000, perk: 'quickdraw' },
   steady: { store: 'air', name: 'Steady Aim', desc: 'Tighter fire from the hip.', cqc: 'Shoots straight past the one you are holding.', pay: 3000, perk: 'steady', lvl: 8 },
   stalk: { store: 'air', name: 'Stalker', desc: 'Move faster while aiming.', cqc: 'Drag people around much faster.', pay: 4000, perk: 'stalk', lvl: 22 },

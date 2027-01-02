@@ -1,7 +1,7 @@
 // One soldier: movement, stance, aim offsets, guns and actions. Human and bots drive the same `in` controls, so nobody gets special physics.
 import { clamp, damp, DEG, smooth, wrap } from './util.js';
 import { STEP, BULLET, MATS } from './world.js';
-import { resolveGun, HEAVY, SUIT, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf, TOUGH, FIELD } from './data.js'; import { spring, aimed } from './heroes.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js'; import { against, lean, rests } from './cover.js'; import { gait9 } from './xmove.js';
+import { resolveGun, HEAVY, SUIT, FIRM, LETHALS, TACTICALS, SPECIALIST_ORDER, heroOf, TOUGH, FIELD } from './data.js'; import { spring, aimed } from './heroes.js'; import { act, controls, body as closeBody, busy as inMove, loose, heading } from './cqc.js'; import { against, lean, rests } from './cover.js'; import { gait9 } from './xmove.js';
 
 const lerp1 = (a, b, k) => a + (b - a) * k;
 export const ELBOWS = .44, EYE = [1.62, 1.06, 0.34], HEIGHT = [1.8, 1.27, 0.55], RADIUS = 0.34, LOW = .16; // how far the muzzle sits under the eye
@@ -37,7 +37,7 @@ export class Soldier {
   get runs() { return this.cqc && !this.ninja; }
   // two of them come from a later war: they sprint like everybody else
   get dashes() { return this.hero === 'xeno' || this.hero === 'hush' || this.hero === 'alligator'; }
-  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); const M = this.match; this.maxHp = this.baseHp || (this.hero && TOUGH[this.hero] && M && !M.mode?.coop ? Math.round(TOUGH[this.hero] * (M.big ? FIELD : 1)) : h ? HEAVY.hp : this.suit ? SUIT.hp : 100); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
+  updateSpeed() { const h = this.perks.has('heavy'); this.fleet = (this.perks.has('fleet') && !h ? 1.07 : 1) * (h ? HEAVY.move : this.suit ? SUIT.move : 1) * (this.ninja ? 1.16 : 1) * (this.hero === 'hush' ? 1.08 : 1) * (this.boost || 1); const M = this.match; this.maxHp = this.baseHp || (this.hero && TOUGH[this.hero] && M && !M.mode?.coop ? Math.round(TOUGH[this.hero] * (M.big ? FIELD : 1)) : h ? HEAVY.hp : this.suit ? SUIT.hp : 100) * (this.heart && this.hero ? 2 : 1) * (this.hero && !this.kind && M?.mode?.id === 'survival' ? FIRM : 1); this.hp = Math.min(this.hp ?? 100, this.maxHp); }
   get gun() { return this.guns[this.cur]; }
   get g() { return this.guns[this.cur].g; }
   get aimYaw() { return this.yaw + this.ky; }

@@ -99,7 +99,7 @@ export class Caller extends Stalker {
     // it may be somebody. It has been somebody before. Most of them only look
     for (const b of this.folk()) { if (!b.bot || b.bot.tgt || b.human) continue; const d = dist2(b.x, b.z, this.x, this.z); if (d > 24) continue; const k = b.bot.calls ||= {}, go = (k[this.moodT] ??= r.chance((b.kit === 'medic' ? .4 : .14) + b.bot.T.team * .15 - b.bot.k.sense * .1)); b.bot.alert = { x: this.x, y: this.y, z: this.z, t: m.time, w: 1.5, d, kind: 'voice', used: !go }; }
   }
-  claw(T, d = this.K.dmg) { super.claw(T, d, this.bk); this.goodT = this.m.time; if (T.alive && !T.down) return; this.had = [T, ...this.had.filter(s => s !== T)].slice(0, 6); this.m.ev('golg', this, 'took', T); if (this.n === 1) this.later = true; }
+  claw(T, d = this.K.dmg) { if (super.claw(T, d, this.bk)) return true; this.goodT = this.m.time; if (T.alive && !T.down) return; this.had = [T, ...this.had.filter(s => s !== T)].slice(0, 6); this.m.ev('golg', this, 'took', T); if (this.n === 1) this.later = true; }
   step(dt) {
     if (this.hp <= 0 || this.gone) return false; const m = this.m, now = m.time;
     if (this.st === 'kneel') { this.t += dt; this.sT += dt; if (this.sT > 1.1) { this.gone = true; m.horde.pair.opens(this); return false; } return true; } if (this.st === 'rise') { this.t += dt; this.sT += dt; if (this.sT > .9) { this.st = ''; this.think = 0; } return true; }

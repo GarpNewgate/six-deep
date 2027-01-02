@@ -40,7 +40,7 @@ export class Room {
   }
   // they are not coming back, so the place is free for the next one
   drop(id) { if (this.c) this.c.people = this.wire.people = this.c.people.filter(p => p.peer !== id); this.net?.leave(id); const s = this.net?.m?.soldiers.find(s => s.peer === id); if (s) s.peer = null; this.net?.loaded.delete(id); this.net?.gone.delete(id); this.P = this.P.filter(p => p.id !== id); this.link.tell({ free: id }); this.share(); }
-  mine() { const q = this.app.mine(), id = this.app.save.squad.lead; return { ...q, lead: q.members.findIndex(m => m.id === id), members: q.members.map(({ id, name, say, temper, look, loadout, rank, novip, cqc, hero }) => ({ id, name, ...(say ? { say } : {}), temper, look, loadout, rank, ...(cqc ? { cqc } : {}), ...(hero ? { hero } : {}), ...(novip ? { novip } : {}) })) }; }
+  mine() { const q = this.app.mine(), id = this.app.save.squad.lead; return { ...q, lead: q.members.findIndex(m => m.id === id), members: q.members.map(({ id, name, say, temper, look, loadout, rank, novip, cqc, hero, guns }) => ({ id, name, ...(say ? { say } : {}), temper, look, loadout, rank, ...(cqc ? { cqc } : {}), ...(hero ? { hero } : {}), ...(guns ? { guns } : {}), ...(novip ? { novip } : {}) })) }; }
   card(id, squad, side) { const l = squad.members[squad.lead]; return { id, squad, name: l.name, squadName: squad.name, rank: l.rank, side, here: true, lead: l }; }
   draw() { this.app.names?.sync(); const u = this.app.ui; if (this.pub && u.cur?.name === 'seeking' && this.up && this.P.length) return this.app.inRoom(this); if (u.cur?.name === 'room') { this.app.lineRoom(); u.draw(); } }
   note(t) { this.app.game?.hud.note(t, '#ffd98a'); if (this.host) this.soon('note', 700, () => this.link.send({ m: 'note', t })); }

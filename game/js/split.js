@@ -20,7 +20,7 @@ const make = Session => class extends Session {
     for (const k of ['m', 'L', 'map', 'nav', 'dyn', 'sd', 'bodies', 'rb', 'masks', 'S', 'big', 'dead', 'coop', 'boo', 'pool', 'tint', 'net']) this[k] = A[k]; this.h = s; if (s.cqc) this.cqv = 'third'; this.vm = new ViewModel(this.L.scene); this.fx = dumb({ q: 0, lit: () => [0, 0, 0] }); this.comms = dumb({ cool: {}, near: () => null, pick: () => null }); this.prog = { news: [], event: none, worth: (n, t) => A.prog.worth(n, t) }; this.ui2.hide(); this.hud.begin(this); chair.take?.(this);
   }
   // what is on the bodies and the floor has been done by the first half already. This is only what the second player feels and reads
-  dress() { } auras() { } suit() { this.vipS = this.m.vip?.who || null; } record() { }
+  dress() { } outfits() { } auras() { } suit() { this.vipS = this.m.vip?.who || null; } record() { }
   onSpawn(s) { if (s !== this.h) return; if (!this.coop && !!s.cqc !== !!this.cqv) this.cqv = s.cqc ? 'third' : undefined; this.vm.ly = s.yaw; this.want = 0; this.sIdx = undefined; this.adsTog = false; this.aimCur = null; this.dyaw = null; this.myDeath = null; }
   effect(e) { if (e.type === 'gearshot' || e.type === 'jet') return; if (e.type === 'kill') { this.hud.feed(e.b, e.a, e.c, e.d); if (e.a === this.h) this.input.rumble(1, .6, 260); return; } super.effect(e, false); }
   // one frame of controls, before the match moves on
@@ -35,7 +35,7 @@ let Side = null; export const sit = (Session, A, s, chair) => new (Side ||= make
 // what one pair of eyes needs set before its picture is drawn
 const KEEP = ['uCam', 'uSpotC', 'uSpotP', 'uSpotD', 'uVP', 'uCamW'];
 const save = v => { v.eye9 ||= Object.fromEntries(KEEP.map(k => [k, U[k].value.clone()])); for (const k of KEEP) v.eye9[k].copy(U[k].value); }, put = v => { for (const k of KEEP) U[k].value.copy(v.eye9[k]); };
-const hidden = v => v.h?.alive ? v.h.ride || v.tpv ? null : v.h : v.replay ? null : v.spec;
+const hidden = v => v.h?.alive ? v.h.ride || v.tpv ? null : v.h : v.replay || v.tpv ? null : v.spec;
 export function halves(app, how) { const R = HALVES[how] || HALVES.stack, el = (id, r) => { const e = document.getElementById(id), s = e.style; if (!r) { s.left = s.top = s.width = s.height = s.right = s.bottom = s.transform = ''; return; } s.left = r[0] * 100 + '%'; s.top = r[1] * 100 + '%'; s.width = r[2] * 100 + '%'; s.height = r[3] * 100 + '%'; }; el('hud', how && R[0]); el('hud2', how && R[1]); }
 // the menu of one player (a store) sits in the middle of their own half, at a size that fits
 export function nest(el, r) { const s = el.style; if (!r) { s.inset = s.width = s.height = s.transform = s.transformOrigin = ''; return; } const k = Math.max(r[2], r[3]) === 1 && r[2] === 1 ? .56 : .5; s.inset = 'auto'; s.width = s.height = '100%'; s.transformOrigin = '0 0'; s.left = (r[0] + (r[2] - k) / 2) * 100 + '%'; s.top = (r[1] + (r[3] - (r[3] < 1 ? .5 : k)) / 2) * 100 + '%'; s.transform = `scale(${r[3] < 1 ? .5 : k})`; if (r[3] < 1) s.left = '25%'; }

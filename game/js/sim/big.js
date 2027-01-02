@@ -1,7 +1,7 @@
 // What the big matches need to stay quick: a squad's picture of the enemy built from what was seen and heard lately, and long walks planned in two steps.
 import { dist2, clamp } from './util.js';
 export class BigIntel {
-  constructor(m, team) { const M = m.nav.m; Object.assign(this, { m, team, nav: m.nav, M, occ: new Float32Array(M), danger: new Float32Array(M), seenT: new Float32Array(M).fill(-99), known: new Map(), claims: new Map(), calls: [], ears: [], t: team * .15 }); }
+  constructor(m, team) { const M = m.nav.m; Object.assign(this, { m, team, nav: m.nav, M, occ: new Float32Array(M), danger: new Float32Array(M), press: new Float32Array(M), crowd: new Float32Array(M), seenT: new Float32Array(M).fill(-99), known: new Map(), claims: new Map(), calls: [], ears: [], t: team * .15 }); }
   reset() { this.known.clear(); this.calls.length = this.ears.length = 0; this.occ.fill(0); this.danger.fill(0); }
   report(e, x, y, z, vx = 0, vz = 0) { if (e.alive) this.known.set(e, { x, y, z, vx, vz, t: this.m.time, tac: this.nav.tacAt(x, y, z) }); }
   heard(x, y, z, conf) { const t = this.nav.tacAt(x, y, z), now = this.m.time, q = this.ears.find(q => q.tac === t); if (q) { q.t = now; q.w = Math.max(q.w, conf); return; } this.ears.push({ tac: t, t: now, w: conf }); if (this.ears.length > 40) this.ears.shift(); }
@@ -14,6 +14,7 @@ export class BigIntel {
     // a place we are looking at and nobody is there any more
     for (const [e, k] of this.known) { const age = now - k.t; if (!e.alive || age > 14) { this.known.delete(e); continue; } if (age > .8) for (const u of us) if (u.alive && u.tac !== undefined && dist2(u.x, u.z, k.x, k.z) < 34 && n.sees(u.tac, k.tac) && (k.x - u.x) * -Math.sin(u.yaw) + (k.z - u.z) * -Math.cos(u.yaw) > .7 * dist2(u.x, u.z, k.x, k.z)) { this.known.delete(e); break; } }
     for (let i = this.ears.length - 1; i >= 0; i--) if (now - this.ears[i].t > 7) this.ears.splice(i, 1);
+    /* how full every place has been with our own people over the last few seconds */ const P = this.press, C = this.crowd; for (let i = 0; i < P.length; i++) P[i] *= .88; for (const s of us) if (s.alive && s.tac !== undefined) P[s.tac] += .12; for (let i = 0; i < P.length; i++) { let v = P[i]; for (const j of n.adj[i]) v += P[j] * .6; C[i] = v; }
     const O = this.occ, D = this.danger; O.fill(0); D.fill(0); const put = (t, w) => { const a = n.adj[t]; O[t] += w * .5; for (const j of a) O[j] += w * .5 / a.length; for (const i of n.visList[t]) { const dx = n.tx[i] - n.tx[t], dz = n.tz[i] - n.tz[t], q = dx * dx + dz * dz; D[i] += w * (q < 121 ? 1 : 121 / q); } };
     for (const k of this.known.values()) put(k.tac, Math.exp(-(now - k.t) / 6)); for (const k of this.ears) put(k.tac, k.w * .5 * Math.exp(-(now - k.t) / 3));
     for (const h of us) if (h.human && h.alive) for (const e of m.side[1 - this.team]) if (e.alive && !(e.calledT > now)) { const dx = e.x - h.x, dz = e.z - h.z, d = Math.hypot(dx, dz); if (d < 60 && (dx * -Math.sin(h.yaw) + dz * -Math.cos(h.yaw)) / d > .85 && m.world.clear(h.x, h.eyeY, h.z, e.x, e.y + 1.2, e.z)) { e.calledT = now + 1; this.callout(h, e); } }

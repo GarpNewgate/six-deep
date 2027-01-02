@@ -1,5 +1,5 @@
 // Floodline: a drowned downtown years after everyone left. Library north, collapsed overpass through the middle, market arcade south.
-import { Builder } from './build.js';
+import { tidy } from './tidy.js'; import { Builder } from './build.js';
 export default function () {
   const b = new Builder({ id: 'floodline', name: 'Floodline', size: { x: 74, z: 50 }, ground: 'concrete', blurb: 'A drowned downtown, taken back by green', sites: true,
     sun: { dir: [.5, .7, -.4], color: '#fff0c9', power: 2.9 }, sky: { top: '#4688b4', mid: '#b2d0cf', low: '#dde0c0', power: 1.1 }, fog: { color: '#c3d2c2', near: 22, far: 130 }, grade: { sat: 1.08, tint: [1.02, 1.0, .97] } });
@@ -48,5 +48,5 @@ export default function () {
   for (const [x, z] of [[-34.6, -10], [-34.8, -2], [-34.6, 2.4], [-34.6, 11], [-34, 19.4], [-32, -21.6], [-34.6, -18], [-27.4, 22.6], [-31.6, -7.6], [-24, .4 - 1]]) b.spawn(0, x, z, -90);
   for (const [x, z] of [[34.8, -12.8], [34.8, -5.6], [34.6, .6], [34.8, 8], [34.6, 16.6], [31, 23], [22, 22.6], [34.8, -21], [27.6, -9.8], [25, 5.6]]) b.spawn(1, x, z, 90);
   for (const [x, z, a] of [[-13.4, -22, -90], [18.6, -21.4, 90], [-7, 22.8, 0], [12.6, 17, 0], [-18, 22.6, 0], [18, -17.6, 90], [-15.4, -11, -90]]) b.spawn(-1, x, z, a);
-  b.flag('A', -22.6, -9.6); b.flag('B', -1.4, 3.4 - .2); b.flag('C', 21, 11.8 - 2); b.site('A', 9, -14.4); b.site('B', 21, 13); return b.finish();
+  b.flag('A', -22.6, -9.6); b.flag('B', -1.4, 3.4 - .2); b.flag('C', 21, 11.8 - 2); b.site('A', 9, -14.4); b.site('B', 21, 13); tidy(b); return b.finish();
 }

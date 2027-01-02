@@ -1,5 +1,5 @@
 // Sound: one context, packed mp3 blobs, distance and wall filtering done by hand so it stays cheap.
-import { clamp } from './sim/util.js';
+import { blown } from './mic.js'; import { clamp } from './sim/util.js';
 const get = (u, t) => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r[t](); });
 class Audio {
   constructor() { this.buf = {}; this.vol = { master: .9, sfx: .9, music: .6, voice: .9 }; this.ready = false; this.voices = {}; this.lx = this.ly = this.lz = 0; this.yaw = 0; this.n = 0; this.loops = {}; this.duck = 1; this.queue = []; }
@@ -28,7 +28,7 @@ class Audio {
   line(n, key, ok) { n = voiceOf(n); const v = this.voices[n], A = v?.i[key]; if (!A) return null; const L = ok ? A.filter(e => ok(e[3])) : A; if (!L.length) return null; let k = Math.floor(Math.random() * L.length); if (L.length > 1 && L[k][3] === v.last[key]) k = (k + 1) % L.length; v.last[key] = L[k][3]; return { e: L[k], text: L[k][3], dur: L[k][2], b: v.b }; }
   // a name in somebody's voice, when it has been recorded
   name(n, m, only) { const who = m?.say || m?.name, v = this.voices[voiceOf(n)]; if (!v || !who) return null; const e = (v.names ||= Object.fromEntries(Object.keys(v.i).filter(k => k.startsWith('n:')).map(k => [k.slice(2).toLowerCase(), v.i[k][0]])))[who.toLowerCase()]; if (e) return { e, text: m.name + '!', dur: e[2], b: v.b }; const t = !only && this.typed?.(voiceOf(n), m); return t ? { ...t, text: m.name + '!' } : null; }
-  async speak(l, vol = 1, o = {}) { if (!this.cx || !l) return; try { const b = l.buf || await this.cx.decodeAudioData(this.slice(l.b, l.e)), s = this.cx.createBufferSource(), g = this.cx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = vol; s.connect(g); let n = g; if (o.pan) { n = this.cx.createStereoPanner(); n.pan.value = o.pan; g.connect(n); } n.connect(this.voice); s.start(); return s; } catch { } }
+  async speak(l, vol = 1, o = {}) { if (!this.cx || !l) return; try { const b = l.buf || await this.cx.decodeAudioData(this.slice(l.b, l.e)), s = this.cx.createBufferSource(), g = this.cx.createGain(); s.buffer = b; s.playbackRate.value = o.rate || 1; g.gain.value = vol; let n = g; if (/#\d/.test(l.text || '') && !b.mic9) { b.mic9 = 1; for (let c = 0; c < b.numberOfChannels; c++) blown(b.getChannelData(c), b.sampleRate); } s.connect(g); if (o.pan) { n = this.cx.createStereoPanner(); n.pan.value = o.pan; g.connect(n); } n.connect(this.voice); s.start(); return s; } catch { } }
   // somebody shouting somewhere out there
   yell(l, x, y, z, r, rate) { if (this.second) return; const E = this.ear(x, y, z), dx = x - E.x, dz = z - E.z, d = Math.hypot(dx, y - E.y, dz); if (d > r || !l) return; const q = 1 - d / r; this.speak(l, .95 * q * Math.sqrt(q) * (this.block && this.block(x, y, z) ? .6 : 1), { rate, pan: Math.sin(Math.atan2(dx, -dz) + E.yaw) * Math.min(1, d / 3) * .85 }); }
   muffle(k) { if (this.cx) this.muf.frequency.setTargetAtTime(20000 * Math.pow(.028, clamp(k, 0, 1)), this.cx.currentTime, .06); }

@@ -35,7 +35,7 @@ export class Invidia extends Beast {
   shift(v) { const A = this.A, r = this.n === 3 ? .7 : .42; this.x += -Math.sin(this.yaw) * v; this.z += -Math.cos(this.yaw) * v; this.m.world.push(this, r, 2.2, this.n === 3 ? 1.1 : STEP); this.x = clamp(this.x, A.x - A.hx + 1.4, A.x + A.hx - 1.4); this.z = clamp(this.z, A.z - A.hz + 1.4, A.z + A.hz - 1.4); this.y += (this.m.world.floor(this.x, this.y, this.z, .2, .5) - this.y) * .2; }
   blow(B) {
     const m = this.m, s = -Math.sin(this.yaw), c = -Math.cos(this.yaw), px = this.x + s * (B.ahead || 0), pz = this.z + c * (B.ahead || 0); if (B.r) m.ev('bslam', { x: px, y: this.y, z: pz, k: 'inv3', team: -1, kind: 'inv3' }, 2); else m.ev('claw', this); let L = []; for (const o of m.soldiers) { if (!o.alive || Math.abs(o.y - this.y) > 2.6) continue; const x = o.x - px, z = o.z - pz, d = Math.hypot(x, z); if (B.r ? d > B.r : d > B.far || d > .8 && Math.acos(clamp((x * s + z * c) / d, -1, 1)) > B.arc) continue; if (!m.world.clear(this.x, this.y + 1.7, this.z, o.x, o.y + o.eye * .8, o.z, SIGHT) && d > 1.5) continue; L.push([d, o]); } if (B.one) L = L.sort((a, b) => a[0] - b[0]).slice(0, 1);
-    for (const [d, o] of L) { this.claw(o, B.d * (B.r ? 1 - d / B.r * .45 : 1), 'invidia'); o.vx += s * 3; o.vz += c * 3; }
+    for (const [d, o] of L) { if (this.claw(o, B.d * (B.r ? 1 - d / B.r * .45 : 1), 'invidia')) continue; o.vx += s * 3; o.vz += c * 3; }
   }
 }
 // who gets what when he goes down

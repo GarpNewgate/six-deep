@@ -1,0 +1,7 @@
+// node test/survscale.mjs [map] [games] [seats]: how far squads of one to four get in Survival, and how full the field is. The smaller squad must not be hopeless, the full one must not stroll
+import { Match } from '../game/js/sim/match.js'; import { Nav } from '../game/js/sim/nav.js'; import { randomSquad } from '../game/js/sim/data.js';
+const [map = 'drycounty', N = '6', only = ''] = process.argv.slice(2), M = (await import(`../game/js/maps/${map}.js`)).default(), nav = new Nav(M.world, [...M.spawns[0], ...M.spawns[1], ...M.neutral]);
+for (const seats of only ? [+only] : [1, 2, 3, 4]) { const W = []; let downs = 0, clear = 0, cn = 0, foes = 0, on = 0, n = 0;
+  for (let g = 0; g < +N; g++) { const m = new Match({ map: M, nav, mode: 'survival', squads: [randomSquad(g * 7 + 1), randomSquad(g * 7 + 2)], human: -1, skill: [.6, .6], seed: g + 1, pre: 1, seats }); let t = 0;
+    while (!m.over && m.time < 1500) { m.step(1 / 60); for (const e of m.events) { if (e.type === 'down') downs++; if (e.type === 'wave') { if (e.b === 'start') { t = m.time; foes += m.left0; } else { clear += m.time - t; cn++; } } } m.events.length = 0; if (m.phase === 'fight' && (n++, n % 30 === 0)) on = Math.max(on, m.soldiers.filter(s => s.foe && s.alive).length); } W.push(m.wave + (m.lost ? '' : '+')); }
+  console.log(`${seats} in the squad: lost in wave ${W.sort((a, b) => parseInt(a) - parseInt(b)).join(' ')} | ${(clear / cn).toFixed(0)} s a wave, ${(foes / (cn + +N)).toFixed(1)} enemies, at most ${on} at once, ${(downs / +N / seats).toFixed(1)} times down each`); }

@@ -28,7 +28,7 @@ export class Ghoul extends Beast {
   get inn() { return this.st !== 'tear' && this.st !== 'climb' && this.st !== 'dig'; }
   look() { const F = this.m.dead.keys, L = live(this.m); if (F?.friend && !F.down && dist2(F.x, F.z, this.x, this.z) < 7) L.push(F); const b = prey(this, L.filter(s => !cloaked(s) || dist2(s.x, s.z, this.x, this.z) < 2)); this.lost = b ? 0 : this.lost + .6; return b; }
   hurt(d, part, from) { if (this.m.dead.one > this.m.time) d = 1e5; if (this.bk === 'dead' && from) d *= .82; return super.hurt(d, part, from); }
-  claw(T) { if (T.bk) { T.take(this.dmg); this.m.ev('bitten', this, T); return; } super.claw(T, this.dmg, 'dead'); }
+  claw(T) { if (T.bk) { T.take(this.dmg); this.m.ev('bitten', this, T); return; } return super.claw(T, this.dmg, 'dead'); }
   step(dt) {
     if (this.hp <= 0 || this.gone) return false; const m = this.m, g = this.g, Z = m.dead; if (this.inn) { const x = this.x, z = this.z, r = super.step(dt); if (this.speed > .5 && Math.hypot(this.x - x, this.z - z) < this.speed * dt * .15) this.lag += dt; else this.lag = Math.max(0, this.lag - dt); if (this.lost > 6 || this.lag > 7) { this.gone = true; Z.left++; } return r; }
     this.t += dt; this.sT += dt; if ((this.moan -= dt) <= 0) { this.moan = m.rng.range(4, 9); m.ev('moan', this); } this.speed = 0;
@@ -59,7 +59,7 @@ export class Keys extends Beast {
   }
   save() { const m = this.m; if (m.time < this.pull) return null; const me = m.nav.nodeAt(this.x, this.y, this.z); let b = null, bd = 26; for (const s of m.soldiers) if (s.alive && s.down) { const d = dist2(s.x, s.z, this.x, this.z); if (d < bd && m.nav.joined(me, nodeOf(m, s))) { bd = d; b = s; } } return b; }
   roam() { }
-  claw(T) { const m = this.m; if (T.bk) { m.ev('bitten', this, T); m.hitBeast(T, null, T.K.boss ? 260 : 700 + ROUND.hp(m.dead.round) * .5, false, 'chest'); return; } super.claw(T, KEYS.dmg, 'keys'); }
+  claw(T) { const m = this.m; if (T.bk) { m.ev('bitten', this, T); m.hitBeast(T, null, T.K.boss ? 260 : 700 + ROUND.hp(m.dead.round) * .5, false, 'chest'); return; } return super.claw(T, KEYS.dmg, 'keys'); }
   step(dt) {
     if (this.gone) return false; const m = this.m, now = m.time, Z = m.dead;
     if (this.st === 'kneel') { this.t += dt; this.sT += dt; if (this.sT > (this.friend ? 14 : KEYS.down)) { this.st = 'rise'; this.sT = 0; this.hp = this.maxHp; m.ev('keys', this, 'up'); } return true; } if (this.st === 'rise') { this.t += dt; this.sT += dt; if (this.sT > 1.9) { this.st = ''; this.think = 0; } return true; }
@@ -76,7 +76,7 @@ export class Golg extends Beast {
   way(x, y, z) { return follow(this, x, y, z); }
   look() { const F = this.m.dead.keys, L = live(this.m); if (F?.friend && !F.down && dist2(F.x, F.z, this.x, this.z) < 5) L.push(F); return prey(this, L); }
   hurt(d, part, from) { if (this.st === 'kneel' || this.st === 'rise') return 0; if (part === 'head') d *= 1.4; else if (part === 'heart') d *= 2; else if (part === 'legs') d *= .7; if (this.m.dead.one > this.m.time) d *= 1.5; d = Math.min(d, this.maxHp * .05); this.hp -= d; if (this.hp <= 0 && this.n === 1) { this.hp = 1; this.st = 'kneel'; this.sT = 0; this.path = this.to = null; this.speed = 0; this.m.ev('golg', this, 'change'); } return d; }
-  claw(T, d = this.K.dmg) { if (T.bk) { T.take(d * 2); this.m.ev('bitten', this, T); return; } super.claw(T, d, 'golg'); }
+  claw(T, d = this.K.dmg) { if (T.bk) { T.take(d * 2); this.m.ev('bitten', this, T); return; } return super.claw(T, d, 'golg'); }
   roam() { }
   step(dt) {
     if (this.hp <= 0 || this.gone) return false; const m = this.m, now = m.time; if (this.st === 'kneel' || this.st === 'rise') { this.t += dt; this.sT += dt; if (this.st === 'kneel' && this.sT > 1.1) { m.mode.opens(m, this); return false; } if (this.st === 'rise' && this.sT > .7) { this.st = ''; this.think = 0; } return true; }

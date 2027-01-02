@@ -174,7 +174,7 @@ export const MODES = {
     },
     objectives(m, t) {
       const b = m.bomb, out = this.fallen(m, t); if (m.rs !== 'live') return out; const mine = m.sites.find(q => q.owner === t), theirs = m.sites.find(q => q.owner !== t);
-      if (b.state === 'dropped') { out.push({ kind: 'grab', x: b.x, y: b.y, z: b.z, r: .8, w: 1.15, slots: 1, ref: b }); out.push({ kind: 'escort', x: b.x, y: b.y, z: b.z, r: 14, w: .45, slots: 3, ref: mine }); }
+      if (b.state === 'dropped') { out.push({ kind: 'grab', x: b.x, y: b.y, z: b.z, r: .8, w: 1.7, slots: 2, ref: b }); out.push({ kind: 'escort', x: b.x, y: b.y, z: b.z, r: 12, w: .7, slots: 3, ref: mine }); }
       else if (b.state === 'carried' && b.team === t) { out.push({ kind: 'plant', x: theirs.x, y: theirs.y, z: theirs.z, r: 1.6, w: 1.3, slots: 1, only: b.by, ref: b }); out.push({ kind: 'escort', x: theirs.x, y: theirs.y, z: theirs.z, r: 10, w: 1.7, slots: 3, ref: theirs }); }
       else if (b.state === 'carried') { out.push({ kind: 'def', id: mine.id, x: mine.x, y: mine.y, z: mine.z, r: 11, w: 1, slots: 5, ref: mine }); }
       else if (b.state === 'armed') bombWork(b, t === b.team, out); return out;

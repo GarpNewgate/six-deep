@@ -1,9 +1,9 @@
 // Xeno: no weapon at all. He stands still and bullets go past him, he is somewhere else before you have seen him move, and he uses your gun instead of his own.
 // The pistol under his coat holds one round (swap button).
 // The stance (aim button) slips bullets and turns every blow into a throw, for as long as the bar lasts. The step carries him behind people. Three strikes, and the third one is for everybody in front of him.
-import { BULLET, STEP } from './world.js'; import { clamp, dist2, lerp, smooth, wrap } from './util.js'; import { begin, free, up, solid, guarded, medal, open, toss, hurt, disarm, helpless, facing, act, rough } from './cqc.js'; import { spring } from './heroes.js'; import { WEAPONS } from './data.js';
+import { BULLET, STEP } from './world.js'; import { clamp, dist2, lerp, smooth, wrap } from './util.js'; import { begin, free, leash, up, solid, guarded, medal, open, toss, hurt, disarm, helpless, facing, act, rough } from './cqc.js'; import { spring } from './heroes.js'; import { WEAPONS } from './data.js';
 export const STEPS = 3, FAR = 7.5, SHOTS = 3, POOL = 330, MOVES9 = new Set(['xpalm', 'xstep', 'xcatch', 'xgun', 'xspecs', 'xone']), LOAD = 1.6, DRAW = .34;
-const SWING = new Set(['lunge', 'hit', 'slash', 'reach', 'arm']), TOUCH = new Set(['knife', 'cqc', 'katana', 'blade', 'breaker', 'fang']), FLY = new Set(['throwknife', 'fist', 'junk', 'dog', 'bolt']), HIT = [.25, .24, .4], LONG = [.64, .66, 1.08], WEAR = [54, 60, 96], VS = { alucard: 3.5, volt: 1.1, general: .49, medium: .2 }; // the villains take it differently
+const SWING = new Set(['lunge', 'hit', 'slash', 'reach', 'arm']), TOUCH = new Set(['knife', 'cqc', 'katana', 'blade', 'breaker', 'fang']), FLY = new Set(['throwknife', 'fist', 'junk', 'dog', 'bolt', 'finger']), HIT = [.25, .24, .4], LONG = [.64, .66, 1.08], WEAR = [54, 60, 96], VS = { alucard: 3.5, volt: 1.1, general: .49, medium: .2 }; // the villains take it differently
 const beasts = (m, s) => m.dogs.filter(o => o.bk && o.hp > 0 && !o.gone && o.team !== s.team && !o.friend), maul = (m, o, s, d, x = 0, z = 0) => m.hitDog(o, s, d * (m.dead ? rough(m, s) : 1), false, 'chest', [o.x - x * .3, o.y + (o.chest || .5), o.z - z * .3]);
 // soldiers on one side, dogs and the dead on the other
 const man = o => !!o?.dmgBy, free9 = (m, x, y, z) => m.world.free(x, y + .3, z, .3, 1.2), armed = o => !(o.g.hands || o.g.blade || o.g.shield || o.g.launch || o.lost);
@@ -25,9 +25,15 @@ export function passes(m, v, a, g, dx, dz) {
 }
 // whatever else wants to hurt him. True: it did not
 export function untouched(m, v, a, kind) {
-  if (v.xP > m.time) return true; if (!v.xOn || !a || a === v) return false; if (FLY.has(kind)) { v.xS = Math.max(0, v.xS - .12); v.xT = m.time; slid(m, v); return true; }
+  if (v.xP > m.time) return true; if (!a || a === v) return false; if (!v.xOn && (TOUCH.has(kind) || kind === 'shock')) { // one blow may land. The next one goes through a shadow, so nobody can beat on him without end
+    const w = m.time - (v.xHt ?? -9); if (w < .06) return false; if (w > 2 || v.down || v.xS < .3) { v.xHt = m.time; return false; } v.xS -= .3; loose(m, v, a); return true; }
+  if (!v.xOn) return false; if (FLY.has(kind)) { v.xS = Math.max(0, v.xS - .12); v.xT = m.time; slid(m, v); return true; }
   if (!TOUCH.has(kind) || dist2(a.x, a.z, v.x, v.z) > 3.6 || facing(v, a.x, a.z) < -.5) return false; return counter(m, v, a);
 }
+// out of whatever they are doing to him
+function loose(m, v, a) { v.xHt = -9; free(m, v); v.cq = null; v.stunT = 0; v.xP = m.time + .5; v.xT = m.time; slid(m, v); if (!v.net) { const x = v.x - a.x, z = v.z - a.z, l = Math.hypot(x, z) || 1; v.vx += x / l * 5; v.vz += z / l * 5; } }
+// the step gets him out of a beating as well, as long as he has one left
+export function slipOut(m, s, dx, dz) { const q = s.cq; if (!(s.xC >= 1) || !['stun', 'hands', 'floor', 'rise', 'held'].includes(q.k) || m.time - q.st < .12) return false; const o = q.o; loose(m, s, o && o !== s ? o : { x: s.x + Math.sin(s.face), z: s.z + Math.cos(s.face) }); if (!wants(m, s, 'step', dx, dz)) s.xC -= 1; return true; }
 // somebody swung at him, or reached for him. Caught at the wrist. n: 0 over and down, 1 into the next wall, 2 two at once, 3 shoved off
 export function counter(m, v, a) {
   if (!up(a) || v.cq) return false; v.xS = Math.max(0, v.xS - .14); v.xT = m.time; const b = solid(a) ? null : m.soldiers.find(o => o !== a && up(o) && o.team !== v.team && !solid(o) && !helpless(o) && dist2(o.x, o.z, v.x, v.z) < 2.3 && Math.abs(o.y - v.y) < 1); grip(m, v, a, solid(a) ? 3 : b ? 2 : wall(m, v) ? 1 : 0, b); medal(m, v, b ? 'Both of them' : 'Caught it', b ? 75 : 50); return true;
@@ -110,7 +116,12 @@ function land(m, s, q) {
 }
 const facing9 = (q, s, e) => { const x = e.x - s.x, z = e.z - s.z; return (x * q.x + z * q.z) / (Math.hypot(x, z) || 1); };
 // one of the dead claws at him while he stands there
-export function shrug(m, s, b) { if (s.xP > m.time) return true; if (!s.xOn || b.K?.boss) return false; s.xS = Math.max(0, s.xS - .07); s.xT = m.time; slid(m, s); m.ev('thud', { x: b.x, y: b.y + 1, z: b.z }, 'palm'); maul(m, b, s, 340, 0, 0); return true; }
+export function shrug(m, s, b) {
+  if (s.xP > m.time) return true; const big = b.K?.boss ? 2 : b.K?.r > .4 ? 1 : 0, ease = s.xOn; if (!ease && (s.cq || s.down || s.mantle || s.xB > m.time || !s.grounded)) return false; /* walking or running he slips them as well, it only costs him more */
+  const c = [.07, .12, .2][big] * (ease ? 1 : 1.8); if (s.xS < c * .5) { spent(m, s); return false; } s.xS = Math.max(0, s.xS - c); s.xT = m.time; slid(m, s);
+  if (ease && !big) { m.ev('thud', { x: b.x, y: b.y + 1, z: b.z }, 'palm'); maul(m, b, s, 340, 0, 0); } else if (!s.net) { const x = s.x - b.x, z = s.z - b.z, l = Math.hypot(x, z) || 1, k = (s.xSd ? 1 : -1) * (big ? 4.5 : 2.5); s.vx += -z / l * k; s.vz += x / l * k; } /* out from under it */
+  return true;
+}
 
 // how his body moves meanwhile: [x, z] in metres per second
 export function drift(s, q, t, dt) {
@@ -120,14 +131,14 @@ export function drift(s, q, t, dt) {
 // reads his buttons. The trigger is the strike, holding it takes hold of somebody, the grenade buttons are the step and the glasses
 export function buttons(s, locked, dt) {
   const m = s.match, i = s.in, q = s.cq, f = !!(i.trig !== undefined && !s.bot ? i.trig || i.hands : i.fire || i.melee), sy = Math.sin(s.yaw), cy = Math.cos(s.yaw), dir = () => Math.hypot(i.mx, i.mz) > .35 ? [-sy * i.mz + cy * i.mx, -cy * i.mz - sy * i.mx] : [0, 0]; i.fire = i.melee = i.reload = false; if (s.bot) return; const L = i.lethal, G = i.tactical, Y = i.swap, was = [s.xF, s.xL, s.xG, s.xY]; s.xF = f; s.xL = L; s.xG = G; s.xY = Y; if (locked || s.down || s.mantle) { s.xH = 0; return; }
-  if (q && helpless(s)) { if (f && !was[0]) act(m, s, 'tap'); s.xH = 0; return; } if (L && !was[1]) act(m, s, 'step', ...dir()); if (G && !was[2]) act(m, s, 'specs'); if (Y && !was[3]) act(m, s, 'draw'); else if (q?.k === 'xone' && (i.sprint || i.jump || i.slide) && Math.hypot(i.mx, i.mz) > .3 && m.time - q.st > .1 && !(s.xYt > m.time)) { s.xYt = m.time + .3; act(m, s, 'draw'); }
+  if (q && helpless(s)) { if (f && !was[0]) act(m, s, 'tap'); if (L && !was[1]) act(m, s, 'step', ...dir()); s.xH = 0; return; } if (L && !was[1]) act(m, s, 'step', ...dir()); if (G && !was[2]) act(m, s, 'specs'); if (Y && !was[3]) act(m, s, 'draw'); else if (q?.k === 'xone' && (i.sprint || i.jump || i.slide) && Math.hypot(i.mx, i.mz) > .3 && m.time - q.st > .1 && !(s.xYt > m.time)) { s.xYt = m.time + .3; act(m, s, 'draw'); }
   if (f && !was[0]) { if (q) { act(m, s, 'tap', ...dir()); s.xH = 0; } else { s.xH = .0001; s.xD = dir(); } } else if (s.xH > 0) { if (f) { if ((s.xH += dt) > .2) { s.xH = 0; act(m, s, 'grab', ...dir()); } } else { const D = dir(); s.xH = 0; act(m, s, 'tap', ...(D[0] || D[1] ? D : s.xD)); } }
 }
 // a bot who is him. True: that was this step
 export function think(b, dt) {
-  const s = b.s, m = b.m, now = m.time, i = s.in, r = b.r, k = b.k?.moves ?? .5, q = s.cq; if (s.reviving || b.goal?.save || m.frozen || s.mantle) return false; const rest = () => { i.fire = i.ads = i.melee = i.sprint = i.reload = i.swap = i.jump = i.lethal = i.tactical = i.use = i.slide = false; i.want = 0; i.mx = i.mz = 0; };
-  if (q) { rest(); if (q.k === 'xpalm' && q.done && q.o !== s && q.o.cq && SWING.has(q.o.cq.k) && q.o.cq.o === s) { i.ads = true; b.xW = now + .5; } if (q.k === 'held') { if (r.chance(dt * (3 + k * 4))) act(m, s, 'tap'); return true; } if (!MOVES9.has(q.k)) return true; const t = now - q.st; if (q.k === 'xone') return pistol(b, q, t, k, dt); if (q.k === 'xgun') { const e = q.e9; if (e) s.yaw = wrap(s.yaw + clamp(wrap(Math.atan2(s.x - e.x, s.z - e.z) - s.yaw), -9 * dt, 9 * dt)); if (q.done && e && e !== q.o && !q.shoot && now - q.lt > .24 + (1 - k) * .3) act(m, s, 'tap', e.x - s.x, e.z - s.z); return true; } if (!q.next && t > .2 && r.chance(dt * (6 + k * 10))) { const o = q.v9 || q.o, x = o.x - s.x, z = o.z - s.z; if (q.k === 'xpalm' && o !== s && (man(o) ? up(o) : o.hp > 0) && Math.hypot(x, z) < 5) act(m, s, 'tap', x, z); } return true; }
-  let e = null, d = 32; for (const o of m.dogs.length ? [...m.soldiers, ...beasts(m, s)] : m.soldiers) { if (o.team === s.team || man(o) && (!up(o) || o.cloak > .5) || Math.abs(o.y - s.y) > 4) continue; const w = dist2(o.x, o.z, s.x, s.z); if (w < d && m.world.clear(s.x, s.eyeY, s.z, o.x, o.y + (o.eye || 1) * .8, o.z)) { d = w; e = o; } }
+  const s = b.s, m = b.m, now = m.time, i = s.in, r = b.r, k = b.k?.moves ?? .5, q = s.cq; if (s.reviving || s.planting || b.goal?.save || m.frozen || s.mantle) return false; const rest = () => { i.fire = i.ads = i.melee = i.sprint = i.reload = i.swap = i.jump = i.lethal = i.tactical = i.use = i.slide = false; i.want = 0; i.mx = i.mz = 0; };
+  if (q) { rest(); if (q.k === 'xpalm' && q.done && q.o !== s && q.o.cq && SWING.has(q.o.cq.k) && q.o.cq.o === s) { i.ads = true; b.xW = now + .5; } if (helpless(s) && s.xC >= 1 && now - q.st > .2 && r.chance(dt * (.3 + k * 1.2)) && act(m, s, 'step')) return true; if (q.k === 'held') { if (r.chance(dt * (3 + k * 4))) act(m, s, 'tap'); return true; } if (!MOVES9.has(q.k)) return true; const t = now - q.st; if (q.k === 'xone') return pistol(b, q, t, k, dt); if (q.k === 'xgun') { const e = q.e9; if (e) s.yaw = wrap(s.yaw + clamp(wrap(Math.atan2(s.x - e.x, s.z - e.z) - s.yaw), -9 * dt, 9 * dt)); if (q.done && e && e !== q.o && !q.shoot && now - q.lt > .24 + (1 - k) * .3) act(m, s, 'tap', e.x - s.x, e.z - s.z); return true; } if (!q.next && t > .2 && r.chance(dt * (6 + k * 10))) { const o = q.v9 || q.o, x = o.x - s.x, z = o.z - s.z; if (q.k === 'xpalm' && o !== s && (man(o) ? up(o) : o.hp > 0) && Math.hypot(x, z) < 5) act(m, s, 'tap', x, z); } return true; }
+  let e = null, d = leash(b, 32); for (const o of m.dogs.length ? [...m.soldiers, ...beasts(m, s)] : m.soldiers) { if (o.team === s.team || man(o) && (!up(o) || o.cloak > .5) || Math.abs(o.y - s.y) > 4) continue; const w = dist2(o.x, o.z, s.x, s.z); if (w < d && m.world.clear(s.x, s.eyeY, s.z, o.x, o.y + (o.eye || 1) * .8, o.z)) { d = w; e = o; } }
   const shot = now - s.hurtT < .5 || now - (s.xT ?? -9) < .5; if (!e || !s.grounded) { if (e === null && s.grounded && s.xS < .45 && !shot && r.chance(dt * .8)) { rest(); act(m, s, 'specs'); return true; } return false; } if (now < (b.xW || 0)) { rest(); i.ads = true; b.aimAt(Math.atan2(s.x - e.x, s.z - e.z), 0, dt, 1.4); if (d > 3 && b.nav.straight(s.x, s.y, s.z, e.x, e.y, e.z)) b.moveDir(e.x - s.x, e.z - s.z, 1); return true; }
   if (man(e) && e.cq && d < 7 && SWING.has(e.cq.k) && b.xQ !== e.cq.st && s.xS > .2 && now > s.xB && facing(e, s.x, s.z) > .2) { b.xQ = e.cq.st; if (r.chance(.4 + k * .5)) { b.xW = now + .6; rest(); i.ads = true; return true; } }
   if (d > 7 && d < 34 && now > (b.xO || 0) && (s.x1 ?? 1) && !shot && !(man(e) && (solid(e) || e.kind || guarded(s, e)))) { b.xO = now + r.range(2.5, 6); if (r.chance(.3 + k * .4) && act(m, s, 'draw')) { rest(); return true; } }

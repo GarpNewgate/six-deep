@@ -116,6 +116,7 @@ export const SLOTS = { optic: 'Optic', muzzle: 'Muzzle', barrel: 'Barrel', under
 
 // Ten points for everything: each gun, attachment, perk, wildcard, lethal and tactical costs one. One perk per tier unless a wildcard says otherwise.
 // Ironclad: a lot more health, paid for with everything that makes a good shooter good
+export const FIRM = 1.3; // heroes in Survival
 export const SUIT = { hp: 220, move: .84 }; // the battle suit from the Survival store
 export const HEAVY = { hp: 135, move: .8, ads: 2.4, hip: 2.4 };
 export const PERKS = {
@@ -271,7 +272,10 @@ export const HEROES = {
 export const TOUGH = { blade: 220, bobcat: 190, hush: 170, alligator: 240, xeno: 230 }, FIELD = 1.3;
 export const heroList = x => Object.keys(HEROES).filter(h => x || h !== 'xeno');
 const plain9 = { wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' };
-export const HERO = id => ({
+/* Alligator may bring the guns of one of your classes: g. Everybody else keeps to their own */
+const own9 = (b, g) => { if (!g || !PRIMARIES.includes(g.primary)) return b; const f = fixLoadout({ primary: g.primary, att: [...g.att || []], secondary: g.secondary || null, att2: [...g.att2 || []], wild: [...g.wild || []], perks: [], lethal: 'none', tactical: 'none', pack: 'assault', gcamo: g.gcamo, gcamo2: g.gcamo2, ...(g.a2 === true ? { a2: true } : {}) }); return { ...b, primary: f.primary, att: f.att, secondary: f.secondary, att2: f.att2, wild: f.wild, gcamo: f.gcamo, gcamo2: f.gcamo2, ...(f.a2 ? { a2: true } : {}), own: true }; };
+export const gunsOf = l => l && { primary: l.primary, att: l.att, secondary: l.secondary, att2: l.att2, wild: l.wild, gcamo: l.gcamo, gcamo2: l.gcamo2, ...(l.a2 ? { a2: true } : {}) };
+export const HERO = (id, g) => id === 'alligator' && g ? own9(HERO(id), g) : ({
   blade: () => BLADE(),
   bobcat: () => ({ primary: 'saa', att: ['akimbo'], secondary: null, att2: [], lethal: 'none', tactical: 'flash', perks: ['hands', 'nerve'], ...plain9, hero: 'bobcat' }),
   hush: () => ({ primary: 'vks', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'none', tactical: 'smoke', perks: ['quickdraw', 'soft', 'endurance'], ...plain9, hero: 'hush' }),
@@ -280,7 +284,7 @@ export const HERO = id => ({
 })[id]();
 export const heroOf = lo => lo?.primary === 'katana' ? 'blade' : typeof lo?.hero === 'string' && Object.hasOwn(HEROES, lo.hero) ? lo.hero : null;
 export const BLADE = () => ({ primary: 'katana', att: [], secondary: 'm1911', att2: ['suppressor'], lethal: 'knife', tactical: 'none', wild: [], perks: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
-export const arm = (m, ok, x) => m.hero && (!ok || m.hero === 'xeno' && !x) ? arm({ ...m, hero: null }, ok, x) : ok && m.hero ? { ...m, loadout: HERO(m.hero) } : heroOf(m.loadout) ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
+export const arm = (m, ok, x) => m.hero && (!ok || m.hero === 'xeno' && !x) ? arm({ ...m, hero: null }, ok, x) : ok && m.hero ? { ...m, loadout: HERO(m.hero, m.guns) } : heroOf(m.loadout) ? { ...m, loadout: fixLoadout({ primary: 'sc2010', perks: [] }) } : m;
 export function fixLoadout(lo) {
   lo.wild = [...new Set((lo.wild || []).filter(p => WILDS[p]))].slice(0, MAX_WILD); lo.att = lo.att || []; lo.att2 = lo.att2 || [];
   const room = { 1: perkRoom(lo, 1), 2: perkRoom(lo, 2), 3: perkRoom(lo, 3) }; lo.perks = [...new Set(lo.perks || [])].filter(p => PERKS[p] && room[PERKS[p].tier]-- > 0);
