@@ -1,5 +1,5 @@
 {
- "version": "1.20.4",
+ "version": "1.20.5",
  "shell": 1,
  "desk": 1,
  "files": {
@@ -175,7 +175,7 @@
   "js/net/room.js": "08e8cc6a0d39b706ef10a91d201c6947a0528bb546ee9a259507634f7ad6c5de",
   "js/net/visits.js": "6b75a7a38dae03d68f925888bd972740527916a318c84bdb5ca47c2283feb8ac",
   "js/net/wire.js": "03dc429a5f4a910156f87a97f60614afac47756d2149b629750a149604e6f74f",
-  "js/news.js": "1566f3ffcff1caadd963978e90664cf477f5f96dd00e990940b199192b3b8894",
+  "js/news.js": "ac1d62632111ae39b053920eb8640d417149bca2be40596f9d767e41bb869ed1",
   "js/render/cast.js": "17fca047ee5ef24460c4275b6a43ac3ac510ebc3f52db84ed3e32af2783d5605",
   "js/render/cloth.js": "4766b77f09bf9dcabf23b0b2b5aa876ae1f2a85758fc7b6dc1e76a264c5cb30c",
   "js/render/deadview.js": "f10804743ac82ba66c97d543c786f0adee600516122977258547c025700ec816",
@@ -224,7 +224,7 @@
   "js/sim/invidia.js": "3c1a43f28b979c79fd916937442536c3f003bcf6aa9e55133944ca9995ee02fb",
   "js/sim/leap.js": "f3871cbb64fb75cd9a458fa53d917b9909baaccfc5412ef4d4d32f669575849c",
   "js/sim/match.js": "505df75de6cb885015c44a51ebe513ef6aff7e10e7058824fc3cd6603af6b82e",
-  "js/sim/modes.js": "ec4db19e0e72c1563cce876ecb3a7a2428fb066bc6c7f74823537a2b7f2cceda",
+  "js/sim/modes.js": "4dd0d29a4375cc2b6f96a11ef6be43a8e783acd84e9152dac2eb474c531d9cc6",
   "js/sim/nav.js": "ed0da08634ad31678755e187c5c527b157ff09c0ee4f37d728f5a30790938db6",
   "js/sim/outbreak.js": "36aa24ce100906bfb12ea7a05fd12d5a1bddf358dd9646b758dcb90dde579166",
   "js/sim/progress.js": "25427177ef1391e8be788ef763e51c2d3d0383e15c2582a2fdaef485faf9a9a9",

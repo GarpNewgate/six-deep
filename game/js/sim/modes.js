@@ -55,7 +55,7 @@ const rounds = {
 };
 const bombWork = (b, holding, out) => { if (holding) out.push({ kind: 'def', id: 'bomb', x: b.x, y: b.y, z: b.z, r: 12, w: 1.3, slots: 5, ref: b }); else { out.push({ kind: 'defuse', x: b.x, y: b.y, z: b.z, r: 1.2, w: 2, slots: 2, ref: b }); out.push({ kind: 'escort', x: b.x, y: b.y, z: b.z, r: 8, w: 1.4, slots: 5, ref: b }); } };
 const bombs = {
-  setupRound(m) { m.bomb = { state: 'carried', by: null, x: 0, y: 0, z: 0, t: 0, site: null, prog: 0, who: null, team: m.attack }; const c = m.soldiers.filter(s => s.team === m.attack), n = c.filter(s => !s.human); m.bomb.by = m.rng.pick(n.length ? n : c); m.sites = m.map.sites.map(s => ({ ...s, tac: m.nav.tacAt(s.x, s.y, s.z) })); m.siteBias = m.rng.next(); },
+  setupRound(m) { m.bomb = { state: 'carried', by: null, x: 0, y: 0, z: 0, t: 0, site: null, prog: 0, who: null, team: m.attack }; const c = m.side[m.attack].filter(s => !s.extra), n = c.filter(s => !s.human); m.bomb.by = m.rng.pick(n.length ? n : c); m.sites = m.map.sites.map(s => ({ ...s, tac: m.nav.tacAt(s.x, s.y, s.z) })); m.siteBias = m.rng.next(); },
   live(m, dt) {
     const b = m.bomb, A = m.attack, D = 1 - A, al = this.alive(m); if (b.state === 'dropped') this.pickUp(m, b, s => s.team === A); const acting = b.state === 'carried' ? this.plant(m, dt, b.by, m.sites.find(q => dist2(q.x, q.z, b.by.x, b.by.z) < 2.6), 42) : b.state === 'armed' ? this.defuse(m, dt, D) : false; if (acting === 'end') return; if (!acting) { b.prog = 0; b.who = null; }
     if (b.state === 'armed' && this.boom(m, dt, A, 'Target destroyed')) return; if (!al[D]) return this.end(m, A, 'Defenders eliminated'); if (!al[A] && b.state !== 'armed') return this.end(m, D, 'Attackers eliminated'); if (m.time > m.roundEnd && b.state !== 'armed') this.end(m, D, 'Time ran out');
@@ -193,7 +193,7 @@ export const MODES = {
     onKill(m, v) { restore(m, v); if (m.rs === 'live' && !m.soldiers.some(s => s.team === v.team && s.alive && !s.down)) for (const s of m.soldiers) if (s.team === v.team && s.alive && s.down) this.gone(m, s); this.lone(m, v); },
     setupRound(m) {
       for (const s of m.soldiers) if (s.down) restore(m, s); m.bomb = null; m.sites = m.map.sites.map(s => ({ ...s, tac: m.nav.tacAt(s.x, s.y, s.z) })); m.siteBias = m.rng.next(); const old = m.vip?.who; if (old) { old.locked = false; old.nextLo = old.nextLo || old.ownLo; old.ownLo = null; old.ready.length = 0; }
-      const all = m.soldiers.filter(s => s.team === m.attack), ok = all.filter(s => s.bot || !s.def.novip), T = ok.length ? ok : all, n = Math.min(...T.map(s => s.vips || 0)), who = m.rng.pick(T.filter(s => (s.vips || 0) === n)); who.vips = n + 1; who.ownLo = who.nextLo || who.lo; who.nextLo = null; who.setLoadout(VIPKIT()); who.locked = true; m.vip = { who, prog: 0, at: -1, hot: false, bleed: 0, gave: false };
+      const all = m.side[m.attack].filter(s => !s.extra), ok = all.filter(s => s.bot || !s.def.novip), T = ok.length ? ok : all, n = Math.min(...T.map(s => s.vips || 0)), who = m.rng.pick(T.filter(s => (s.vips || 0) === n)); who.vips = n + 1; who.ownLo = who.nextLo || who.lo; who.nextLo = null; who.setLoadout(VIPKIT()); who.locked = true; m.vip = { who, prog: 0, at: -1, hot: false, bleed: 0, gave: false };
     },
     live(m, dt) {
       const V = m.vip, w = V.who, A = m.attack, D = 1 - A, al = this.alive(m); if (!V.gave) { V.gave = true; w.ready.push('mic', 'satcom'); m.ev('streak', w, 'satcom'); m.ev('vip', w, 'go'); }

@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.4';
+export const VERSION = '1.20.5';
 export const NOTES = [
+  { v: '1.20.5', title: 'Who has the bomb?', date: 'January 2027', items: [
+    ['The bomb is always with somebody', 'With close combat on, a round of Search and Destroy or Search and Rescue could start with a bomb nobody was carrying. Now one of your squad always has it.'],
+    ['VIP Escort rounds count again', 'For the same reason some rounds of VIP Escort were over the moment they began. The VIP is always a real member of the squad now.'],
+  ] },
   { v: '1.20.4', title: 'On the point', date: 'January 2027', items: [
     ['They play the objective', 'In Headquarters, Domination, Capture the Flag, One Flag and Kill Confirmed most soldiers chased whoever they saw last and forgot what the match was about. Now every one of them, on both sides, goes for the flag, takes it, holds it and fights for it on the way. Somebody is always free to roam, but never everybody.'],
     ['Habits, not rules', 'What kind of player a bot is no longer decides everything. With one enemy left nobody sits in a corner waiting: they close in from every side. Ahead they push, behind they get careful, and a squad that is losing late takes more risks. Once in a while the last one alive plays far above himself and turns the round around.'],
