@@ -1,10 +1,10 @@
 // Your squad, standing about behind the menus.
 import { T, U } from './render/gfx.js'; import { Body, gunGeo, gunMat, setFinish } from './render/soldiers.js'; import { getLevel } from './game.js'; import { damp } from './sim/util.js';
-export const SPOTS = { drycounty: { x: 15.8, z: -2.8, yaw: 5.2 }, whiteout: { x: -10.8, z: 8.8, yaw: .78 }, floodline: { x: 5.3, z: -5.8, yaw: 2.34 }, cinder: { x: 10.8, z: 3.8, yaw: .52 }, dollhouse: { x: .3, z: 12.3, yaw: .52 } }; // open, sunlit ground on every map
+export const SPOTS = { drycounty: { x: 15.8, z: -2.8, yaw: 5.2 }, whiteout: { x: -10.8, z: 8.8, yaw: .78 }, floodline: { x: 5.3, z: -5.8, yaw: 2.34 }, cinder: { x: 10.8, z: 3.8, yaw: .52 }, dollhouse: { x: .3, z: 12.3, yaw: .52 }, coldsignal: { x: -32, z: -18, yaw: 4.71 }, zerohour: { x: 8, z: -24, yaw: 3.93 } }; // open, sunlit ground on every map
 const STANCES = ['ease', 'up', 'across', 'shoulder', 'ease', 'hip']; // nobody stands like the one next to them
 export class Lobby {
   constructor(app) { this.app = app; this.cam = new T.PerspectiveCamera(34, 16 / 9, .05, 420); this.cam.rotation.order = 'YXZ'; this.bodies = []; this.keys = []; this.mode = 'line'; this.t = 0; this.spin = 0; this.dyn = new T.Scene(); this.cx = 0; this.fr = [0, 0, 0, 0]; }
-  async open(map, night) { this.close(); const C = await getLevel(this.app.R, map); this.L = C.L; this.map = C.map; this.id = map; this.night = night; C.L.light(this.app.R, night); this.sync(true); this.on = true; this.snap = true; if (this.insp) this.inspect(this.insp); }
+  async open(map, night) { this.close(); const C = await getLevel(this.app.R, map); this.L = C.L; this.map = C.map; this.id = map; this.night = night; C.L.light(this.app.R, night); for (const o of C.L.still || []) o.visible = true; this.sync(true); this.on = true; this.snap = true; if (this.insp) this.inspect(this.insp); }
   close() { this.on = false; this.im?.removeFromParent(); for (const b of this.bodies) b.dispose(); this.bodies = []; this.keys = []; }
   // one gun, close up, turning slowly. o: { id, att, gc } or null
   inspect(o) { this.insp = o; if (o && !this.im) { this.ia = new T.Vector3(.5, .5, .5); this.im = new T.Mesh(new T.BufferGeometry(), gunMat({}, { uAmb: { value: this.ia }, uRim: { value: .55 } })); this.im.frustumCulled = false; } if (!o) { this.im?.removeFromParent(); return; } const g = gunGeo(o.id, o.att || [], o.gc); this.im.geometry = g.geo; setFinish(this.im.material, o.gc); this.L?.scene.add(this.im); }

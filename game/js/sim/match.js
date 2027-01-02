@@ -1,5 +1,5 @@
 // The match: owns soldiers, bullets, equipment, streaks, spawns, scoring and what each squad can see on radar.
-import { witTick } from './wits.js'; import { seat9, seats, duel } from './seats.js'; import { track, habit } from './habits.js'; import { drop9 } from './supply.js'; import { Tram } from './tram.js';
+import { witTick } from './wits.js'; import { seat9, seats, duel } from './seats.js'; import { track, habit } from './habits.js'; import { drop9 } from './supply.js'; import { Tram } from './tram.js'; import { Rocket } from './rocket.js';
 import { clamp, dist2, Rng, DEG, lerp, wrap } from './util.js';
 import { MATS, SIGHT, BULLET, SOLID } from './world.js';
 import { Soldier, hitSoldier, HEIGHT, LOW } from './soldier.js'; import { run as closeRun, free as letGo } from './cqc.js';
@@ -18,7 +18,7 @@ export class Match {
   constructor(o) {
     this.o = o; this.close = !!o.blades || o.fight === 'cqc'; this.map = o.map; this.world = o.map.world; this.nav = o.nav; this.rng = new Rng(o.seed || 1); this.mode = MODES[o.mode]; this.time = 0; this.events = []; this.over = false; this.score = [0, 0];
     this.limit = o.limit || this.mode.limit; this.preLen = o.pre ?? 5; this.preT = this.preLen; this.endT = this.preT + (o.time || this.mode.time); this.items = []; this.smokes = []; this.dogs = []; this.helos = []; this.strikes = []; this.things = []; this.nuke = null; this.packs = []; this.tags = []; this.flags = []; this.first = true; this.lead = -1;
-    if (this.map.tram) this.tram = new Tram(this);
+    if (this.map.tram) this.tram = new Tram(this); if (this.map.rocket) this.rocket = new Rocket(this);
     this.radar = [0, 1].map(() => ({ satcom: 0, sweep: 0, jam: 0, emp: 0, next: 0 })); this.orders = [null, null];
     this.soldiers = []; const R = this.mode.roster ? this.mode.roster(o) : [0, 1].flatMap(t => o.squads[t].members.slice(0, 6).map((d, i) => [t, d, i])); R.forEach(([t, d, i]) => { const p = o.people?.find(q => q.team === t && q.i === i), s = new Soldier(this, this.soldiers.length, t, d, o.people ? !!p : t === 0 && i === o.human); s.peer = p ? p.peer : null; this.soldiers.push(s); });
     for (const s of this.soldiers) { s.pingT = -99; s.px = s.pz = 0; } this.big = !!this.mode.big; this.rules = this.mode.rules || null; this.side = [0, 1].map(t => this.soldiers.filter(s => s.team === t)); this.tickN = 0;
@@ -51,7 +51,7 @@ export class Match {
 
   step(dt) {
     if (this.over) { this.time += dt; return; }
-    this.time += dt; this.heavy = this.went = 0; this.tram?.step(dt); if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
+    this.time += dt; this.heavy = this.went = 0; this.tram?.step(dt); this.rocket?.step(dt); if (!this.frozen) this.mode.step(this, dt);  if (!this.o.guest) this.watch(dt);
     for (const i of this.intel) i.step(dt);
     if (this.big) this.crowd(dt); else for (const s of this.soldiers) { if (s.alive) { if (s.net) s.net.step(dt); else { if (s.bot) { if (s.ride) drive(s.bot, dt); else s.bot.step(dt); } s.step(dt); } } else if (!s.gone && this.mode.canRespawn(this, s) && this.time >= s.respawnAt && s.respawnAt > 0 && !(s === this.human && this.holdRespawn) && !s.held9 && !s.net?.holding()) this.respawn(s); }
     for (const s of this.soldiers) if (s.alive) track(s, this.time); if (this.pub) seats(this, dt); witTick(this, dt); recruits(this, dt); if (this.close) for (const s of this.soldiers) heroTick(this, s, dt); if (this.close && !this.mode.coop && !this.o.guest) for (const s of this.soldiers) if (s.kind && s.alive) tend(this, s, this.time); if (this.close) closeRun(this, dt); this.stepItems(dt); for (let i = this.dogs.length - 1; i >= 0; i--) if (!this.dogs[i].step(dt)) this.dogs.splice(i, 1); this.stepAir(dt); this.stepThings(dt); this.stepRadar();

@@ -2,7 +2,7 @@
 export const SEATS = 4, ALLIES = 6, FOES = 20, REST = 30, CREW = [{ n: .65, hp: .95, big: .85, boss: 1, cap: 8 }, { n: .9, hp: 1.05, big: 1, boss: 1.5, cap: 12 }, { n: 1.2, hp: 1.15, big: 1.2, boss: 2.2, cap: 15 }, { n: 1.5, hp: 1.25, big: 1.4, boss: 3, cap: 18 }], /* one to four in the squad, people and bots alike: how many come, what they take, what the heavy ones and the bosses take, how many at once */ BLEED = 30, LIFT = 4, SELF = 6;
 // The kit you start with goes by the map, and so do the waves
 export const TIER = {
-  drycounty: 0, dollhouse: 0, floodline: 1, cinder: 2, whiteout: 3,
+  drycounty: 0, dollhouse: 0, floodline: 1, cinder: 2, whiteout: 3, coldsignal: 2, zerohour: 3,
 };
 export const START = [
   { name: 'Easy', guns: ['m9'], lethal: 2, tactical: 2, armor: 250, self: 1 },

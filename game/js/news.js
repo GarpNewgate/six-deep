@@ -1,6 +1,10 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.7';
+export const VERSION = '1.20.8';
 export const NOTES = [
+  { v: '1.20.8', title: 'Two big ones', date: 'January 2027', items: [
+    ['Cold Signal', 'A listening post on a winter mountain, the largest map for six against six so far. A giant dish over the relay house in the middle, an open field with a cable car to the north, quarters and a power house to the south.'],
+    ['Zero Hour', 'A launch site with a rocket on its pad. Three and a half minutes in, it goes. The siren gives you twenty seconds to get out from under it, and once it is gone you can see straight across the middle.'],
+    ['Everywhere', 'Both maps are in the rotation for every mode, Boogeyman and Survival included. Cold Signal starts Survival at Hard, Zero Hour at Insane.']] },
   { v: '1.20.7', title: 'The lobby', date: 'January 2027', items: [
     ['A lobby before the match', 'Find Match takes you to a lobby first. Everybody in it votes on the next map and mode, always as a pair, and talks while the clock runs. The people who stay are still there for the next one. Switch it off under Find Match if you want to go straight in.'],
     ['Play with strangers', 'Find Match, Your team: take your own squad, or go in alone and get five people who do not know you. They notice how you do. Some are kind about it, some are not, and a few change their mind.'],

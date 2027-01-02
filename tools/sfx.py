@@ -143,6 +143,10 @@ seed('lclick'); sfx('lclick', mix(*[(i * .052 + R.uniform(0, .012), click(R.unif
 seed('roar'); sfx('roar', np.tanh(room(mix((0, throat(1.7, (64, 92, 84, 50), (OH, AH, AH, OH), .35, 1.0, .5)), (0, throat(1.6, (47, 66, 60, 38), (OH, UH, OH, OH), .3, .6, .4))), .9, .22, 80, 2600, .5) * 2.2), .92, 80)
 seed('bslam'); sfx('bslam', np.tanh(mix((0, sweep(.6, 120, 34, .16, .04) * 1.6), (0, bp(nz(.5), 90, 1200) * ex(.5, .07)), (.03, bp(nz(.6), 500, 4200) * ex(.6, .12) * .3)) * 1.5), .9, 80)
 seed('hstep'); sfx('hstep', mix((0, sweep(.35, 95, 40, .08) * 1.3), (.01, bp(nz(.2), 150, 1300) * ex(.2, .03) * .5)), .8, 64)
+# a rocket: a roar that crackles, and the siren on the pad before it
+seed('rocketroar'); d = 3.2; t = T(d); w = lp(nz(d), 130) * 3.2 + bp(nz(d), 90, 700) * .9 + bp(nz(d), 700, 3800) * .22; c = np.maximum(0, lp(nz(d), 34) * 26 - .5); w = np.tanh((w * (1 + .5 * np.clip(c, 0, 2)) + bp(nz(d), 300, 5200) * np.clip(c, 0, 3) * .5) * 1.1)
+n = int(.12 * SR); w[:n] = w[:n] * np.linspace(0, 1, n) + w[-n:] * np.linspace(1, 0, n); S['rocketroar'] = (norm(w[:-n], .9), 72)
+seed('padsiren'); d = 2.7; t = T(d); f = 300 + 190 * np.minimum(1, t / .7) - 120 * np.maximum(0, (t - 1.7)) ; p = 2 * np.pi * np.cumsum(f) / SR; x = np.tanh((np.sin(p) + .5 * np.sin(2 * p + .4) + .35 * np.sin(3 * p) + .2 * np.sin(5 * p)) * 1.5) * np.minimum(1, t / .15) * np.minimum(1, (d - t) / .5); sfx('padsiren', room(bp(x, 240, 3600), 1.1, .35, 250, 2600, .5), .8, 64)
 # the tram: iron on iron, two strokes of the bell, air let out of the brakes
 seed('tramroll'); d = 2.4; t = T(d); w = bp(nz(d), 50, 420) * (.8 + .25 * np.sin(2 * np.pi * 5 / 2.4 * t * 2)) + bp(nz(d), 900, 2600) * .10 + np.sin(2 * np.pi * 62.5 * t) * .10 + np.sin(2 * np.pi * 125 * t) * .05
 for k in range(4):

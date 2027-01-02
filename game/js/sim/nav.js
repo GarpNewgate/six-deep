@@ -67,6 +67,7 @@ export class Nav {
     for (let d = 1; d < 6; d++) { const nq = []; for (const n of q) for (let e = this.lo[n]; e < this.lo[n + 1]; e++) if (this.ty[e] === WALK && this.clr[this.to[e]] > d) { this.clr[this.to[e]] = d; nq.push(this.to[e]); } q = nq; }
     this.G = new Float32Array(c); this.F = new Int32Array(c); this.E = new Uint8Array(c); this.S = new Int32Array(c); this.stamp = 0; this.heap = new Int32Array(c * 4 + 16); this.hk = new Float32Array(c * 4 + 16);
     this.shy = 0; // what it is worth to somebody to stay off the roofs
+    this.frail = 0; // and to keep their legs in one piece
     this.block = new Float32Array(c); // temporary extra cost where a bot got stuck
   }
   // doors that are shut right now. boxes: [{ x, y, z, hx, hz, h }] on the map. No route goes through them, and everything behind one counts as somewhere else
@@ -100,7 +101,7 @@ export class Nav {
       const n = pop(); if (n === to) { const out = []; let c = n; while (c >= 0) { out.push(c); c = F[c]; } out.reverse(); return out; }
       if (S[n] === closed) continue; S[n] = closed;
       for (let e = lo[n]; e < lo[n + 1]; e++) {
-        const m = T[e]; if (S[m] === closed || shut && (shut[m] && m !== to || sh2[e])) continue; const t = tac[m]; let c = co[e] * (clr[m] === 0 ? 1.7 : clr[m] === 1 ? 1.15 : 1) + block[m]; if (ty[e] > 3) c += this.shy;
+        const m = T[e]; if (S[m] === closed || shut && (shut[m] && m !== to || sh2[e])) continue; const t = tac[m]; let c = co[e] * (clr[m] === 0 ? 1.7 : clr[m] === 1 ? 1.15 : 1) + block[m]; if (ty[e] > 3) c += this.shy; else if (ty[e] === DROP && this.frail && y[n] - y[m] > 3.35) c += this.frail * 26 * (Math.sqrt(32 * (y[n] - y[m])) - 10.3);
         if (danger) c += co[e] * danger[t]; if (noise) c += co[e] * noise * (((Math.imul((t >> 2) + 77, 2654435761) ^ Math.imul(seed + 13, 1597334677)) >>> 8 & 1023) / 1023);
         const g = G[n] + c; if (S[m] !== st || g < G[m]) { G[m] = g; F[m] = n; E[m] = ty[e]; S[m] = st; push(m, g + H(m)); }
       }

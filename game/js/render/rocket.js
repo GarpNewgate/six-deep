@@ -1,0 +1,24 @@
+// The rocket on its pad and what comes out of it. Its rules are in sim/rocket.js.
+import { T, depthMat, mat } from './gfx.js'; import { Mesh } from './geo.js'; import { BURN, CALL } from '../sim/rocket.js';
+const lathe = (m, L, n = 28) => { for (let i = 0; i < L.length - 1; i++) m.cyl(0, L[i][1], 0, L[i][0], L[i + 1][1] - L[i][1], n, L[i + 1][0], i ? 0 : 2); };
+export const body = () => {
+  const m = new Mesh(), w = '#dddcd2', g = '#5f6b60', r = '#a8432f'; m.mat('sheet', w, 1.2); lathe(m, [[1.42, 1.3], [1.42, 9.4]]); m.mat('sheet', g, 1.2); lathe(m, [[1.45, 9.4], [1.45, 10.2], [1.2, 11]]); m.mat('sheet', w, 1.2); lathe(m, [[1.2, 11], [1.2, 16.2]]); m.mat('sheet', r, 1.2); lathe(m, [[1.23, 16.2], [1.23, 16.9]]); m.mat('sheet', w, 1.2); lathe(m, [[1.2, 16.9], [1.06, 18.2], [.62, 19.6], [.16, 20.6]]); m.mat('sheet', r).cyl(0, 20.6, 0, .07, 1.3, 8, .02);
+  for (let i = 0; i < 4; i++) m.at(0, 0, 0, () => { m.at(1.66, 0, 0, () => { m.mat('sheet', g, 1.2); lathe(m, [[.56, 1.1], [.56, 5.6], [.34, 8], [.06, 9.2]], 18); m.mat('metal', '#77716a').cyl(0, .1, 0, .46, 1.05, 16, .26); m.mat('sheet', r).box(.62, 1.2, 0, .5, 1.5, .07); }); }, i * 90 + 45);
+  m.mat('metal', '#77716a').cyl(0, .2, 0, .8, 1.15, 20, .5); for (const y of [3, 6, 13.4]) m.mat('metal', '#4a4d4f').cyl(0, y, 0, 1.44 - (y > 12 ? .22 : 0), .09, 28); return m;
+};
+// five jets of light: white where they leave the engine, orange and thin at the end
+const jets = () => { const g = new T.Group(), M = new T.ShaderMaterial({ glslVersion: T.GLSL3, transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, vertexShader: 'out float k; out vec3 n, v; void main(){ k=uv.y; n=normalMatrix*normal; vec4 p=modelViewMatrix*vec4(position,1.); v=p.xyz; gl_Position=projectionMatrix*p; }', fragmentShader: 'precision highp float; in float k; in vec3 n, v; out vec4 o; void main(){ float e=abs(dot(normalize(n),normalize(v))); float a=k*k*mix(.15,1.,e*e); o=vec4(mix(vec3(3.2,.95,.12),vec3(5.,3.6,2.),k*k*e)*a,0.); }' }); for (const [x, z, r, l] of [[0, 0, .7, 7], ...[0, 1, 2, 3].map(i => [Math.cos(i * 1.571 + .785) * 1.66, Math.sin(i * 1.571 + .785) * 1.66, .46, 5.4])]) { const c = new T.CylinderGeometry(r, r * .25, l, 16, 1, true); c.translate(x, .35 - l / 2, z); const o = new T.Mesh(c, M); o.renderOrder = 4; g.add(o); } return g; };
+const R = Math.random, rnd = (a, b) => a + R() * (b - a);
+export class RocketView {
+  constructor(fx) { this.fx = fx; this.amb = new T.Vector3(.6, .6, .6); this.gm = mat({ AMB: 1 }, { uAmb: { value: this.amb }, uRim: { value: .15 } }, { side: T.DoubleSide }); const b = fx.geo('rocket9', body), g = this.g = new T.Group(); g.add(new T.Mesh(b, this.gm)); this.f = jets(); this.f.visible = false; g.add(this.f); this.s = new T.Mesh(b, depthMat(false)); fx.scene.add(g); fx.shadow.add(this.s); this.acc = 0; for (const o of fx.L.still || []) o.visible = false; }
+  step(t, dt, cam) {
+    const u = t.u, fx = this.fx, on = !t.gone, fire = u > 0 && on; this.g.visible = this.s.visible = on; const s = fire ? Math.min(.05, .02 + u * .01) * (t.lift < 40 ? 1 : 0) : 0; this.g.position.set(t.x + rnd(-s, s), t.y + t.lift, t.z + rnd(-s, s)); this.s.position.copy(this.g.position); this.f.visible = fire; if (fire) { const k = Math.min(1, u / 1.2) * rnd(.85, 1.15) * (1 + Math.min(1.4, t.lift * .03)); this.f.scale.set(1 + k * .2, k, 1 + k * .2); }
+    this.tm ||= new T.Vector3(); fx.L.ambient(t.x + 4, 5, t.z, this.tm); this.amb.lerp(this.tm, .15);
+    if (!on && u > 30 || u < -CALL) return; this.acc += dt; const near = t.lift < 60; while (this.acc > .04) { this.acc -= .04;
+      if (u < 0) { if (R() < .5) fx.part(t.x + rnd(-1.6, 1.6), t.y + rnd(2, 9), t.z + rnd(-1.6, 1.6), rnd(-.6, .6), rnd(-.9, -.2), rnd(-.6, .6), rnd(1.5, 3), .5, 1.9, [.95, .96, .98], .22, 0, 1); continue; } // it breathes before it goes
+      if (fire && near) { const y = t.y + t.lift; fx.light(t.x, Math.min(y, 30), t.z, 26, [9, 5, 2], .1); for (let i = 0; i < 2; i++) fx.part(t.x + rnd(-1, 1), y - rnd(1, 4), t.z + rnd(-1, 1), rnd(-1, 1), rnd(-16, -8), rnd(-1, 1), rnd(.3, .6), .8, 2.2, [7, 3.4, 1], .8, 0, .5, 1); }
+      if (u < BURN + 5 && t.lift < 26) for (const z of [-1, 1]) { fx.part(t.x + rnd(-2, 2), rnd(.3, 1.4), t.z + z * rnd(4, 9), rnd(-1, 1), rnd(.2, 1.6), z * rnd(7, 15), rnd(.5, .9), 1, 2.6, [6, 2.8, .9], .7, 0, 1, 1); fx.part(t.x + rnd(-2.4, 2.4), rnd(.4, 2), t.z + z * rnd(8, 13), rnd(-2.5, 2.5), rnd(.6, 2.2), z * rnd(4, 11), rnd(3, 6), 1.6, 6.5, fx.lit(t.x, 2, t.z + z * 12, [.86, .84, .8]), .42, -.15, 1.1); }
+      if (u > BURN - .6 && u < BURN + 6 && t.lift < 40) { const a = rnd(0, 6.28), d = rnd(1, 3); fx.part(t.x + Math.cos(a) * d, 3.7, t.z + Math.sin(a) * d, Math.cos(a) * rnd(3, 8), rnd(.3, 1.6), Math.sin(a) * rnd(3, 8), rnd(2, 4.5), 1.2, 5, fx.lit(t.x, 6, t.z, [.9, .88, .84]), .35, -.1, 1.2); }
+    }
+  }
+}
