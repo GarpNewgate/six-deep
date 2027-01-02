@@ -11,6 +11,14 @@ export const START = [
   { name: 'Insane', guns: ['r5', 'm9'], att: ['reddot'], lethal: 0, tactical: 0, armor: 250, self: 0 },
 ];
 // hp, pace, how good a shot, how hard it hits, what a kill pays
+// what each of them wears
+const LOOK = {
+  easy: { head: 'beanie', face: 'shemagh', rig: 'light', camo: 'dune' }, regular: { head: 'cap', face: 'bala', rig: 'light', camo: 'ash' }, hardened: { head: 'helmet', face: 'bala', rig: 'plate', camo: 'ash' }, veteran: { head: 'helmet', face: 'visor', rig: 'plate', camo: 'night' }, elite: { head: 'nvg', face: 'plate', rig: 'plate', camo: 'night' },
+  bomber: { head: 'hood', face: 'half', rig: 'heavy', camo: 'dune' }, miner: { head: 'boonie', face: 'bala', rig: 'plate', camo: 'dune' }, gas: { head: 'hood', face: 'gas', rig: 'plate', camo: 'night' }, jug: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'ash' }, jugshield: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'dune' }, jugarmor: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'night' },
+  leaper: { head: 'hood', face: 'plate', rig: 'light', camo: 'night' }, alucard: { head: 'mane', face: 'pale', rig: 'coat', camo: 'suit', skin: 0, size: 1.03 }, general: { head: 'crest', face: 'jaw', rig: 'exo', camo: 'suit', skin: 0, size: 1.02 }, volt: { head: 'scar', face: 'none', rig: 'greatcoat', camo: 'suit', skin: 0, size: 1.06 }, medium: { head: 'hood9', face: 'mask9', rig: 'straps', camo: 'suit', skin: 0, size: 1 },
+  delta: { head: 'helmet', face: 'visor', rig: 'plate', camo: 'dune' }, guard: { head: 'helmet', face: 'plate', rig: 'heavy', camo: 'dune' },
+};
+export const lookOf = k => ({ skin: 1, size: KIND[k].big ? 1.06 : 1, ...LOOK[k] });
 export const KIND = {
   easy: { name: 'Militia', hp: 75, pace: .9, aim: .12, hit: 0.34, pay: 100, gun: 'fp6', temper: 'rusher' },
   regular: { name: 'Regular', hp: 100, pace: .92, aim: .2, hit: 0.46, pay: 100, gun: 'k7', temper: 'slayer' },

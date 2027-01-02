@@ -1,6 +1,6 @@
 // The Commander comes alone. Whoever he puts to sleep or chokes out goes up on a balloon and comes back on his side, three of them at a time at most.
 // A few places per side stand ready from the start of the match, so every machine in a room counts the same people. They are empty until he fills one.
-import { Soldier } from './soldier.js'; import { Bot } from './bots.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout, heroOf, HERO } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
+import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
 export const MOST = 3, BACK = 4.5, RALLY = { wait: 32, r: 15, d: 10 }, ZZ = 4; // ZZ: the way of lying that means fast asleep
 export const asleep = s => s.cq?.k === 'floor' && s.cq.n === ZZ, leads = s => s.hero === 'commander', rallied = (m, s) => s.raU > m.time;
 export const MEDS = { stim: { at: .42, d: .78, T: .9 }, ration: { at: 1, d: 1.35, T: .8 } };
@@ -12,13 +12,15 @@ export function muster(m) {
 const blank = () => fixLoadout({ primary: 'sc2010', att: [], secondary: 'm9', att2: [], lethal: 'none', tactical: 'none', perks: [], wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' });
 export const mine = (m, a) => (m.spare?.[a.team] || []).filter(s => s.lead9 === a && (s.alive || s.due9)), room = (m, a) => leads(a) && mine(m, a).length < MOST && (m.spare?.[a.team] || []).some(s => !s.alive && !s.due9);
 
-// the same person, on the other side. Everybody in the room does this by themselves
+export const MIND = {}; // their brain puts itself in here: loading it from this file would go round in a circle
+// Who comes back is always an ordinary soldier of a campaign, never the player it was: one of Survival's own keeps the rank, anybody else gets one. A hero or a villain is worth an elite one and no more. Everybody in the room works it out by themselves
+const RANKS = ['regular', 'hardened', 'veteran'], rank = (a, v) => v.extra && KIND[v.rk9] ? v.rk9 : v.hero || v.kind && (KIND[v.kind]?.boss || KIND[v.kind]?.big) ? 'elite' : v.foe && ['easy', 'elite', ...RANKS].includes(v.kind) ? v.kind : v.team === a.team ? 'hardened' : RANKS[v.id % 3];
 export function dress(m, s, a, v) {
-  const d = v.extra && v.src9 || v.def; s.src9 = d; s.name = v.extra ? v.name : (v.team === a.team ? 'Cured ' : 'Ex-') + String(d.name || v.name).slice(0, 14); s.def = { ...s.def, name: s.name, look: { ...d.look, own: undefined }, voice: d.voice, head: d.head }; s.lead9 = a; if (m.big) { s.sq = a.sq; } s.fresh9 = true;
+  const k = s.rk9 = rank(a, v), K = KIND[k]; s.name = (v.team === a.team ? 'Cured ' : 'Ex-') + K.name; s.baseHp = k === 'elite' ? 150 : 100; s.def = { ...s.def, name: s.name, temper: K.temper, look: lookOf(k), voice: v.def?.voice, head: null }; s.lead9 = a; if (m.big) { s.sq = a.sq; s.sqo = a.sqo; s.kit ||= 'assault'; } s.fresh9 = true;
 }
 export function enlist(m, a, v) {
-  const s = (m.spare?.[a.team] || []).find(q => !q.alive && !q.due9); if (!s || !room(m, a)) return false; dress(m, s, a, v); const L = v.kind || heroOf(v.lo) || v.foe || v.team === a.team ? null : v.lo, g = { ...(L || blank()), lethal: 'none' };
-  s.setLoadout(fixLoadout({ ...g, att: [...g.att || []], att2: [...g.att2 || []], wild: [...g.wild || []], perks: [...g.perks || []] })); s.due9 = m.time + BACK; s.bot = new Bot(m, s, clamp((v.bot?.skill ?? .6) + .12, .45, 1)); m.ev('recruit', s, a, v); return true;
+  const s = (m.spare?.[a.team] || []).find(q => !q.alive && !q.due9); if (!s || !room(m, a)) return false; dress(m, s, a, v); const K = { ...KIND[s.rk9], charge: 0 };
+  s.setLoadout(fixLoadout({ ...blank(), primary: K.gun })); s.due9 = m.time + BACK; s.boss = a; s.bot = new MIND.Grunt(m, s, K, clamp(K.aim + .22, .4, .8)); m.ev('recruit', s, a, v); return true;
 }
 // where he walks in from: close to the one he belongs to, out of everybody's sight if there is such a place
 function door(m, a) {
@@ -30,6 +32,7 @@ export const spared = (m, s, v) => (m.spare?.[s.team] || []).length > 0 && m.sol
 // once per step
 export function step(m, dt) {
   const now = m.time; if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.due9 && now >= s.due9) { const a = s.lead9; if (!a?.alive || a.down) { if (now > s.due9 + 12) { s.due9 = 0; s.lead9 = null; } continue; } s.due9 = 0; const p = door(m, a); s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, Math.atan2(p.x - a.x, p.z - a.z), now); if (s.bot) s.bot.onSpawn(); m.mode.spawned?.(m, s); m.ev('spawn', s); }
+  if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.alive) for (const G of s.guns) if (G.spare < G.g.mag) G.spare = G.g.mag; // they never run dry
   for (const s of m.soldiers) { if (s.zT && s.alive && now >= s.zT) { s.zT = 0; if (!m.o.guest) drop(m, s, s.zBy); } if (s.mend > now && s.alive && !s.down) s.hp = Math.min(s.maxHp, s.hp + dt * s.maxHp * (s.mendK || 1.2)); if (!s.alive) s.zT = s.mend = 0; if (s.raU && now >= s.raU) { s.raU = 0; s.updateSpeed(); } }
   if (!m.o.guest && (m.zN = (m.zN || 0) + 1) % 6 === 0) for (const s of m.soldiers) if (asleep(s) && s.cq.w !== 1) { let by = false; for (const o of m.soldiers) if (o !== s && o.team === s.team && up(o) && !o.cq && Math.abs(o.y - s.y) < 1.2 && dist2(o.x, o.z, s.x, s.z) < 1.5) { by = true; break; } s.zW = by ? (s.zW || 0) + dt * 6 : 0; if (s.zW > .6) rouse(m, s); }
 }
@@ -53,7 +56,7 @@ export const slept = o => o.st === 'zzz';
 // whoever of them is close enough for the hands. Lying ones count as well
 export function brute(m, s, dx = 0, dz = 0, R = 2.3, flat) {
   if (!leads(s)) return null; const l = Math.hypot(dx, dz); if (l > .3) { dx /= l; dz /= l; } else { dx = -Math.sin(s.face); dz = -Math.cos(s.face); } let b = null, bv = 1e9;
-  for (const o of m.dogs) { if (!light9(o) || o.hp <= 0 || o.gone || o.inn === false || o.st === 'leap' || o.team === s.team || Math.abs(o.y - s.y) > 1.2 || flat && !slept(o)) continue; const x = o.x - s.x, z = o.z - s.z, d = Math.hypot(x, z), c = d < .4 ? 1 : (x * dx + z * dz) / d; if (d > R || c < .1 || d > 1.6 && !m.world.clear(s.x, s.y + 1, s.z, o.x, o.y + .6, o.z, BULLET)) continue; const v = d + (1 - c) * 1.6 + (slept(o) && !flat ? s.chT > m.time ? 8 : 1.2 : 0); if (v < bv) { bv = v; b = o; } } return b;
+  for (const o of m.dogs) { if (!light9(o) || o.hp <= 0 || o.gone || o.inn === false || o.st === 'leap' || o.team === s.team || Math.abs(o.y - s.y) > 1.2 || flat && !slept(o)) continue; const x = o.x - s.x, z = o.z - s.z, d = Math.hypot(x, z), c = d < .4 ? 1 : (x * dx + z * dz) / d; if (d > R || c < .1 && !flat || d > 1.6 && !m.world.clear(s.x, s.y + 1, s.z, o.x, o.y + .6, o.z, BULLET)) continue; const v = d + (1 - c) * 1.6 + (slept(o) && !flat ? s.chT > m.time ? 8 : 1.2 : 0); if (v < bv) { bv = v; b = o; } } return b;
 }
 // a dart in one of them. The big ones shrug off the first few, the monsters never feel it
 export function sedate(m, o, a, part, at) {
