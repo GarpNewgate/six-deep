@@ -39,7 +39,7 @@ export class Fiend extends Grunt {
 export const isBoss = v => v?.kind === 'alucard';
 export const alucard = m => m.soldiers.find(s => s.alive && isBoss(s)) || null;
 // at nothing: he drops, and starts to heal
-export function fell(m, v, a) { if (v.cq?.k === 'feed') return false; v.falls = (v.falls || 0) + 1; v.hp = 1; v.dmgBy.clear(); v.in.want = 0; begin(m, v, 'feed', a && a !== v ? a : v, { d: v.foe ? MEND + Math.min(5, (v.falls - 1) * 1.5) : 5 }); m.ev('boss', v, 'down'); m.say(1 - v.team, 'alucard_down'); if (a && a !== v && (a.seat || !v.foe)) medal(m, a, 'Brought down', 100); return true; }
+export function fell(m, v, a) { if (v.cq?.k === 'feed') return false; v.falls = (v.falls || 0) + 1; v.hp = 1; v.dmgBy.clear(); v.in.want = 0; begin(m, v, 'feed', a && a !== v ? a : v, { d: v.foe ? MEND + Math.min(5, (v.falls - 1) * 1.5) : 5 }); m.ev('boss', v, 'down'); if (a && a !== v && (a.seat || !v.foe)) medal(m, a, 'Brought down', 100); return true; }
 // once per step: the healing, and the knives in the shadows
-export function tend(m, s, now) { const q = s.cq; if (q?.k !== 'feed') return; const t = now - q.st; s.hp = 1 + (s.maxHp * .7 - 1) * clamp(t / q.d, 0, 1); if (t < q.d) return; s.cq = null; s.spawnT = now - .1; m.ev('boss', s, 'up'); m.say(1 - s.team, 'alucard_up'); if (s.bot) { s.bot.nx = now + .8; const p = s.bot.prey; if (p) hop(s.bot, p, 7, 17, true); } }
+export function tend(m, s, now) { const q = s.cq; if (q?.k !== 'feed') return; const t = now - q.st; s.hp = 1 + (s.maxHp * .7 - 1) * clamp(t / q.d, 0, 1); if (t < q.d) return; s.cq = null; s.spawnT = now - .1; m.ev('boss', s, 'up'); if (s.bot) { s.bot.nx = now + .8; const p = s.bot.prey; if (p) hop(s.bot, p, 7, 17, true); } }
 export function shade(m, o) { for (const v of m.soldiers) if (v.team !== o.team && up(v) && v.grounded && !v.cq && dist2(v.x, v.z, o.x, o.z) < 1.15 && Math.abs(v.y - o.y) < 1) { v.pinT = m.time + PIN; m.ev('boss', v, 'pin'); } }

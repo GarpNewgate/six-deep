@@ -38,20 +38,20 @@ export class Names {
     if (this.on) return; this.on = true; try {
       while (this.todo.length) {
         if (this.app.state !== 'menu') { this.quit(); await sleep(1500); continue; } const j = this.todo.shift(); await audio.cast([j.v]); if (audio.name(j.v, { name: j.t }, true)) continue; if (await this.load(j)) continue; if (this.state !== 'yes') continue; if (!this.w) await this.wake();
-        const r = await this.ask({ text: j.t, voice: j.v }); if (r.none) { this.none.add(j.t.toLowerCase()); this.todo = this.todo.filter(q => q.t !== j.t); continue; } if (!r.pcm) throw Error(r.err); this.ms = r.ms; this.keep(j, r.pcm); await this.box.put(at('n/' + encodeURIComponent(j.k) + '.' + KIT.model), new Response(r.pcm)); if (!this.todo.some(q => q.t === j.t)) this.tell();
+        const r = await this.ask({ text: j.t, voice: j.v }); if (r.none) { this.none.add(j.t.toLowerCase()); this.todo = this.todo.filter(q => q.t !== j.t); continue; } if (!r.pcm) throw Error(r.err); this.ms = r.ms; this.keep(j, r.pcm); await this.box.put(at('n/' + encodeURIComponent(j.k) + (j.v === 'beanie' ? '.2.' : '.') + KIT.model), new Response(r.pcm)); if (!this.todo.some(q => q.t === j.t)) this.tell();
       }
     } catch (e) { console.warn('names', e); this.todo = []; this.quit(); if (e?.message !== 'put away') { this.bad = String(e?.message || e).slice(0, 120); this.tell(); } } this.on = false; clearTimeout(this.tm); this.tm = setTimeout(() => { if (!this.on) this.quit(); }, 15000);
   }
   keep(j, pcm) { if (!audio.cx) { this.wait ||= []; this.wait.push([j, pcm]); this.buf.set(j.k, null); return; } const b = audio.cx.createBuffer(1, pcm.length, 24000), d = b.getChannelData(0); for (let i = 0; i < pcm.length; i++) d[i] = pcm[i] / 32768; this.buf.set(j.k, { buf: b, dur: Math.round(b.duration * 100) / 100 }); }
   // sound only starts after the first button press
   heard() { for (const [j, p] of this.wait || []) this.keep(j, p); this.wait = null; }
-  async load(j) { const r = await this.box.match(at('n/' + encodeURIComponent(j.k) + '.' + KIT.model)); if (!r) return false; this.keep(j, new Int16Array(await r.arrayBuffer())); return true; }
+  async load(j) { const r = await this.box.match(at('n/' + encodeURIComponent(j.k) + (j.v === 'beanie' ? '.2.' : '.') + KIT.model)); if (!r) return false; this.keep(j, new Int16Array(await r.arrayBuffer())); return true; }
   ask(m, T = []) { const id = this.id = (this.id || 0) + 1; return new Promise((ok, no) => { this.no = no; const h = e => { if (e.data.id === id) { this.w?.removeEventListener('message', h); ok(e.data); } }; this.w.addEventListener('message', h); this.w.onerror = e => no(Error(e.message || 'worker')); this.w.postMessage({ ...m, id }, T); }); }
   // the threads get their code as blobs, because the apps only hand out files to the page itself
   code(L) { return Promise.all(L.map(async f => URL.createObjectURL(new Blob([await (await fetch(new URL(f, import.meta.url))).text()], { type: 'text/javascript' })))); }
   async wake() {
     const U = await this.code(['namer.js', 'lib/ort.wasm.js', 'lib/ort-wasm-simd-threaded.js']); this.w = new Worker(U[0], { type: 'module' }); const go = async (m, T) => { const r = await this.ask(m, T); if (r.err) throw Error(r.err); };
-    await go({ start: { kit: KIT, ort: U[1], glue: U[2] } }); for (let i = 0; i < KIT.files.length; i++) if (KIT.files[i][0].startsWith('voice-')) { const b = await this.file(i); await go({ part: b }, [b]); } const n = k => this.file(KIT.files.findIndex(f => f[0].startsWith(k))), [spell, styles, engine] = await Promise.all([n('spell'), n('styles'), n('engine')]); await go({ rest: { spell, styles, engine } }, [spell, styles, engine]); U.forEach(u => URL.revokeObjectURL(u));
+    await go({ start: { kit: KIT, ort: U[1], glue: U[2] } }); for (let i = 0; i < KIT.files.length; i++) if (KIT.files[i][0].startsWith('voice-')) { const b = await this.file(i); await go({ part: b }, [b]); } const n = k => this.file(KIT.files.findIndex(f => f[0].startsWith(k))), [spell, styles, engine] = await Promise.all([n('spell'), n('styles'), n('engine')]); const calm = new Uint8Array(await (await fetch(new URL('../assets/voice/calm.bin', import.meta.url))).arrayBuffer()); new Uint8Array(styles).set(calm, KIT.voices.beanie[0] * calm.length); /* the download still has a voice in it that only whispers */ await go({ rest: { spell, styles, engine } }, [spell, styles, engine]); U.forEach(u => URL.revokeObjectURL(u));
   }
   quit() { this.w?.terminate(); this.w = null; this.no?.(Error('put away')); this.no = null; }
   // for the menus

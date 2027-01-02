@@ -16,9 +16,9 @@ export function warFx(S, e) {
 }
 // what stands on the screen
 export function warLog(S, e) {
-  const { a, b, c } = e, H = S.hud, h = S.h, d = near(S, a); if (e.type === 'door') { if (c === 'lock' && d < 13) H.note('He locked it. Run into the door!', '#ff8a6a'); return; }
-  if (e.type === 'keys') { if (b === 'here' && d < 30 && S.m.time - (S.keyT ?? -99) > 60) { S.keyT = S.m.time; H.note('You can hear keys', '#ff8a6a'); } if (b === 'down' && (c === h || d < 26)) H.note('Mister Keys is down, for a minute', GOLD); if (b === 'up' && d < 26) H.note('Mister Keys is getting up', '#ff8a6a'); return; }
-  if (b === 'cry' && d < 19) { const w = words(e); H.cry9 = { text: w.text, who: w.who, t: 0 }; } if (b === 'open' && d < 30) H.big('IT OPENS UP', 'Shoot the inside', RED, 2.6); if (b === 'dead') { const mine = c === S.my; if (c >= 0) H.big('GOLGOTCHA IS DEAD', `${mine ? h?.sq === e.d?.sq ? 'Your squad' : 'Your army' : 'The enemy'} gets ${e.d?.n || 0} points`, mine ? OK : GOLD, 3); }
+  const { a, b, c } = e, H = S.hud, h = S.h, d = near(S, a); if (e.type === 'door') { if (c === 'lock' && d < 13) H.note('The door is locked', '#ff8a6a'); return; }
+  if (e.type === 'keys') { if (b === 'here' && d < 30 && S.m.time - (S.keyT ?? -99) > 60) { S.keyT = S.m.time; H.note('You can hear keys', '#ff8a6a'); } if (b === 'down' && (c === h || d < 26)) H.note('Mister Keys is down', GOLD); return; }
+  if (b === 'cry' && d < 19) { const w = words(e); H.cry9 = { text: w.text, who: w.who, t: 0 }; } if (b === 'dead') { const mine = c === S.my; if (c >= 0) H.big('GOLGOTCHA IS DEAD', `${mine ? h?.sq === e.d?.sq ? 'Your squad' : 'Your army' : 'The enemy'} gets ${e.d?.n || 0} points`, mine ? OK : GOLD, 3); }
 }
 export function warHud(H, S, m, h, dt) {
   const C = H.cry9, c = H.c, X = H.W / 2; if (C) { C.t += dt; if (C.t > 2.4) H.cry9 = null; else { const t = `${C.who ? C.who + ': ' : ''}\u201c${C.text}\u201d`, y = H.H * .8; c.globalAlpha = clamp((2.4 - C.t) * 3, 0, 1); c.font = `600 27px ${txt}`; const w = c.measureText(t).width + 40; H.box(X - w / 2, y - 31, w, 44, 'rgba(9,12,14,.66)'); H.t(t, X, y, 27, INK, 'center', 600, txt); c.globalAlpha = 1; } }

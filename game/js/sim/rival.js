@@ -1,4 +1,4 @@
-// Outside Survival. As long as somebody plays a hero, one bot on the other side is a villain: which one is drawn at the start, and stays. With `cast` on, all four of them come, and three of your bots are the other heroes.
+// Outside Survival. For everybody who plays a hero, one bot on the other side is a villain: which ones is drawn at the start, and stays. With `cast` on, all four of them come, and three of your bots are the other heroes.
 import { KIND } from './survdata.js'; import { ARMS, blank, lookOf } from './survival.js'; import { BRAIN, VILLAINS } from './villains.js'; import { heroOf, heroList, HERO } from './data.js'; import { clamp } from './util.js';
 export const HP = { alucard: 260, general: 208, volt: 212, medium: 250 };
 const hero = s => heroOf(s.nextLo || s.lo), counts = (s, any) => (any || s.human || s.net) && !s.cast && !s.kind && hero(s), free = s => s.bot && !s.human && !s.net && !s.kind && !s.locked && !s.down && !s.cast && !(s.throwing || s.ride) && !hero(s);
@@ -22,8 +22,9 @@ function company(m, s) {
 }
 // before s comes in (or before a round, without s): is one needed, and is it s who should be him?
 export function rival(m, s) {
-  if (!m.o.blades || m.o.guest || m.mode.coop || m.mode.bonus) return; if (m.o.cast) return company(m, s); const B = m.soldiers.filter(s => counts(s, m.o.blades === 'bots')), now = m.soldiers.find(o => o.kind), need = t => B.some(b => b.team !== t);
-  if (now && (!need(now.team) || now.human || now.net) && (!s || s === now)) plain(m, now); if (now?.kind || !B.length) return;
-  const who = s ? (free(s) && need(s.team) ? s : null) : m.soldiers.filter(o => need(o.team) && free(o)).pop(); if (who) turn(m, who, m.vk ||= drawn(m.o));
+  if (!m.o.blades || m.o.guest || m.mode.coop || m.mode.bonus) return; if (m.o.cast) return company(m, s); const B = m.soldiers.filter(s => counts(s, m.o.blades === 'bots')), here = t => m.soldiers.filter(o => o.kind && o.team === t).length, need = t => Math.min(VILLAINS.length, B.filter(b => b.team !== t).length);
+  for (const o of s ? [s] : m.soldiers.filter(o => o.kind)) if (o.kind && (o.human || o.net || here(o.team) > need(o.team))) plain(m, o); if (!B.length) return;
+  const at = VILLAINS.indexOf(m.vk ||= drawn(m.o)), come = o => turn(m, o, [0, 1, 2, 3].map(i => VILLAINS[(at + i) % 4]).find(k => !m.soldiers.some(q => q.kind === k)));
+  for (const o of s ? [s] : m.soldiers.slice().reverse()) if (free(o) && here(o.team) < need(o.team)) come(o);
 }
-export function arrived(m, s) { if (!s.kind) return; s.falls = 0; if (s.shed) { s.shed = false; s.boost = 0; s.updateSpeed(); } s.charged = false; if (!m.boss?.alive || m.boss === s || !m.o.cast) m.boss = s; m.ev('boss', s, 'here'); }
+export function arrived(m, s) { if (!s.kind) return; s.falls = 0; if (s.shed) { s.shed = false; s.boost = 0; s.updateSpeed(); } s.charged = false; if (!m.boss?.alive || m.boss === s) m.boss = s; m.ev('boss', s, 'here'); }

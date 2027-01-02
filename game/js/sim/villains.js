@@ -15,7 +15,7 @@ class Foe extends Fiend {
 // whole again, a lot faster, but now everything hurts him nearly twice as much, and he can be thrown
 export const BARE = 2.15;
 export class General extends Foe {
-  onHurt(a, d) { const s = this.s; super.onHurt(a, d); if (!s.shed && s.hp > 0 && s.hp < s.maxHp * .5) { s.shed = true; s.hp = s.maxHp; s.boost = 1.42; s.updateSpeed(); if (s.cq?.k === 'cast') s.cq = null; this.m.ev('boss', s, 'shed'); this.m.say(1 - s.team, 'general_shed'); this.nx = this.m.time + .45; this.tired = 0; } }
+  onHurt(a, d) { const s = this.s; super.onHurt(a, d); if (!s.shed && s.hp > 0 && s.hp < s.maxHp * .5) { s.shed = true; s.hp = s.maxHp; s.boost = 1.42; s.updateSpeed(); if (s.cq?.k === 'cast') s.cq = null; this.m.ev('boss', s, 'shed'); this.nx = this.m.time + .45; this.tired = 0; } }
   step(dt) {
     const s = this.s, m = this.m, now = m.time, q = s.cq; if (q) { if (q.k === 'lunge') this.lunge(q); else if (q.k === 'cast') this.rockets(q, dt); else if (q.k === 'slash' && this.co > 0 && now - q.st > .14 && !q.next) { const p = this.prey; q.next = [9, 9]; q.nd = p ? [p.x - s.x, p.z - s.z] : [0, 0]; this.co--; if (!this.co) this.tired = now + .5 + (s.shed ? .5 : 1.05); } s.in.fire = false; s.in.ads = false; return; }
     const o = this.begin9(dt); if (!o) return; this.aimAt(Math.atan2(-o.x, -o.z), 0, dt, 1.2); if (now < (this.tired || 0)) return; const i = s.in, r = this.r; i.ads = o.see && o.d < 24 && (s.shed ? now % 3 < .9 : now % 4 < 3); if (this.over9(o)) return;

@@ -13,12 +13,12 @@ const ROLL = ['Dive', ['ads', '+', 'jump'], 'With the stick in any direction. Or
 export const GUIDE = {
   commander: [
     ['Put them to sleep', ['swap', 'then', 'ads', '+', 'fire'], 'The Mk 22. In the head they drop at once. In the body it takes a moment, or a second dart.'],
-    ['Take them along', ['use'], `Next to somebody asleep or on the ground. A balloon lifts them out, and ${BACK} seconds later they fight for you. ${MOST} at a time. Choking somebody out does it too. Live through a round and whoever is left goes into the next one with you.`],
+    ['Take them along', ['use'], `Next to somebody asleep or on the ground, heroes too. A balloon lifts them out, and ${BACK} seconds later they fight for you. ${MOST} at a time, anybody after that is simply gone. Throws and blows knock people out, choking takes them along at once. Live through a round and whoever is left goes into the next one with you.`],
     ['Rally', ['lethal'], `For ${RALLY.d} seconds everybody near you moves faster, takes less and heals a little, and your own people go hunting by themselves. Back after ${RALLY.wait}.`],
     ['Ration', ['tactical'], 'Full health after a second of eating. Three in a life. Do not get grabbed with your mouth full.'],
     ['Aim', ['hold', 'ads'], 'Locks onto the nearest one. Stick up for the head, sideways for the next one. Without aiming, the trigger is your hands.'],
     ['Throw, and the next one', ['fire'], 'In reach: a throw where the stick points. Press again at once for the next one. From the second on they stay asleep.'],
-    ['Dive', ['stick', '+', 'fire'], 'With nobody in reach.'],
+    ['Dive', ['crouch'], 'While you run, in any direction.'],
     ['Grab', ['hold', 'fire'], 'Keep it held.'], ['While you hold them', ['use'], 'Makes them talk: their friends show on your map.'], ['', ['swap'], 'Cuts the throat.'], ['', ['crouch'], 'Takes them to the ground.'], ['', ['fire', 'again, then hold'], 'Chokes them out, and takes them along.'],
     ['Reload, pat down', ['reload'], 'Aim at a back from close by and they put their hands up. Then search them.'],
     ['Walls and climbing', ['use'], 'Up to a wall: back against it. Up to a ledge: onto it.'],
@@ -49,7 +49,7 @@ export const GUIDE = {
     ['Use the arm', ['tactical'], 'Whatever is picked at the bottom of the screen.'],
     ['Next ability', ['lethal'], 'Each one loads on its own.'],
     ...ARM.map(a => [a.name, ['tactical'], `${a.desc} Back after ${a.wait} seconds.`]),
-    ['Rush and throw', ['stick', '+', 'fire'], 'Further than anybody else. Right after it, press again: the next one may stand six metres away.'], ROLL, ...HANDS.filter(r => r[0] !== 'Throw'),
+    ['Rush and throw', ['stick', '+', 'fire'], 'Further than anybody else. Right after it, press again: the next one may stand six metres away.'], ['Send them off', ['fire'], 'His hands knock people out. Next to somebody who is out: a balloon takes them away for good. Their friends can wake them.'], ROLL, ...HANDS.filter(r => r[0] !== 'Throw'),
   ],
   xeno: [
     ['Strike', ['fire'], 'He is there before they see him move. Three in a row. From behind it hurts more.'],

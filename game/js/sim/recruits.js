@@ -3,7 +3,7 @@
 import { Soldier } from './soldier.js'; import { KIND, lookOf } from './survdata.js'; import { clamp, dist2, wrap } from './util.js'; import { fixLoadout, OUTFITS } from './data.js'; import { begin, free, open, rough, up, medal, solid } from './cqc.js'; import { BULLET } from './world.js';
 export const MOST = 3, BACK = 4.5, RALLY = { wait: 32, r: 15, d: 10 }, ZZ = 4; // ZZ: the way of lying that means fast asleep
 export const camp = s => !!s && !!(s.extra || s.seat === false); // a soldier of the campaign kind, theirs or ours. He shouts, he is never on a microphone
-export const asleep = s => s.cq?.k === 'floor' && s.cq.n === ZZ, leads = s => s.hero === 'commander', rallied = (m, s) => s.raU > m.time;
+export const asleep = s => s.cq?.k === 'floor' && s.cq.n === ZZ, leads = s => s.hero === 'commander', lifts = s => s.hero === 'commander' || s.hero === 'alligator' /* who carries the balloons, and whose hands put people out instead of killing them */, out9 = s => s.koT > 0, rallied = (m, s) => s.raU > m.time;
 export const MEDS = { stim: { at: .42, d: .78, T: .9 }, ration: { at: 1, d: 1.35, T: .8 } };
 
 export function muster(m) {
@@ -38,19 +38,21 @@ export function clear(m, first) { for (const L of m.spare || []) for (const s of
 export function carry(m) { for (const L of m.spare || []) for (const s of L) if (s.on9) { const a = s.lead9; s.on9 = false; if (!a?.alive || !leads(a)) { s.lead9 = null; continue; } walkIn(m, s, a); } }
 function walkIn(m, s, a) { const p = door(m, a); s.spawn(p.x, m.world.floor(p.x, p.y + .5, p.z), p.z, Math.atan2(p.x - a.x, p.z - a.z), m.time); if (s.bot) s.bot.onSpawn(); m.mode.spawned?.(m, s); m.ev('spawn', s); }
 // somebody asleep with the Commander close by: his own people leave them for him
-export const spared = (m, s, v) => (m.spare?.[s.team] || []).length > 0 && m.soldiers.some(a => a.team === s.team && leads(a) && up(a) && dist2(a.x, a.z, v.x, v.z) < 20 && room(m, a));
+export const spared = (m, s, v) => (m.spare?.[s.team] || []).length > 0 && m.soldiers.some(a => a.team === s.team && lifts(a) && up(a) && dist2(a.x, a.z, v.x, v.z) < (room(m, a) ? 20 : v.zBy === a ? 9 : 0));
 // once per step
 export function step(m, dt) {
   const now = m.time; if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.due9 && now >= s.due9) { const a = s.lead9; if (!a?.alive || a.down) { if (now > s.due9 + 12) { s.due9 = 0; s.lead9 = null; } continue; } s.due9 = 0; walkIn(m, s, a); }
   if (!m.o.guest) for (const L of m.spare || []) for (const s of L) if (s.alive) for (const G of s.guns) if (G.spare < G.g.mag) G.spare = G.g.mag; // they never run dry
-  for (const s of m.soldiers) { if (s.zT && s.alive && now >= s.zT) { s.zT = 0; if (!m.o.guest) drop(m, s, s.zBy); } if (s.mend > now && s.alive && !s.down) s.hp = Math.min(s.maxHp, s.hp + dt * s.maxHp * (s.mendK || 1.2)); if (!s.alive) s.zT = s.mend = 0; if (s.raU && now >= s.raU) { s.raU = 0; s.updateSpeed(); } }
-  if (!m.o.guest && (m.zN = (m.zN || 0) + 1) % 6 === 0) for (const s of m.soldiers) if (asleep(s) && s.cq.w !== 1) { let by = false; for (const o of m.soldiers) if (o !== s && o.team === s.team && up(o) && !o.cq && Math.abs(o.y - s.y) < 1.2 && dist2(o.x, o.z, s.x, s.z) < 1.5) { by = true; break; } s.zW = by ? (s.zW || 0) + dt * 6 : 0; if (s.zW > .6) rouse(m, s); }
+  for (const s of m.soldiers) { if (s.zT && s.alive && now >= s.zT) { s.zT = 0; if (!m.o.guest) drop(m, s, s.zBy); } if (s.mend > now && s.alive && !s.down) s.hp = Math.min(s.maxHp, s.hp + dt * s.maxHp * (s.mendK || 1.2)); if (!s.alive) s.zT = s.mend = s.koT = 0; else if (s.koT && !s.zT && !asleep(s)) s.koT = 0; if (s.raU && now >= s.raU) { s.raU = 0; s.updateSpeed(); } }
+  if (!m.o.guest && (m.zN = (m.zN || 0) + 1) % 6 === 0) for (const s of m.soldiers) if (asleep(s) && s.cq.w !== 1) { let by = false; for (const o of m.soldiers) if (o !== s && o.team === s.team && up(o) && !o.cq && Math.abs(o.y - s.y) < 1.2 && dist2(o.x, o.z, s.x, s.z) < 1.5) { by = true; break; } s.zW = by ? (s.zW || 0) + dt * 6 : 0; if (s.zW > (out9(s) ? 1.5 : .6)) rouse(m, s); }
 }
+// bare hands that would have killed: whoever it was is out cold instead, and can be taken along. Anybody of theirs can shake them awake
+export function flop(m, v, a) { v.hp = Math.max(1, v.maxHp * .12); v.koT = m.time; v.zT = m.time + .01; v.zBy = a; }
 // a dart. In the head it works at once, anywhere else it takes a moment. Big ones and villains need more of them
 export function doze(m, v, a, part) {
   if (!v.alive || v.down || asleep(v)) return; const hard = v.kind && !v.foe || solid(v) ? 3 : v.hero ? 1.5 : 1; v.dz = (v.dzT > m.time - 12 ? v.dz || 0 : 0) + (part === 'head' ? 1 : .5); v.dzT = m.time; v.zBy = a; m.ev('hit', a, v, part, { d: 1, dart: true }); if (v.bot && a) v.bot.onHurt(a, 1); if (v.dz >= hard) { v.dz = 0; v.zT = m.time + .01; } else if (hard < 2 && !(v.zT > 0)) v.zT = m.time + (v.hero ? 4 : 2.6);
 }
-function drop(m, v, a) { if (!up(v) || v.mantle || v.ride || v.cq && v.cq.k !== 'stun' && v.cq.k !== 'rise' && v.cq.k !== 'floor') { if (v.alive && !v.down) v.zT = m.time + .5; return; } const y = v.face, flat = v.cq?.k === 'floor'; free(m, v); v.cq = null; v.zW = 0; if (!flat) v.yaw = wrap(y); begin(m, v, 'floor', a || v, { d: solid(v) ? 4 : v.foe ? 15 : v.hero || v.kind ? 5 : 8, x: -Math.sin(y), z: -Math.cos(y), n: ZZ }); if (a) medal(m, a, 'Sweet dreams', 50); m.ev('sleep', v, a); }
+function drop(m, v, a) { if (!up(v) || v.mantle || v.ride || v.cq && v.cq.k !== 'stun' && v.cq.k !== 'rise' && v.cq.k !== 'floor') { if (v.alive && !v.down) v.zT = m.time + (out9(v) ? .1 : .5); return; } const y = v.face, flat = v.cq?.k === 'floor'; free(m, v); v.cq = null; v.zW = 0; if (!flat) v.yaw = wrap(y); begin(m, v, 'floor', a || v, { d: (solid(v) ? 5 : v.foe ? 15 : v.hero || v.kind ? 7 : 8) * (out9(v) ? 1.5 : 1), x: -Math.sin(y), z: -Math.cos(y), n: ZZ }); if (a) medal(m, a, out9(v) ? 'Knocked out' : 'Sweet dreams', 50); m.ev('sleep', v, a); }
 // woken by a friend, by pain, or by wanting it badly enough
 export function rouse(m, v, by = 0) { const q = v.cq; if (!asleep(v)) return; const t = m.time - q.st; if (by) q.d = Math.max(t + .05, q.d - by); else { q.w = 1; q.d = Math.min(q.d, t + .12); } }
 export function rally(m, s) { if (!leads(s) || !up(s) || s.raT > m.time) return false; s.raT = m.time + RALLY.wait; cheer(m, s); m.ev('rally', s); if (!m.out) m.noise(s, 24, 'step'); return true; }
@@ -60,7 +62,9 @@ export function cheer(m, s) { for (const o of m.soldiers) if (o.team === s.team 
 export const hunting = (m, s) => !!s.lead9 && s.raU > m.time;
 export const patch = (m, s, k) => { const M = MEDS[k]; s.mend = m.time + M.T; s.mendK = 1.25 / M.T; };
 // the last second of the work: the line is on, and up they go
-export function lift(m, a, v) { if (!v.alive) return; const ok = room(m, a); v.cq = null; m.damage(v, a, 9999, 'lift', { dx: 0, dz: 0, x: v.x, y: v.y + .6, z: v.z, how: 'lift' }); if (ok && !v.alive) { enlist(m, a, v); medal(m, a, 'Recruited', 75); } }
+// heavy ones and the big names of a wave have to be worn down first, everybody else only has to lie still
+export const takes = (m, v) => !(v.suit || m.mode.coop && (v.big || v.kind && KIND[v.kind]?.boss)) || v.hp <= v.maxHp * .26;
+export function lift(m, a, v) { if (!v.alive) return; const ok = room(m, a); v.cq = null; m.damage(v, a, 9999, 'lift', { dx: 0, dz: 0, x: v.x, y: v.y + .6, z: v.z, how: 'lift' }); if (v.alive) return; if (ok) enlist(m, a, v); medal(m, a, ok ? 'Recruited' : 'Sent home', 75); }
 
 // ---------- the same with the dead and the beasts ----------
 const HARD9 = { dead: 1, hound: 1, lurker: 2, hauler: 5 }, light9 = o => HARD9[o.bk] <= 2;
@@ -91,6 +95,10 @@ export function commands(b, vis, c, d, act, dt) {
   if (!(s.raT > now)) { const n = m.soldiers.reduce((n, o) => n + (o !== s && o.team === s.team && up(o) && dist2(o.x, o.z, s.x, s.z) < RALLY.r ? 1 : 0), 0); if ((vis && d < 30 || now - s.hurtT < 1) && n > 1 && act(m, s, 'rally')) { b.heT = now + 1; return true; } }
   // the quiet pistol as long as nobody knows, the rifle as soon as they do
   if (s.raiseT <= 0 && s.reloadT <= 0 && s.guns.length > 1 && !s.cq) { const loud = now - s.hurtT < 2.5 && !(d < 9) || vis && (d > 30 || solid(c.e)) || s.hp < s.maxHp * .5 || !room(m, s), want = loud ? 0 : 1; if (s.cur !== want && now > (b.swT9 || 0)) { b.swT9 = now + 3; s.in.swap = true; } }
-  if (s.cq || !room(m, s)) return false; let o = null, od = 26; for (const e of m.soldiers) if (e.team !== s.team && asleep(e) && Math.abs(e.y - s.y) < 2) { const q = dist2(e.x, e.z, s.x, s.z); if (q < od) { od = q; o = e; } } if (!o || vis && !asleep(c.e) && d < 8) return false; b.heT = 0;
+  return collect(b, vis, c, d, act, dt);
+}
+// whoever lies there is taken along, by the Commander because he needs people, by anybody with a balloon because it is for good
+export function collect(b, vis, c, d, act, dt) {
+  const s = b.s, m = b.m, now = m.time, need = room(m, s); if (s.cq || m.horde && !leads(s)) return false; let o = null, od = need ? 26 : 11; for (const e of m.soldiers) if (e.team !== s.team && asleep(e) && Math.abs(e.y - s.y) < 2 && takes(m, e)) { const q = dist2(e.x, e.z, s.x, s.z); if (q < od) { od = q; o = e; } } if (!o || vis && !asleep(c.e) && d < (need ? 8 : 16)) return false; b.heT = 0;
   if (od < 1.9) { b.path = null; s.in.mx = s.in.mz = 0; s.in.fire = false; act(m, s, 'tap', o.x - s.x, o.z - s.z); b.heT = now + .3; return true; } const i = s.in; i.fire = i.ads = i.melee = i.reload = i.use = i.jump = i.slide = false; i.mx = i.mz = 0; i.want = 0; if (b.slF !== o || now > (b.slT || 0)) { b.slF = o; b.slT = now + 1.2; b.goal = { kind: 'order', until: now + 1.5 }; if (!b.go(b.nav.nodeAt(o.x, o.y, o.z), .1)) return false; } if (od < 3 && Math.abs(o.y - s.y) < .6) { b.path = null; b.moveDir(o.x - s.x, o.z - s.z, 1); } else if (b.path) b.follow(dt, 1, true); b.gazeAlong?.(dt); return true;
 }

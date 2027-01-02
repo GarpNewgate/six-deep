@@ -1,6 +1,6 @@
 // What the heroes can do that nobody else can. Who they are and what they carry stands in data.js.
 // Bobcat: two revolvers, one for each of two people at once, and bullets that come off a wall at somebody. Hush: gone while she sprints, and onto any roof. Alligator: four things his arm can do.
-import { BULLET } from './world.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { rough, begin, up, guarded, solid, medal, open, helpless, free, act } from './cqc.js'; import { hitSoldier } from './soldier.js'; import { arc } from './leap.js'; import { still } from './xeno.js'; import { commands, leads } from './recruits.js';
+import { BULLET } from './world.js'; import { clamp, damp, dist2, wrap } from './util.js'; import { rough, begin, up, guarded, solid, medal, open, helpless, free, act } from './cqc.js'; import { hitSoldier } from './soldier.js'; import { arc } from './leap.js'; import { still } from './xeno.js'; import { commands, collect, leads } from './recruits.js';
 export const ARM = [
   { k: 'fist', name: 'Rocket Fist', wait: 7, desc: 'Your hand flies off. It goes where you look until it hits something.' },
   { k: 'shock', name: 'Shock Palm', wait: 6, desc: 'Lightning for everybody right in front of you. They stand there and shake.' },
@@ -93,7 +93,7 @@ export function brainy(b, dt, hop) {
   if (s.hero === 'alligator' && vis && a < .25 && !helpless(c.e)) { const T = n => armReady(s, n, now), n = d < 3.4 && T(2) ? 2 : d < 5.5 && T(1) ? 1 : d > 4 && d < 16 && T(3) && !guarded(s, c.e) && !solid(c.e) ? 3 : d > 7 && d < 38 && T(0) ? 0 : -1; if (n >= 0 && r.chance(.35 + .5 * (b.k?.moves ?? .5))) { if (act(m, s, 'arm', n * .1)) { b.heT = now + r.range(1.2, 2.4); return true; } } }
   if (s.hero === 'bobcat' && !vis && c && c.t > now - 5 && s.reloadT <= 0 && s.gun.g.akimbo) { // he shoots at the wall next to whoever hides
     const k = b.bk9, ok = k && now < k.end && up(k.o); if (!ok) { b.bk9 = null; b.heT = now + .3; const y0 = Math.atan2(s.x - c.x, s.z - c.z); for (let i = 0; i < 9; i++) { const q = bank(m, s, y0 + r.range(-.7, .7), r.range(-.16, .22)); if (q && q.o === c.e) { b.bk9 = { yaw: q.yaw, pitch: q.pitch, o: q.o, end: now + 1.3 }; break; } } if (!b.bk9) return false; } const q = b.bk9; b.heT = 0; b.path = null; s.in.mx = s.in.mz = 0; s.in.sprint = false; s.in.ads = true; b.aimAt(q.yaw, q.pitch, dt, .9); s.in.fire = Math.abs(wrap(q.yaw - s.yaw)) + Math.abs(q.pitch - s.pitch) < .06 && ((now * 60 | 0) % 8 < 4); return true; }
-  if (leads(s) && commands(b, vis, c, d, act, dt)) return true;
+  if (leads(s) ? commands(b, vis, c, d, act, dt) : s.hero === 'alligator' && collect(b, vis, c, d, act, dt)) return true;
   if (s.hero === 'hush') { const hurt = now - s.hurtT < .8 && s.hp < s.maxHp * .6; if (hurt || vis && d < 9 || !vis && r.chance(.012)) { b.heT = now + r.range(2, 4); const p = vis ? c.e : s; if (hop(b, p, vis ? 13 : 5, vis ? 34 : 15, true)) { b.path = null; b.heT += 3; return true; } } }
   return false;
 }

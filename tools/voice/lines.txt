@@ -167,7 +167,7 @@ answer: Oh, you brought your bodyguard! That's so cute! | Aw, look, they're hold
 even: That's payback, bro! That's PAYBACK! | Who's laughing now! Me! It's me!
 thanksdef: Yo, good looking out, bro. For real.
 
-@beanie af_nicole 1.2 | very calm, possibly asleep
+@beanie af_bella 1.04 | very calm, possibly asleep
 start: Hey. We doing this? Cool. | Morning. Or whatever it is. | I just woke up, so. No promises. | Good vibes only. And, like, headshots.
 contact: There's a guy. | Oh, hey. Someone's here. | Two o'clock. Or three. Somewhere right. | Uh, dude with a gun. Heads up.
 kill: Night night. | He's gone now. | Bummer for him. | Oh, cool, I hit that. | Oh. He's sleeping now. | That one was almost on purpose.
@@ -294,7 +294,7 @@ even: THAT'S FOR THE LAST THREE TIMES! | Got you! Finally! I GOT you!
 thanksdef: You had my back! That's a teammate! THAT'S a teammate!
 
 @announcer bm_daniel 1.0 | clean, not on squad radio
-lead: We've taken the lead. | We're ahead. Keep it that way.
+lead: We've taken the lead. | We're ahead.
 behind: They've taken the lead. | We're falling behind.
 overtime: Overtime. The flag is open.
 gotemp: We have the EMP.
@@ -316,8 +316,8 @@ losingD: They're taking D.
 losingE: They're taking E.
 roundwin: Round won. | We take the round.
 roundloss: Round lost. | They take the round.
-planted: Bomb planted. Guard it.
-theyplanted: They've planted. Get to the bomb.
+planted: Bomb planted.
+theyplanted: They've planted the bomb.
 bombdown: The bomb is down.
 lastalive: You're all that's left. | Last one alive.
 helodown: Gunship destroyed.
@@ -327,14 +327,14 @@ their_satcom: Enemy satcom online.
 our_dog: War dog on the ground.
 their_dog: Enemy dog on the ground.
 our_strike: Strike run inbound.
-their_strike: Enemy strike inbound. Take cover.
+their_strike: Enemy strike inbound.
 our_helo: Friendly gunship overhead.
-their_helo: Enemy gunship. Get inside.
+their_helo: Enemy gunship inbound.
 our_jammer: Enemy radar jammed.
 their_jammer: Our radar is down.
 our_vests: Armor plates delivered.
 their_vests: Enemy squad has armor.
-our_sweep: Overwatch is up. We see everything.
+our_sweep: Overwatch is up.
 their_sweep: Enemy overwatch is up.
 win: Victory. Good work, squad. | That's the match. We win.
 lose: Defeat. | We lost this one.
@@ -345,27 +345,27 @@ sr: Search and Rescue.
 cyber: Cyber Attack.
 lts: Last Squad.
 vip: V I P Escort.
-vipyou: You are the V I P. Get to extraction. | You're the V I P. Stay behind your squad.
-vipdown: Our V I P is down. Get them up. | V I P down. Move.
-theirvipdown: Their V I P is down. Hold that body. | Enemy V I P down. Finish it.
-vipout: V I P at extraction. Hold them off.
-theirvipout: Their V I P is at extraction. Stop them.
+vipyou: You are the V I P.
+vipdown: Our V I P is down.
+theirvipdown: Enemy V I P down.
+vipout: Our V I P is at extraction.
+theirvipout: Their V I P is at extraction.
 our_crate: Care package inbound.
 their_crate: Enemy care package inbound.
 our_car: R C car on the move.
-their_car: Enemy R C car. Watch your feet.
+their_car: Enemy R C car.
 our_missile: Friendly missile inbound.
-their_missile: Enemy missile. Get inside.
+their_missile: Enemy missile inbound.
 our_sentry: Sentry gun online.
 their_sentry: Enemy sentry gun online.
 our_sam: Air defense online.
 their_sam: Enemy air defense online.
-our_napalm: Napalm inbound. Burn it.
-their_napalm: Enemy napalm. Get clear.
+our_napalm: Napalm inbound.
+their_napalm: Enemy napalm inbound.
 our_dogs: Dogs released.
-their_dogs: Enemy dogs. Watch your back.
+their_dogs: Enemy dogs released.
 our_gunner: Friendly chopper gunner on station.
-their_gunner: Enemy chopper gunner. Take cover.
+their_gunner: Enemy chopper gunner on station.
 our_emp: E M P away. They're blind.
 their_emp: Enemy E M P. Electronics are down.
 our_nuke: Tactical nuke inbound. It's over.
@@ -374,37 +374,34 @@ sentrydown: Sentry destroyed.
 ctf: Capture the Flag.
 hq: Headquarters.
 oneflag: One Flag.
-flagtake: We have the flag. | Flag secured. Protect the carrier.
-flagstolen: The enemy has our flag. | They took our flag. Get it back.
-theyflag: The enemy has the flag. | They have the flag. Take them down.
+flagtake: We have the flag. | Flag secured.
+flagstolen: The enemy has our flag. | They took our flag.
+theyflag: The enemy has the flag. | They have the flag.
 flagback: Our flag is home.
 flagcap: Flag captured.
 flaglost: The enemy captured our flag.
-hqopen: Headquarters is open. | New headquarters. Take it.
-hqours: We hold the headquarters. Stay alive.
-hqtheirs: Enemy holds the headquarters. Destroy it.
+hqopen: Headquarters is open. | New headquarters.
+hqours: We hold the headquarters.
+hqtheirs: Enemy holds the headquarters.
 hqkill: Enemy headquarters destroyed.
 hqlost: We lost the headquarters.
 tdm: Team Deathmatch.
 dom: Domination.
-conquest: Conquest. Take the flags and hold them.
+conquest: Conquest.
 kc: Kill Confirmed.
 redline: Redline.
-attack: Destroy the target.
-defend: Defend both sites.
+attack: We're attacking.
+defend: We're defending.
 thirty: Thirty seconds.
-survival: Survival. Hold them off as long as you can.
+survival: Survival.
 wave: Enemy forces inbound. | Here they come. | Next wave, incoming.
-alucard: Alucard is here. Watch the rooftops. | Something fast is coming. It's Alucard.
-alucard_down: He's down. Finish him before he heals. | He is healing. Somebody get hold of him.
-alucard_up: He's back up. | He got up again. Of course he did.
-general: The General is here. Two swords. Keep your distance. | That's the General. Do not let him close in.
-general_shed: He dropped the armour. He is faster now, but he can bleed. | Armour is off. Shoot him.
-volt: Colonel Volt is here. Do not stand together. | That's Volt. When his hands light up, find a wall.
-medium: The Medium is here. Do not trust your eyes. | Something is floating out there. That's the Medium.
-villain_dead: That one is not coming back soon. | He's down. Good. Breathe.
-jugg: Juggernaut inbound. | Heads up. Juggernaut.
-waveclear: Area clear. | Wave clear. Resupply. | That's the last of them. For now.
+alucard: Alucard is here.
+general: The General is here.
+volt: Colonel Volt is here.
+medium: The Medium is here.
+villain_dead: He's down.
+jugg: Juggernaut inbound.
+waveclear: Area clear. | Wave clear.
 store_guns: The weapon armory is open.
 store_gear: The equipment armory is open.
 store_air: The air support armory is open.

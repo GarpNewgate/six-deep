@@ -1,6 +1,12 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.2';
+export const VERSION = '1.20.3';
 export const NOTES = [
+  { v: '1.20.3', title: 'Over the wall', date: 'January 2027', items: [
+    ['Dive over it', 'The dive in close combat goes over whatever you could vault: low walls, window sills, crates. Run at it, press the button, and you come down on the other side.'],
+    ['Only the match', 'The announcer calls the match and nothing else. No more orders, no more tips, no more telling you to finish somebody off.'],
+    ['Find out for yourself', 'The creatures of Possum City and Night Shift no longer come with instructions. What they do next, and how to beat them, is for you to find out.'],
+    ['No more whispering', 'The squadmate with the beanie whispered every single line. All of them are recorded again in a proper voice, and typed names are too.'],
+  ] },
   { v: '1.20.2', title: 'Feet on the ground', date: 'January 2027', items: [
     ['Really standing straight', 'The last update said nobody in your line-up leans any more. On a real screen they still did. Their feet are under them now, and the same goes for everybody in a match who stops or turns.'],
     ['Running with a pistol', 'At a sprint both hands hung frozen in front of the chest. Now the arms swing with the steps, and the pistol goes along with the hand that holds it.'],
