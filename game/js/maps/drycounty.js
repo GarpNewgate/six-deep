@@ -28,7 +28,7 @@ export default function () {
   b.prop('sign', -21.5, -14.5, { kind: 'motel', yaw: 90, h: 7 }); b.solid(-21.5, -14.5, .5, .5, 0, 7, 'metal');
   // parking lot
   b.car(-11.6, -11, 92, '#7e8f94'); b.car(-1.2, -11.2, 88, red, { kind: 'pickup' }); b.car(9.4, -10.6, 97, '#cbb98c', { kind: 'suv' });
-  b.dumpster(13.6, -7.3, 90); b.crate(-16.2, -8.4, 1.2); b.crate(-16.4, -7.1, .9, { yaw: 25 }); b.barrel(-17.2, -9.2, { tint: '#5a7f86' });
+  b.dumpster(13.6, -7.3, 90); b.crate(-17.8, -7.9, 1.2); b.crate(-17.9, -6.6, .9, { yaw: 25 }); b.barrel(-18.8, -8.7, { tint: '#5a7f86' });
   // ---- store ----
   b.at(-.5, .4, 0, () => {
     b.shell(0, 0, 11, 7.6, 3.3, { mat: 'plaster', tint: '#cfd3c6', trimTint: red, trimMat: 'metal', floor: 'tile', floorTint: '#cfc9b8', n: [{ at: 2.2, w: 1.5 }, { at: 7.4, w: 2.6, y0: 1, y1: 2.3 }], s: [{ at: 8.8, w: 1.5 }, { at: 3.6, w: 3.4, y0: 1, y1: 2.4 }], e: [{ at: 2.1, w: 1.6 }, { at: 5.4, w: 2, y0: 1, y1: 2.4 }], w: [{ at: 5.4, w: 1.4 }], parapet: .7, capTint: red });
@@ -40,11 +40,15 @@ export default function () {
   // canopy
   b.at(13, 0, 0, () => { b.box(0, 0, 10, 8.4, 4.5, .55, { mat: 'panel', tint: '#d9d4c4' }); b.trim(0, 0, 10.2, 8.6, 4.68, .24, 'panel', red); for (const [x, z] of [[-3.4, -2.4], [-3.4, 2.4], [3.4, -2.4], [3.4, 2.4]]) b.box(x, z, .34, .34, 0, 4.5, { mat: 'metal', tint: '#c9c4b4' }); for (const z of [-2.4, 2.4]) { b.box(0, z, 5, 1, 0, .16, { mat: 'concrete' }); b.pump(-1.3, z, .16); b.pump(1.4, z, .16); } b.car(.4, 0, 4, '#88a0a5', { kind: 'sedan', wreck: true }); b.light(0, -2.4, 4.45, '#fff0cc', 5, { fix: 'tube' }); b.light(0, 2.4, 4.45, '#fff0cc', 5, { fix: 'tube' }); });
   b.crate(19.8, -2.2, 1.2); b.crate(20, -.9, 1.0, { yaw: 12 }); b.crate(19.8, -2.1, .9, { y: 1.2, yaw: 30 }); b.sandbags(20.2, 2.2, 78, 2.6);
-  // car wash tunnel
-  b.at(-14.6, .2, 0, () => { b.wall(-4, -2.7, 4, -2.7, 3.2, { mat: 'tile', tint: '#9fc0bd', open: [{ at: 4.6, w: 1.7, y0: 1, y1: 2.3 }] }); b.wall(-4, 2.7, 4, 2.7, 3.2, { mat: 'tile', tint: '#9fc0bd', open: [{ at: 3.2, w: 1.5 }] }); b.box(0, 0, 8.4, 5.9, 3.2, .3, { mat: 'tar' }); b.trim(4.12, 0, .2, 6, 2.7, .8, 'panel', teal); b.trim(-4.12, 0, .2, 6, 2.7, .8, 'panel', teal); b.patch(0, 0, 8, 5.2, 'concrete', { tint: '#93a09c', y: .015 }); b.prop('brush', -1.4, 1.95, {}); b.solid(-1.4, 1.95, .8, .8, 0, 2.3, 'carpet'); b.prop('brush', 1.3, -1.95, {}); b.solid(1.3, -1.95, .8, .8, 0, 2.3, 'carpet'); b.light(0, 0, 3.1, '#bfe8ff', 7, { fix: 'tube' }); });
+  // car wash: in from the parking lot, through between the brushes, out onto the road. A van is next in line
+  b.at(-14.6, .2, 0, () => {
+    const T = { mat: 'tile', tint: '#9fc0bd' }; b.wall(-2.7, -4, -2.7, 4, 3.2, { ...T, open: [{ at: 2.1, w: 1.5 }] }); b.wall(2.7, -4, 2.7, 4, 3.2, { ...T, open: [{ at: 2.1, w: 1.5 }, { at: 5.9, w: 1.7, y0: 1, y1: 2.3 }] }); b.box(0, 0, 5.9, 8.4, 3.2, .3, { mat: 'tar' });
+    for (const s of [-1, 1]) { b.trim(0, 4.12 * s, 6, .2, 2.7, .8, 'panel', teal); b.prop('wash', 0, 4.23 * s, { yaw: s > 0 ? 0 : 180, y: 2.86 }); } b.patch(0, 0, 5.2, 8, 'concrete', { tint: '#93a09c', y: .015 }); for (const x of [-1, 1]) b.trim(x, 0, .1, 7.6, 0, .07, 'metal', '#d0a53a');
+    for (const z of [-.2, 2.3]) for (const s of [-1, 1]) { b.prop('brush', 2.05 * s, z, {}); b.solid(2.05 * s, z, .8, .8, 0, 2.3, 'carpet'); } b.prop('roller', 0, -2.9, { w: 4.4, y: 2.35 }); b.light(0, 1, 3.1, '#bfe8ff', 7, { fix: 'tube' }); b.light(0, -1.6, 3.1, '#bfe8ff', 5, { fix: 'tube' });
+  });
   b.tank(-8.3, -4.2, 0, 2.8, .62, '#d8d6cc'); b.crate(-20.6, 3.6, 1.2); b.barrel(-21.6, 3.0, { tint: '#8d4a34' }); b.jersey(-22.6, -2.4, 84); b.rock(-22.5, -6.6, 1.8, 1.4, 1.2, 20);
   // ---- road ----
-  b.bus(-3.2, 10.6, 13, '#c9a33a'); b.car(8.6, 9, -24, '#4c6c86', { wreck: true }); b.car(-14.4, 9.4, 168, '#a9a49a', { kind: 'van' }); b.jersey(17.4, 11.8, 70); b.car(23.4, 10.8, 32, red, { kind: 'suv', wreck: true }); b.barrel(3.6, 12.6, { tint: '#8d4a34' }); b.barrel(3.0, 13.2, { tint: '#8d4a34' }); b.jersey(-21.4, 11.4, 80); b.sandbags(-10.2, 13.3, 6, 2.6);
+  b.bus(-3.2, 10.6, 13, '#c9a33a'); b.car(8.6, 9, -24, '#4c6c86', { wreck: true }); b.car(-18.3, 9.3, 172, '#a9a49a', { kind: 'van' }); b.jersey(17.4, 11.8, 70); b.car(23.4, 10.8, 32, red, { kind: 'suv', wreck: true }); b.barrel(3.6, 12.6, { tint: '#8d4a34' }); b.barrel(3.0, 13.2, { tint: '#8d4a34' }); b.jersey(-21.4, 11.4, 80); b.sandbags(-10.2, 13.3, 6, 2.6);
   // ---- diner ----
   b.at(-14.2, 17.7, 0, () => {
     b.shell(0, 0, 13, 6.8, 3.1, { mat: 'panel', tint: '#b9d0cc', trimTint: '#d9d9d2', trimMat: 'metal', floor: 'tile', floorTint: '#d9cfc0', n: [{ at: 2, w: 2.6, y0: 1, y1: 2.35 }, { at: 5.6, w: 1.5 }, { at: 9.4, w: 3.4, y0: 1, y1: 2.35 }], e: [{ at: 4.8, w: 1.5 }], w: [{ at: 1.9, w: 1.4 }], parapet: .5, capTint: red });
@@ -66,7 +70,7 @@ export default function () {
   b.at(24.6, .8, 0, () => { b.shell(0, 0, 4.4, 5.2, 2.8, { mat: 'brick', tint: '#b98d6c', trimTint: teal, floor: 'tile', floorTint: '#b9b4a6', n: [{ at: 2.2, w: 1.4 }], s: [{ at: 2.2, w: 1.4 }], parapet: .3, capTint: teal }); b.wall(-2.1, 0, -.3, 0, 2.8, { mat: 'tile', tint: '#9fc0bd' }); b.light(.6, 0, 2.7, '#dff2ff', 5, { fix: 'tube' }); });
   b.container(17.8, -8.4, 28, '#b9b2a0'); b.container(18.2, 7.2, 76, '#a8432f', { open: true }); b.container(4.4, -5.9, 176, '#6f7d5a', { len: 4.4 });
   b.at(-25.6, -2.6, 8, () => { b.box(0, 0, 3.4, 3.6, 0, 2.7, { mat: 'corrug', tint: '#9c8d72' }); b.trim(0, 0, 3.7, 3.9, 2.7, .14, 'corrug', '#6f665a'); });
-  b.container(-12.6, -6.6, 158, '#c9a33a', { len: 4.8 }); b.at(12.4, 12.7, -8, () => { b.box(0, 0, 4.6, .22, .5, 2.5, { mat: 'panel', tint: '#e0d6bf' }); b.box(-1.9, 0, .2, .2, 0, .5, { mat: 'metal' }); b.box(1.9, 0, .2, .2, 0, .5, { mat: 'metal' }); b.prop('billboard', 0, 0, { w: 4.6, h: 2.5, y: .5 }); });
+  b.car(-14.5, -7.1, -90, '#c9a33a', { kind: 'van' }); b.at(12.4, 12.7, -8, () => { b.box(0, 0, 4.6, .22, .5, 2.5, { mat: 'panel', tint: '#e0d6bf' }); b.box(-1.9, 0, .2, .2, 0, .5, { mat: 'metal' }); b.box(1.9, 0, .2, .2, 0, .5, { mat: 'metal' }); b.prop('billboard', 0, 0, { w: 4.6, h: 2.5, y: .5 }); });
   b.pole(-23.4, 6, 8, { kind: 'power' }); b.pole(24.4, 14.2, 8, { kind: 'power' }); b.pole(0.2, 14.4, 8, { kind: 'power' });
   for (const [x, z, s] of [[-19, -5, .5], [22, 7.4, .5], [-27, 12.6, .6], [28.6, 9, .6], [-8.4, 6, .4], [18.4, -4.8, .4], [28, -12, .6], [-27.6, -4, .5]]) b.prop('scrub', x, z, { s });
   b.prop('backdrop', 0, 0, { kind: 'desert' });

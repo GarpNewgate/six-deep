@@ -1,6 +1,13 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.3';
+export const VERSION = '1.20.4';
 export const NOTES = [
+  { v: '1.20.4', title: 'On the point', date: 'January 2027', items: [
+    ['They play the objective', 'In Headquarters, Domination, Capture the Flag, One Flag and Kill Confirmed most soldiers chased whoever they saw last and forgot what the match was about. Now every one of them, on both sides, goes for the flag, takes it, holds it and fights for it on the way. Somebody is always free to roam, but never everybody.'],
+    ['Habits, not rules', 'What kind of player a bot is no longer decides everything. With one enemy left nobody sits in a corner waiting: they close in from every side. Ahead they push, behind they get careful, and a squad that is losing late takes more risks. Once in a while the last one alive plays far above himself and turns the round around.'],
+    ['One Flag is a hunt', 'When somebody runs with the flag, the other squad comes for them. They used to lose interest as soon as nobody could see the carrier.'],
+    ['Two channels', 'You no longer hear the other squad chatting away. They are on their own line: you hear them at the side switch, and when Hot Mic picks up somebody you took down. Whoever kills you keeps it to himself. Talking to people close by is for your own side.'],
+    ['A car wash you can drive through', 'The one in Dry County led straight into a wall. It starts at the parking lot now and ends on the road, with brushes on both sides, one overhead, and the next customer waiting.'],
+  ] },
   { v: '1.20.3', title: 'Over the wall', date: 'January 2027', items: [
     ['Dive over it', 'The dive in close combat goes over whatever you could vault: low walls, window sills, crates. Run at it, press the button, and you come down on the other side.'],
     ['Only the match', 'The announcer calls the match and nothing else. No more orders, no more tips, no more telling you to finish somebody off.'],

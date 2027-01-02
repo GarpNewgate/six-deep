@@ -30,7 +30,7 @@ export class Adapt {
   }
   live() { const P = this.plan, now = this.m.time; return P && now - P.t < (this.m.mode.rounds ? 200 : 80) ? P : null; }
   change(v) {
-    const b = v.bot, m = this.m; if (!b || v.locked || !this.own) return; const P = this.live(), s = b.k.sense; b.T0 ||= b.T;
+    const b = v.bot, m = this.m; if (!b || v.locked || !this.own) return; const P = this.live(), s = b.k.sense; b.T0 ||= b.base;
     if (!P) { if (b.role) { b.role = null; b.T = b.T0; v.nextLo = v.def.loadout; } return; } if (b.role && b.role.plan === P) return; const A = ANSWER[P.how], on = m.soldiers.filter(q => q.team === this.team && q.bot?.role?.plan === P).length;
     if (on >= A.length || !m.rng.chance(clamp(s * 1.15 - .1 + Math.max(0, P.who.life - 4) * .06, .05, .97))) { if (b.role) { b.role = null; b.T = b.T0; v.nextLo = v.def.loadout; } return; } const taken = m.soldiers.filter(q => q.team === this.team && q.bot?.role?.plan === P).map(q => q.bot.role.i), i = A.findIndex((_, k) => !taken.includes(k)), R = A[i];
     b.role = { plan: P, i, long: R.t === 'marksman' }; this.swaps++; const T = TEMPERS[R.t]; b.T = b.wary ? { ...T, aggr: T.aggr * .55, camp: Math.min(.9, T.camp * .75 + .3), team: Math.min(1, T.team + .25), nade: T.nade * 1.3 } : T; v.nextLo = this.kit(R, v);
