@@ -1,6 +1,11 @@
 // Version and patch notes. Newest first. The pop-up shows everything since the version last played.
-export const VERSION = '1.20.0';
+export const VERSION = '1.20.1';
 export const NOTES = [
+  { v: '1.20.1', title: 'Loud and clear', date: 'January 2027', items: [
+    ['The M16A1 can be heard', 'It never had a sound for its shots. Now it has one, sharp and dry.'],
+    ['Right in the middle', 'In third person the camera lagged behind when you walked sideways, and you drifted off centre. You stay in the middle now, whichever way you go.'],
+    ['Nothing in the way', 'The health bar of the other team\'s strongest man no longer hangs at the top of the screen. It is there for boss fights only.'],
+    ['Dry County', 'The diner had a back door that led out of the map. It is gone, and the fences close up with the buildings.']] },
   { v: '1.20.0', title: 'Shot in the arm', date: 'January 2027', items: [
     ['Stims', 'A new tactical for every class: one shot and your health is back within a second, with your hands off the gun while you take it. Bots carry them too, and use them behind cover. Opens at level 7.'],
     ['M16A1', 'The old black rifle: light, straight and sharp at a distance. Opens at level 13.'],

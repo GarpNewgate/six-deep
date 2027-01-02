@@ -1,6 +1,6 @@
 // The soldiers of Survival: theirs, and the squads you can call in. They are not players. They run from cover to cover, duck, pop up,
 // fire a burst, shout, and come closer. They always have a rough idea of where you are, and their first shots go wide.
-import { leaves } from './clash.js'; import { Bot, throat } from './bots.js'; import { CLIMB, VAULT, DROP } from './nav.js'; import { KIND } from './survdata.js'; import { up } from './downs.js'; import { hop } from './leap.js'; import { BULLET } from './world.js'; import { brain, holding } from './cqc.js'; import { clamp, dist2, lerp, wrap } from './util.js';
+import { leaves } from './clash.js'; import { Bot, throat } from './bots.js'; import { MIND } from './recruits.js'; import { CLIMB, VAULT, DROP } from './nav.js'; import { KIND } from './survdata.js'; import { up } from './downs.js'; import { hop } from './leap.js'; import { BULLET } from './world.js'; import { brain, holding } from './cqc.js'; import { clamp, dist2, lerp, wrap } from './util.js';
 export class Grunt extends Bot {
   constructor(m, s, K, skill) { super(m, s, skill); this.K = K; const r = this.r; this.calm = lerp(.95, .5, skill); this.frags = s.foe && !K.charge && K.hp >= 130 && r.chance(.35) ? 1 : 0; if (this.frags) { s.lo.lethal = 'frag'; s.nLethal = 1; } this.fragT = m.time + r.range(5, 12); }
   reset() { super.reset(); this.c = null; this.prey = null; this.preyT = 0; this.eyeT = this.r.next() * .1; this.job = null; this.bn = 0; this.pz = this.r.range(.1, .6); this.ex = this.ey = 0; this.lastMag = 0; this.near = 1; this.stagT = this.stagN = 0; this.k0 = null; }
@@ -37,6 +37,7 @@ export class Grunt extends Bot {
   shield(c, d) { const s = this.s, n = s.guns.length; if (!this.K.shield || n < 2 || s.raiseT > 0 || s.reloadT > 0) return; const now = this.m.time; if (now > (this.shT || 0)) { this.out = !this.out; this.shT = now + (this.out ? this.r.range(3, 5) : this.r.range(1.2, 2.4)); } const gun = this.out && c && now - c.seenT < 1 && d < (s.foe ? 13 : 32); if (!!s.g.shield === !!gun) s.in.swap = true; }
   face(c, dt, v = .7) { const s = this.s; if (c) this.setGaze(c.x, c.y + 1.3, c.z); this.aimAt(this.gaze.yaw, clamp(this.gaze.pitch, -.4, .4), dt, v); }
   climbs() { const T = this.types, p = this.pi; return !!this.path && (T[p] === CLIMB || T[p] === VAULT || T[p] > DROP || T[p + 1] === CLIMB || T[p + 1] > DROP); }
+  mate9() { const s = this.s; let b = null, bd = 1e9; for (const q of this.m.soldiers) if (q !== s && q.team === s.team && !q.extra && up(q)) { const d = dist2(q.x, q.z, s.x, s.z); if (d < bd) { bd = d; b = q; } } return b; }
   run(dt, sprint) { this.gazeAlong(dt); const done = this.follow(dt, 1, sprint); return done; }
   // bombers and juggernauts: straight at you
   charge(c, d, dt) {
@@ -68,10 +69,11 @@ export class Grunt extends Bot {
   }
   // the squad you called in: around you, in cover, shooting at whatever is closest. They pick people up, too
   help(c, d, dt) {
-    const s = this.s, m = this.m, now = m.time, i = s.in, r = this.r, n = this.nav, S = m.soldiers.filter(q => q.seat && up(q)), B = s.boss?.seat && up(s.boss) ? s.boss : S.find(q => q.human) || S[0] || s, hot = c && now - c.seenT < 1.2, bd = dist2(B.x, B.z, s.x, s.z) + Math.abs(B.y - s.y) * 2;
+    const s = this.s, m = this.m, now = m.time, i = s.in, r = this.r, n = this.nav, S = m.soldiers.filter(q => q.seat && up(q)), B = s.boss && (s.boss.seat || s.extra) && up(s.boss) ? s.boss : S.find(q => q.human) || S[0] || s.extra && this.mate9() || s, hot = c && now - c.seenT < 1.2, bd = dist2(B.x, B.z, s.x, s.z) + Math.abs(B.y - s.y) * 2;
     if (!this.goal?.save && m.tags.length && now > (this.saveT || 0)) this.volunteer(hot ? c : null, 9, false, true); if (this.goal?.save && this.dash(hot && c.vis ? c : null, dt)) return; if (m.dogs.some(o => o.team !== s.team && dist2(o.x, o.z, s.x, s.z) < 1.9) && s.meleeT <= 0 && r.chance(dt * 6)) i.melee = true; if (!s.g.shield && (!hot || m.dogs.some(o => o.team !== s.team && dist2(o.x, o.z, s.x, s.z) < 10)) && this.wreck(dt)) return;
     if (!this.path && now > (this.reT || 0) && !m.heavy && (bd > 8 || now > (this.shift || 0))) { this.reT = now + .5; this.shift = now + r.range(5, 10); let b = -1, bv = 1e9; for (let t = 0; t < n.m; t++) { const e = dist2(n.tx[t], n.tz[t], B.x, B.z); if (e < 1.8 || e > 7 || Math.abs(n.ty_[t] - B.y) > 1.5) continue; const v = dist2(n.tx[t], n.tz[t], s.x, s.z) * .3 + r.next() * 6 + m.mates(s).filter(q => q !== s && dist2(q.x, q.z, n.tx[t], n.tz[t]) < 1.8).length * 6; if (v < bv) { bv = v; b = t; } } if (b >= 0) this.go(n.t[b], .3); this.low = r.chance(.5); }
     if (this.path) { i.want = 0; if (this.run(dt, !hot && bd > 7)) this.path = null; if (hot && !this.climbs()) { this.shoot(c, d, dt, d < 12); i.sprint = false; } else this.aimAt(this.gaze.yaw, this.gaze.pitch, dt, .8); return; }
     i.want = this.low && !(c && !c.vis && now - c.seenT < 3) ? 1 : 0; if (!hot || !this.shoot(c, d, dt)) { if (c && now - c.seenT < 6) this.face(c, dt); else { this.lookT -= dt; if (this.lookT <= 0) { this.lookT = r.range(1, 2.5); this.gaze.yaw = c ? Math.atan2(s.x - c.x, s.z - c.z) + r.gauss() * .5 : B.yaw + r.range(-1.6, 1.6); this.gaze.pitch = 0; } this.aimAt(this.gaze.yaw, 0, dt, .4); } }
   }
 }
+MIND.Grunt = Grunt;

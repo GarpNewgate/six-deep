@@ -2,15 +2,9 @@
 // The rules follow the old co-op mode people know. All its numbers are in survdata.js.
 import { drop, lift, downs } from './downs.js';
 import { clamp, dist2, lerp } from './util.js'; import { BULLET } from './world.js'; import { WEAPONS, ATTACHMENTS, STREAKS, fits, clash } from './data.js'; import { Thing, GEAR } from './streaks.js'; import { Dog } from './dog.js'; import { Grunt } from './grunt.js';
-import { fell, tend, isBoss, shade } from './fiend.js'; import { BRAIN, isVillain } from './villains.js'; import { drawn } from './rival.js'; import { HERO, HEROES } from './data.js'; import { ASSIST, SEATS, ALLIES, FOES, CREW, REST, BLEED, LIFT, SELF, TIER, START, KIND, BEAST, WAVES, WAVEPAY, TASKS, STORES, GUNPAY, GUNPRICE, AMMO, ATTPAY, ATTREST, GOODS } from './survdata.js';
+import { fell, tend, isBoss, shade } from './fiend.js'; import { BRAIN, isVillain } from './villains.js'; import { drawn } from './rival.js'; import { HERO, HEROES } from './data.js'; import { ASSIST, SEATS, ALLIES, FOES, CREW, REST, BLEED, LIFT, SELF, TIER, START, KIND, BEAST, WAVES, WAVEPAY, TASKS, STORES, GUNPAY, GUNPRICE, AMMO, ATTPAY, ATTREST, GOODS, lookOf } from './survdata.js';
 
-const LOOK = {
-  easy: { head: 'beanie', face: 'shemagh', rig: 'light', camo: 'dune' }, regular: { head: 'cap', face: 'bala', rig: 'light', camo: 'ash' }, hardened: { head: 'helmet', face: 'bala', rig: 'plate', camo: 'ash' }, veteran: { head: 'helmet', face: 'visor', rig: 'plate', camo: 'night' }, elite: { head: 'nvg', face: 'plate', rig: 'plate', camo: 'night' },
-  bomber: { head: 'hood', face: 'half', rig: 'heavy', camo: 'dune' }, miner: { head: 'boonie', face: 'bala', rig: 'plate', camo: 'dune' }, gas: { head: 'hood', face: 'gas', rig: 'plate', camo: 'night' }, jug: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'ash' }, jugshield: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'dune' }, jugarmor: { head: 'helmet', face: 'plate', rig: 'jug', camo: 'night' },
-  leaper: { head: 'hood', face: 'plate', rig: 'light', camo: 'night' }, alucard: { head: 'mane', face: 'pale', rig: 'coat', camo: 'suit', skin: 0, size: 1.03 }, general: { head: 'crest', face: 'jaw', rig: 'exo', camo: 'suit', skin: 0, size: 1.02 }, volt: { head: 'scar', face: 'none', rig: 'greatcoat', camo: 'suit', skin: 0, size: 1.06 }, medium: { head: 'hood9', face: 'mask9', rig: 'straps', camo: 'suit', skin: 0, size: 1 },
-  delta: { head: 'helmet', face: 'visor', rig: 'plate', camo: 'dune' }, guard: { head: 'helmet', face: 'plate', rig: 'heavy', camo: 'dune' },
-};
-export const lookOf = k => ({ skin: 1, size: KIND[k].big ? 1.06 : 1, ...LOOK[k] });
+export { lookOf };
 export const blank = (name, k) => ({ id: 0, name, temper: KIND[k].temper, look: lookOf(k), loadout: { primary: KIND[k].gun, att: [], secondary: null, att2: [], lethal: 'none', tactical: 'none', perks: [], wild: [], pack: 'assault', gcamo: 'black', gcamo2: 'black' }, rank: { l: 1, p: 0 } });
 export const ARMS = (g, att = []) => ({ id: g, att, camo: 'black' }); const fixed = s => !!s.hero && s.hero !== 'alligator'; /* heroes keep to their own guns, all but him */
 export const bornWith = s => s.hero && !s.ninja ? HERO(s.hero).perks : []; /* what a hero brings along stays when a perk is bought */
